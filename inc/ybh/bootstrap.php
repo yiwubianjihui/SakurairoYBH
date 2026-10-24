@@ -34,7 +34,51 @@ if (!defined('ABSPATH')) {
 }
 
 define('YBH_FONT_CDN', 'https://www.yibianhui.cn/wp-content/uploads/ybh-fonts');
-define('YBH_VERSION', '1.3.62');
+
+/**
+ * 图标字体（FontAwesome 6.7.2）的 CDN 地址（T75-B）。
+ *
+ * ---------------------------------------------------------------
+ * 为什么敢换（这是本次最关键的一条实测证据）
+ *
+ *   换图标字体最大的风险不是"能不能访问"，而是**图标外观会不会变**。
+ *   本次把线上自托管那份 all.min.css 与五家 CDN 的同一路径文件逐一
+ *   取回比对：**六份文件的 SHA-256 完全相同**（74005D7C17D4A02F…），
+ *   字体文件 fa-solid-900.woff2 同样是**六份同一 SHA-256**
+ *   （AA75998623A391E6…，158220 字节）。
+ *
+ *   也就是说这不是"版本号相同"，而是**同一个文件**。因此字形、字重、
+ *   FA5/FA4 兼容层与 fa-v4compatibility 全部不变 —— 视觉零差异。
+ *
+ * ---------------------------------------------------------------
+ * 为什么选 BootCDN
+ *
+ *   同一时刻实测（国内线路）：
+ *     CSS   BootCDN 1039ms ＜ zstatic-s4 1222ms ＜ Staticfile 1233ms
+ *                       ＜ unpkg 1353ms ＜ jsDelivr 4026ms
+ *     woff2 BootCDN  355ms ＜ zstatic-s4  288ms*＜ Staticfile 956ms
+ *                       ＜ unpkg 2204ms ＜ jsDelivr 2296ms
+ *   （* zstatic 字体那一项略快，但它的 s1/s3 子域实测已返回 400，
+ *     多线路容错正在退化 —— 见下方 §2.5 的说明。）
+ *
+ * ---------------------------------------------------------------
+ * ⚠️ 字体文件是**相对路径**，换 CDN 后 woff2 也去 CDN 取
+ *
+ *   all.min.css 里写的是 `url(../webfonts/fa-solid-900.woff2)`，所以换成
+ *   CDN 之后浏览器会去该 CDN 取字体。这一点**实测过**（按浏览器取字体的
+ *   方式带 `Sec-Fetch-Dest: font` 与 `Origin` 头）：五家 CDN 的 woff2
+ *   全部 HTTP 200、`Access-Control-Allow-Origin: *`、文件头魔数 `wOF2`。
+ *   注意相对路径本身即构成同源请求，本不需要 CORS —— ACAO 齐全属双保险。
+ *
+ * ---------------------------------------------------------------
+ * ⚠️ 版本号锁死在 URL 里（@6.7.2），不要改成 `@6` 或 `latest`
+ *
+ *   一旦 CDN 跟着升到 6.8/7.x，少数字形会重命名或移除，图标会悄悄变成
+ *   空白方块 —— 这正是本文件 §2.5 注释里记载的那个历史故障的形态。
+ */
+define('YBH_FA_CDN', 'https://cdn.bootcdn.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
+
+define('YBH_VERSION', '1.3.74');
 
 /**
  * 主题自有资源的缓存标识：**用文件修改时间**，不再用 YBH_VERSION。
@@ -184,8 +228,8 @@ function ybh_dynamic_combined_css()
     if ('' === $url) {
         return;
     }
-    printf('<link rel="preload" href="%s" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">' . "\n", esc_url($url));
-    printf('<link rel="stylesheet" href="%s">' . "\n", esc_url($url));
+    printf('<link rel="preload" as="style" href="%s" data-ybh-css="1" onload="this.onload=null;this.rel=\'stylesheet\';this.setAttribute(\'data-ybh-loaded\',\'1\')">' . "\n", esc_url($url));
+    printf('<noscript><link rel="stylesheet" href="%s"></noscript>' . "\n", esc_url($url));
 }
 
 /**
@@ -301,15 +345,58 @@ function ybh_font_cache_headers($headers)
 }
 
 /**
- * FontAwesome 本地化（双保险）：
+ * FontAwesome 的最终 URL（T75-B / T86）—— **两条路径共用的唯一判定处**。
+ *
+ * ⚠️ 存在的意义就是"不让两条路径各写一份判定"：本项目历史上踩过
+ *    「前台换了、编辑器/404 页没换」的坑（见 §2.5 注释），根因都是
+ *    同一件事在多个地方各判断一次、后来只改了其中一处。所以这里收敛成
+ *    一个函数，双保险路径与 option filter 都调它。
+ *
+ * ---------------------------------------------------------------
+ * 开关：**本地 / 远程二选一**，只有一个判定（T86）
+ *
+ *   `ybh_local_fontawesome`（默认 true）是**唯一**图标开关：
+ *     为真 → 自托管（同源 wp-content/uploads/ybh-fonts，无需跨域授权）；
+ *     为假 → 远程 CDN（YBH_FA_CDN，BootCDN 的 FontAwesome 6.7.2）。
+ *
+ * T86 起删除了历史上叠加在此的第二个图标 CDN 开关（与本地开关
+ * 语义重叠，设置页里两个开关还会互相打架）。现在图标来源只看
+ * `ybh_local_fontawesome`，不再读取任何其它选项键。
+ *
+ * ⚠️ 读开关一律走 `$GLOBALS['iro_options']` 而不是 `iro_opt()`：
+ *   本函数会在 `option_iro_options` filter 内部被调用，那个时刻全局数组
+ *    可能尚未填充，`iro_opt()` 会取到 default —— 表现就是"开关关不掉"
+ *    （§2.5 注释里已记录过同一个坑）。
+ *
+ * @param array|null $value 调用方手里的选项数组；为 null 时读全局数组。
+ * @return string
+ */
+function ybh_fontawesome_url($value = null)
+{
+    $opts = is_array($value) ? $value : (isset($GLOBALS['iro_options']) && is_array($GLOBALS['iro_options'])
+        ? $GLOBALS['iro_options']
+        : array());
+
+    // 本地（默认）→ 远程 CDN 二选一；显式为真才走自托管
+    if (($opts['ybh_local_fontawesome'] ?? true)) {
+        return YBH_FONT_CDN . '/fontawesome/css/all.min.css';
+    }
+
+    return YBH_FA_CDN;
+}
+
+/**
+ * FontAwesome 本地化 / CDN 化（双保险）：
  * - 主路径：下方 option_iro_options filter（functions.php 已改为先加载本文件再填充
  *   $GLOBALS['iro_options']，filter 会对 iro_opt 的数据源生效）；
  * - 保险路径：若本文件被移回全局数组填充之后加载（旧顺序），此处直接改写全局数组。
- * 两种加载顺序下，header / 404 / 编辑器样式里的 fontawesome_source 都走同源 ybh-fonts。
+ * 两种加载顺序下，header / 404 / 编辑器样式里的 fontawesome_source 都走同一个判定。
+ *
+ * T75-B / T86：本段原先无条件改写成本地地址，现改为调用 ybh_fontawesome_url() 统一判定；
+ *        图标来源只由 `ybh_local_fontawesome` 一个开关决定（旧的第二个 CDN 开关已删除）。
  */
-if (isset($GLOBALS['iro_options']) && is_array($GLOBALS['iro_options'])
-    && ($GLOBALS['iro_options']['ybh_local_fontawesome'] ?? true)) {
-    $GLOBALS['iro_options']['fontawesome_source'] = YBH_FONT_CDN . '/fontawesome/css/all.min.css';
+if (isset($GLOBALS['iro_options']) && is_array($GLOBALS['iro_options'])) {
+    $GLOBALS['iro_options']['fontawesome_source'] = ybh_fontawesome_url();
 }
 
 /**
@@ -367,11 +454,18 @@ function ybh_random_post_redirect()
 remove_action('admin_init', 'theme_folder_check_on_admin_init');
 
 /**
- * 2) 默认字体：更纱黑体。
+ * 2) 默认字体：更纱黑体（T75-A 起升级为 CDN 四组语义栈）。
  *    站点数据库中多处字体选项仍存有旧默认 Noto Serif SC / Noto Sans SC
  *    （Google 字体，国内访客实际回退到系统字体），统一替换为更纱黑体全栈；
  *    用户显式设置的其他字体一律尊重（保留原格式选项）。
  *    覆盖键：全局默认/正文/导航菜单/页脚/换肤菜单/栏目标题/站名。
+ *
+ *    T75-A：新值改用 inc/ybh/fonts-cdn.php 的 ybh_fonts_stacks()['sans'] —— 即
+ *    'YBH Sans','Plangothic','Inter','Noto Sans CJK', …更纱…, 'TH-Tshyn'。
+ *    ⚠️ 同步把**更纱全栈字符串本身**也加进 legacy 列表：T75 之前本站所有站点的
+ *    这几个键里存的已经是那个更纱栈（由本函数上一版写入），若不把它当作 legacy，
+ *    "从更纱栈迁移到 YBH Sans 栈"这一步就永远不会发生 —— 这正是本次要修的点。
+ *    仍然只替换 legacy 值，用户手填的任意字体串一律不碰。
  */
 add_filter('option_iro_options', 'ybh_font_option_defaults');
 function ybh_font_option_defaults($value)
@@ -379,8 +473,28 @@ function ybh_font_option_defaults($value)
     if (!is_array($value)) {
         return $value;
     }
-    $sarasa = "'Sarasa UI SC','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif";
-    $legacy = array('', 'Noto Serif SC', 'Noto Sans SC', 'Sarasa UI SC');
+    // T75-A：字体栈定义收敛到 fonts-cdn.php 一处（该文件的 ybh_fonts_stacks()），
+    // 避免 again 出现"同一串字体在三个文件里各写一遍、改一处漏两处"。
+    // T82-FCP（2026-10-20）：`Sarasa UI SC` 已从全部字体栈移除 —— 它指向访客本机
+    // 安装的更纱黑体（站长机器上是 792.8 MB 的 Sarasa-SuperTTC.ttc），一旦字形匹配
+    // 落到这一族，单次 Layout 就要 5–9 秒（A/B：7.353s → 0.212s，见
+    // reports/FCP-ROOT-CAUSE.md）。字形本身不受影响：`YBH Sans` 的 @font-face 源
+    // 文件就是 SarasaUiSC-*.subset.woff2。
+    $stacks = function_exists('ybh_fonts_stacks')
+        ? ybh_fonts_stacks()
+        : array('sans' => "'YBH Sans','Inter','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif");
+    $new_stack = $stacks['sans'];
+    // legacy = 旧默认值 + 历代写入过的更纱栈（含空格/引号/前缀变体，数据库里的串不保证格式一致）
+    $legacy = array(
+        '',
+        'Noto Serif SC',
+        'Noto Sans SC',
+        'Sarasa UI SC',
+        "'Sarasa UI SC','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif",
+        "'Sarasa UI SC', 'PingFang SC', 'Microsoft YaHei', 'TH-Tshyn', sans-serif",
+        // T75-A 写入的整串（当前数据库里 7 个键就是它）——不列在这里就永远不会被迁移
+        "'YBH Sans','Inter','Sarasa UI SC','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif",
+    );
     $keys = array(
         'global_default_font',
         'global_font_2',
@@ -392,26 +506,33 @@ function ybh_font_option_defaults($value)
     foreach ($keys as $key) {
         $current = isset($value[$key]) ? trim((string) $value[$key]) : '';
         if (in_array($current, $legacy, true)) {
-            $value[$key] = $sarasa;
+            $value[$key] = $new_stack;
         }
     }
     if (isset($value['nav_text_logo']) && is_array($value['nav_text_logo'])) {
         $current = isset($value['nav_text_logo']['font_name']) ? trim((string) $value['nav_text_logo']['font_name']) : '';
         if (in_array($current, $legacy, true)) {
-            $value['nav_text_logo']['font_name'] = $sarasa;
+            $value['nav_text_logo']['font_name'] = $new_stack;
         }
     }
 
     /**
-     * 2.5) FontAwesome 本地化：zstatic CDN 在部分网络下不可达导致全站图标
-     *     显示为豆腐/空白；图标 CSS+webfonts 已同源化至 ybh-fonts，此处整体切换
-     *     （header 预加载/样式表、404 页、编辑器样式均走 fontawesome_source）。
-     *     注意从 $value 原始数组读开关：全局 $GLOBALS['iro_options'] 此刻可能尚未填充，
-     *     iro_opt 会走 default，导致开关无法关闭。
+     * 2.5) FontAwesome：**本地 / CDN 二选一**（T75-B 起支持 CDN）。
+     *
+     * 历史：zstatic CDN 在部分网络下不可达导致全站图标显示为豆腐/空白，
+     *       于是把图标 CSS+webfonts 同源化至 ybh-fonts，此处整体切换
+     *       （header 预加载/样式表、404 页、编辑器样式均走 fontawesome_source）。
+     *
+     * T75-B / T86 起改为走 ybh_fontawesome_url() 统一判定：
+     *       `ybh_local_fontawesome` 为真（默认）→ 自托管；为假 → BootCDN。
+     *       该 CDN 的 CSS 与 woff2 与自托管**字节级同构**（SHA-256 相同），
+     *       视觉零变化；且 woff2 实测 200 + ACAO `*`。T86 起不再读取
+     *       任何第二个图标开关（旧的 CDN 开关已删除），图标只保留这一个开关。
+     *
+     * ⚠️ 必须传 $value 进去：本 filter 执行时全局 $GLOBALS['iro_options'] 可能
+     *    尚未填充，用 iro_opt 会走 default 导致开关读不到（§原注释记录的坑）。
      */
-    if (($value['ybh_local_fontawesome'] ?? true)) {
-        $value['fontawesome_source'] = YBH_FONT_CDN . '/fontawesome/css/all.min.css';
-    }
+    $value['fontawesome_source'] = ybh_fontawesome_url($value);
     return $value;
 }
 
@@ -423,12 +544,37 @@ function ybh_font_option_defaults($value)
 add_action('wp_head', 'ybh_enqueue_layer', 10);
 function ybh_enqueue_layer()
 {
+    // T85：ybh.css 改为非阻塞（preload → onload），但标记为 critical，
+    // 遮罩会等它回来再撤（见 preload-tune.php 的 data-ybh-css 门控）。
+    $ybh_layer_css = get_template_directory_uri() . '/css/ybh.css?ver=' . ybh_asset_ver('css/ybh.css');
     printf(
-        '<link rel="stylesheet" id="ybh-layer-css" href="%s/css/ybh.css?ver=%s">' . "\n",
-        esc_url(get_template_directory_uri()),
-        // 用文件修改时间当版本号：存盘即失效缓存，不靠人记得升 YBH_VERSION（见函数注释）
-        esc_attr(ybh_asset_ver('css/ybh.css'))
+        '<link rel="preload" as="style" id="ybh-layer-css" href="%s" data-ybh-css="1" onload="this.onload=null;this.rel=\'stylesheet\';this.setAttribute(\'data-ybh-loaded\',\'1\')">' . "\n",
+        esc_url($ybh_layer_css)
     );
+    printf(
+        '<noscript><link rel="stylesheet" id="ybh-layer-css-noscript" href="%s"></noscript>' . "\n",
+        esc_url($ybh_layer_css)
+    );
+
+    /**
+     * T76：自托管 @font-face 分流（355 条，源里由 make_deploy_css.py 拆出）。
+     *
+     * HAR 实测（2026-10-03）：CDN 的 faces.css 是 preload+onload 非阻塞加载，
+     * 在它生效前页面文字会按旧栈匹配并触发自托管分片下载 —— Sarasa 3 片
+     * 1.21MB + title-700 双 URL 304KB 全砸在本站带宽上，而 CDN 侧本可用 0.5s
+     * 拉完同样的字形。所以 CDN 开启时**不输出**这份自托管字体面：
+     *   - 语义族（'YBH Sans'/'YBH WK'/'YBH Serif'，faces.css 提供）接管全部正文/斜体/衬线；
+     *   - 生效前短暂窗口用系统字体渲染（font-display:swap 语义，不阻塞、不白屏）；
+     *   - TH-Tshyn（天珩兜底）与 Boxed 仍留在主 CSS，兜底链不断。
+     * CDN 关闭（ybh_fonts_cdn=false）时才加载本文件，完整回到自托管路径。
+     */
+    if (!function_exists('ybh_fonts_cdn_enabled') || !ybh_fonts_cdn_enabled()) {
+        printf(
+            '<link rel="stylesheet" id="ybh-fonts-selfhosted" href="%s/css/ybh-fonts-selfhosted.css?ver=%s">' . "\n",
+            esc_url(get_template_directory_uri()),
+            esc_attr(ybh_asset_ver('css/ybh-fonts-selfhosted.css'))
+        );
+    }
 }
 
 /**
@@ -579,13 +725,38 @@ require_once get_template_directory() . '/inc/ybh/console-hint.php';
 require_once get_template_directory() . '/inc/ybh/covers.php';
 
 /**
- * 8.13) 预加载遮罩的退场时机（T39）
+ * 8.13) 首屏加载层「秒现」+ 资源非阻塞（T85）
  *
- *       主题的 #preload 是全屏白遮罩，要等 window.load（**所有**资源）或最多 3 秒
- *       才撤，冷访问时用户就是盯着白屏等。改成「DOM 就绪 + 首屏图就绪 + 最多 900ms」
- *       就撤，并同步解锁 html 的 overflow-y。见 inc/ybh/preload-tune.php。
+ *       ① 遮罩样式内联到 <head> 最前，不再等 6 个 render-blocking CSS；
+ *       ② 前台所有 media=all 样式表改为 preload → onload（noscript 回退）；
+ *       ③ jQuery / jQuery Migrate / page.js 加 defer，解析器不再卡在 head。
+ *       与下面的 preload-tune 配合：样式回齐（或到硬上限）后再撤遮罩。
+ *       见 inc/ybh/preload-boot.php。
+ */
+require_once get_template_directory() . '/inc/ybh/preload-boot.php';
+
+/**
+ * 8.13b) 预加载遮罩的退场时机（T39 → T85）
+ *
+ *       旧版在 wp_footer 才执行，只等首屏图；现在由 header.php 在 #preload 之后
+ *       直接调用，增加「样式表已就绪」门控 + 600ms 最短展示 + 3.6s 硬上限。
+ *       见 inc/ybh/preload-tune.php。
  */
 require_once get_template_directory() . '/inc/ybh/preload-tune.php';
+
+/**
+ * 8.14) 首页展示区 · 三段式数据层（T84）
+ *
+ *       原首页「展台」把 8 个分类与 4 个文集混在同一个 Bento 网格里（尺寸/字号/悬停
+ *       完全相同），分类与文集零层级；卡片只有图 + 标题 + 一句话，**没有篇数与更新时间**，
+ *       于是「小说 51 篇」和「其他 1 篇」占地一样大。
+ *       现改为三段式（分类书目卡 / 文集期刊卡 / 精选简报条），数据在这里**一次备好并缓存**：
+ *       Transient + 单点版本戳失效（发文、改分类、删文后所有语言的缓存一并过期），
+ *       缓存命中时首页 0 次新增查询。**保留旧展台作回退** —— index.php 按总开关分流，
+ *       出问题关掉 `ybh_showcase_enable` 即可整个切回去，不需要回滚代码。
+ *       见 inc/ybh/home-showcase.php。
+ */
+require_once get_template_directory() . '/inc/ybh/home-showcase.php';
 
 /**
  * 9.7b) 首屏封面兜底 + `imgError` 提前定义
@@ -1313,3 +1484,54 @@ require_once get_template_directory() . '/inc/ybh/feedback.php';
  * 由 css/ybh.css 里的独立字体族 'YBH Kai' 接管。详见该文件与 kai-italic.php 的说明。
  */
 require_once get_template_directory() . '/inc/ybh/kai-italic.php';
+
+/**
+ * CDN 字体层（T75-A）：四组语义字体栈（YBH Sans / WK / Serif / Emoji），
+ * 由 ZSFT + Google Fonts 国内镜像提供 @font-face，**全部非阻塞加载**
+ * （preload+onload 换 rel + noscript 回退，见 inc/ybh/fonts-cdn.php 文件头）。
+ * 字体栈定义、别名声明与 `ybh_fonts_cdn` 开关都在该文件里；图标开关
+ * `ybh_local_fontawesome` 的消费点在本文件的 ybh_fontawesome_url()。
+ *
+ * 必须放在**本文件末尾**：它依赖上方 ybh_font_option_defaults() 已注册的
+ * `option_iro_options` filter（字体栈迁移挂在那条链上），且其自身的
+ * option filter 优先级(11) 要晚于字体栈迁移(10)。
+ */
+require_once get_template_directory() . '/inc/ybh/fonts-cdn.php';
+
+/**
+ * 片段级语言声明（T79b）：文章内嵌的日文/谚文/西里尔片段由渲染层自动
+ * 声明 `lang`（块级补属性、行内包 <span>），让 :lang() 地区字形规则命中。
+ * 源语言 `_ybh_lang` 保持单值不变（翻译方向语义不动）。
+ * 必须在 i18n-pages.php（the_content 优先级 5 的译文替换）之后加载；
+ * 本模块的注入 filter 挂优先级 99。
+ */
+require_once get_template_directory() . '/inc/ybh/inline-lang.php';
+
+/**
+ * 揭示守卫（T82-3 · E-13）：首页/pjax 卡片揭示链的可见性兜底。
+ * 上游揭示链（opacity:0 + content-visibility:hidden + JS 加类）一断，
+ * 首页卡片就是整片空白——本模块 1px 即揭 + 三重接管 + 8s CSS 兜底，
+ * 保证内容绝不停在 opacity:0。纯前台 wp_footer 输出，见该文件头注释。
+ */
+require_once get_template_directory() . '/inc/ybh/reveal-guard.php';
+
+/**
+ * UStat 访问统计接入（T83）：主站访问量 + 关键入口点击。
+ *
+ * 落点是 `wp_footer`（优先级 90），**不在** pjax 的替换范围（`#page` /
+ * `.footer-content` / `#app-js-before` / `title`）里 ⇒ 只在首屏加载一次、
+ * 长期驻留；pjax 换页的 PV 由 UStat 自身对 `history.pushState` 的包装计数
+ * （主题 pjax 走的正是 pushState），**不需要也不应该**在主题侧手动补计。
+ *
+ * 脚本受 Cookie 同意的「统计」类门控（`data-ybh-consent="analytics"`），
+ * 优先级 90 必须早于 cookie-banner.php 的 99，占位标签才一定先入 DOM。
+ * 详见该文件头注释。
+ */
+require_once get_template_directory() . '/inc/ybh/ustat.php';
+
+/**
+ * Preloader 提示语 + 近似进度（T82 · U17-2）：首屏遮罩期间的"功能提示 + 大概进度"。
+ * 纯注入式：把提示/进度塞进主题既有的 #preload 内部，主题 app.js 撤遮罩时一并移除。
+ * preload_animation 关闭时 #preload 不存在，本模块自动 no-op。详见该文件头注释。
+ */
+require_once get_template_directory() . '/inc/ybh/preload-hint.php';

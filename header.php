@@ -88,6 +88,17 @@ header('X-Frame-Options: SAMEORIGIN');
     <meta charset="<?php bloginfo('charset'); ?>">
     <?php
     /*
+     * T85：加载层「秒现」关键样式。
+     * 必须紧跟在 <meta charset> 之后、任何外部资源之前输出：
+     * 遮罩与双点动画全部内联，不依赖后面的 6 个 render-blocking 样式表。
+     * 见 inc/ybh/preload-boot.php。
+     */
+    if (function_exists('ybh_preload_boot_css')) {
+        ybh_preload_boot_css();
+    }
+    ?>
+    <?php
+    /*
      * T60：viewport 两处修正 ——
      *   · 加 `viewport-fit=cover`：没有它，iOS 上 `env(safe-area-inset-*)` **恒为 0**，
      *     全站所有"安全区"处理（吸底条、Cookie 横幅、PWA 条）实际都是失效的；
@@ -102,8 +113,15 @@ header('X-Frame-Options: SAMEORIGIN');
     <?php if (!iro_opt('ybh_trim_gfonts', true)): ?><link rel="preconnect" href="https://<?= esc_attr(iro_opt('gfonts_api', 'fonts.googleapis.com')); ?>"><?php endif; ?>
     <link rel="preconnect" href="https://s4.zstatic.net" crossorigin>
 
-    <link rel="preload" href="<?php echo (iro_opt('fontawesome_source','https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css') ?? 'https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css')?>" as="style">
-    <link rel="stylesheet" href="<?php echo (iro_opt('fontawesome_source','https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css') ?? 'https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css')?>" type="text/css" media="all" />
+    <?php
+    // T85：FontAwesome 改为非阻塞（preload → onload 提升），不再挡首帧。
+    $ybh_fa_css = iro_opt('fontawesome_source', 'https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
+    if (empty($ybh_fa_css)) {
+        $ybh_fa_css = 'https://s4.zstatic.net/ajax/libs/font-awesome/6.7.2/css/all.min.css';
+    }
+    ?>
+    <link rel="preload" as="style" href="<?php echo esc_url($ybh_fa_css); ?>" data-ybh-css="1" onload="this.onload=null;this.rel='stylesheet';this.setAttribute('data-ybh-loaded','1')">
+    <noscript><link rel="stylesheet" href="<?php echo esc_url($ybh_fa_css); ?>" type="text/css" media="all" /></noscript>
     
     <link rel="shortcut icon" href="<?= esc_url(iro_opt('favicon_link', '')); ?>" />
     
@@ -111,8 +129,9 @@ header('X-Frame-Options: SAMEORIGIN');
     <link rel="alternate" type="application/rss+xml" title="<?php bloginfo('name'); ?>｜<?php bloginfo('description'); ?>" href="<?php bloginfo('rss2_url'); ?>" />
     
     <?php if (!iro_opt('ybh_trim_gfonts', true)): ?>
-    <link rel="preload" as="style" href="https://<?= esc_attr(iro_opt('gfonts_api', 'fonts.googleapis.com')); ?>/css?family=Noto+Serif+SC|Noto+Sans+SC|Fira+Code<?= esc_attr(iro_opt('gfonts_add_name')); ?>&display=swap">
-    <link rel="stylesheet" href="https://<?= esc_attr(iro_opt('gfonts_api', 'fonts.googleapis.com')); ?>/css?family=Noto+Serif+SC|Noto+Sans+SC|Fira+Code<?= esc_attr(iro_opt('gfonts_add_name')); ?>&display=swap" media="all">
+    <?php $ybh_gf_css = 'https://' . iro_opt('gfonts_api', 'fonts.googleapis.com') . '/css?family=Noto+Serif+SC|Noto+Sans+SC|Fira+Code' . iro_opt('gfonts_add_name') . '&display=swap'; ?>
+    <link rel="preload" as="style" href="<?php echo esc_url($ybh_gf_css); ?>" data-ybh-css="1" onload="this.onload=null;this.rel='stylesheet';this.setAttribute('data-ybh-loaded','1')">
+    <noscript><link rel="stylesheet" href="<?php echo esc_url($ybh_gf_css); ?>" media="all"></noscript>
     <?php endif; //YBH：默认裁剪 Google Fonts（国内阻塞源），需要时在「YBH 魔改」里关掉开关即可恢复 ?>
     <?php if (iro_opt('google_analytics_id')) : ?>
         <!-- Global site tag (gtag.js) - Google Analytics -->
@@ -186,6 +205,8 @@ header('X-Frame-Options: SAMEORIGIN');
             </li>
         </div>
     <?php endif; ?>
+    <?php if (function_exists('ybh_preload_hint_footer')) { ybh_preload_hint_footer(); } ?>
+    <?php if (function_exists('ybh_preload_tune_inline')) { ybh_preload_tune_inline(); } ?>
     <div class="scrollbar" id="bar"></div>
 
     <!-- 导航菜单 -->
@@ -263,51 +284,84 @@ header('X-Frame-Options: SAMEORIGIN');
         ?>
 
         <!-- Navigation and Search Section -->
+        <?php
+        /*
+         * T74b：功能按钮（分隔线 / 搜索 / 随机背景 / 随机文章 / 语言+反馈）
+         *       全部**放进 `<nav>` 内**，与菜单项同属那一层「毛玻璃遮罩」。
+         *
+         * 为什么必须在 nav 内（而不是像 T74 初版那样做 nav 的兄弟）：
+         *   文章页上滑后出现的 `.nav-article-title` 是 position:absolute，
+         *   其定位基准是**外层 .nav-search-wrapper**（上游设计里那是个铺满的透明层）。
+         *   所以外层必须保持铺满、透明、不画外观；
+         *   真正画胶囊外观的是内层 nav。
+         *   若按钮留在 nav 外，它们就会浮在胶囊之外（因为外层是透明的整条）。
+         *
+         * 结构因此变成：
+         *   .nav-search-wrapper（铺满·透明·居中·绝对定位基准）
+         *     └─ nav（毛玻璃遮罩）
+         *          ├─ ul.menu            ← 第 1 组：菜单选项
+         *          ├─ .nav-search-divider
+         *          └─ 5 个功能按钮        ← 第 2 组
+         */
+        ?>
         <div class="nav-search-wrapper">
-            <!-- Nav menu -->
             <nav>
-                <?php 
+                <?php
                 wp_nav_menu([
                     'depth' => 2,
                     'theme_location' => 'primary',
                     'container' => false
-                    ]); 
+                    ]);
+                ?>
+
+                <!-- Search and background switch -->
+                <?php if ($enable_random_graphs || $show_search): ?>
+                    <div class="nav-search-divider"></div>
+                <?php endif; ?>
+
+                <?php if ($show_search): ?>
+                    <div class="searchbox js-toggle-search">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <span class="screen-reader-text">
+                            <?php esc_html_e('Search', 'sakurairo'); ?>
+                        </span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($enable_random_graphs): ?>
+                    <div class="bg-switch" id="bg-next" style="display:none">
+                        <i class="fa-solid fa-dice" aria-hidden="true"></i>
+                        <span class="screen-reader-text">
+                            <?php esc_html_e('Random Background', 'sakurairo'); ?>
+                        </span>
+                    </div>
+                <?php endif; ?>
+
+                <?php if (iro_opt('ybh_random_post_btn', true)): ?>
+                    <a class="bg-switch" id="ybh-random-post"
+                       href="<?php echo esc_url(add_query_arg('random_post', '1', home_url('/'))); ?>"
+                       title="<?php esc_attr_e('随机文章', 'sakurairo'); ?>">
+                        <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
+                        <span class="screen-reader-text">
+                            <?php esc_html_e('随机文章', 'sakurairo'); ?>
+                        </span>
+                    </a>
+                <?php endif; ?>
+
+                <?php
+                /* T69 的右上角工具区（语言 + 反馈），T74b 起并入遮罩内作为第 2 组。 */
+                $ybh_top_btns = '';
+                if (function_exists('ybh_lang_pill_button')) {
+                    $ybh_top_btns .= ybh_lang_pill_button();
+                }
+                if (function_exists('ybh_feedback_icon_button')) {
+                    $ybh_top_btns .= ybh_feedback_icon_button();
+                }
+                if ($ybh_top_btns !== '') {
+                    echo '<div class="ybh-topbar-tools">' . $ybh_top_btns . '</div>';
+                }
                 ?>
             </nav>
-
-            <!-- Search and background switch -->
-            <?php if ($enable_random_graphs || $show_search): ?>
-                <div class="nav-search-divider"></div>
-            <?php endif; ?>
-
-            <?php if ($show_search): ?>
-                <div class="searchbox js-toggle-search">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <span class="screen-reader-text">
-                        <?php esc_html_e('Search', 'sakurairo'); ?>
-                    </span>
-                </div>
-            <?php endif; ?>
-
-            <?php if ($enable_random_graphs): ?>
-                <div class="bg-switch" id="bg-next" style="display:none">
-                    <i class="fa-solid fa-dice" aria-hidden="true"></i>
-                    <span class="screen-reader-text">
-                        <?php esc_html_e('Random Background', 'sakurairo'); ?>
-                    </span>
-                </div>
-            <?php endif; ?>
-
-            <?php if (iro_opt('ybh_random_post_btn', true)): ?>
-                <a class="bg-switch" id="ybh-random-post"
-                   href="<?php echo esc_url(add_query_arg('random_post', '1', home_url('/'))); ?>"
-                   title="<?php esc_attr_e('随机文章', 'sakurairo'); ?>">
-                    <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
-                    <span class="screen-reader-text">
-                        <?php esc_html_e('随机文章', 'sakurairo'); ?>
-                    </span>
-                </a>
-            <?php endif; ?>
         </div>
 
         <div class="mo-toc-button">
@@ -317,24 +371,8 @@ header('X-Frame-Options: SAMEORIGIN');
         <?php get_template_part('layouts/mo_toc_menu');?> 
 
         <!-- User Menu Section -->
-        <?php
-        /*
-         * T69：右上角工具区（**只放图标**，站长要求）
-         *   · 语言切换：33×33 圆钮（fa-language），下拉浮层由页脚输出、JS 锚定在按钮下方；
-         *   · 反馈：33×33 圆钮（fa-comment-dots），不再占顶部菜单的一项；
-         *   两个钮与用户头像排成一行，盒模型与 `.searchbox i` / `.bg-switch i` 一致。
-         */
-        $ybh_top_btns = '';
-        if (function_exists('ybh_lang_pill_button')) {
-            $ybh_top_btns .= ybh_lang_pill_button();
-        }
-        if (function_exists('ybh_feedback_icon_button')) {
-            $ybh_top_btns .= ybh_feedback_icon_button();
-        }
-        if ($ybh_top_btns !== '') {
-            echo '<div class="ybh-topbar-tools">' . $ybh_top_btns . '</div>';
-        }
-        ?>
+        <?php /* T74：语言/反馈工具区已移入上面的 .nav-search-wrapper（见那里的注释），
+                     此处不再输出，避免出现两个 .ybh-topbar-tools。 */ ?>
         <?php if ($show_user_avatar): ?>
             <div class="user-menu-wrapper">
                 <?php header_user_menu(); ?>

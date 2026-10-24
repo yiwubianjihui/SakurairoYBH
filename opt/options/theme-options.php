@@ -791,7 +791,7 @@ $prefix = 'iro_options';
         'type' => 'text',
         'title' => __('Global Default Font/Widgets Panel Font Switching A','sakurairo_csf'),
         'desc' => __('Fill in the font name. For example: Noto Serif SC','sakurairo_csf'),
-        'default' => '\'Sarasa UI SC\',\'PingFang SC\',\'Microsoft YaHei\',\'TH-Tshyn\',sans-serif'
+        'default' => '\'YBH Sans\',\'Inter\',\'PingFang SC\',\'Microsoft YaHei\',\'TH-Tshyn\',sans-serif'
       ),
 
       array(
@@ -800,7 +800,7 @@ $prefix = 'iro_options';
         'title' => __('Widgets Panel Font Switching B','sakurairo_csf'),
         'dependency' => array( 'widget_font', '==', 'true', '', 'true' ),
         'desc' => __('Fill in the font name. For example: Noto Serif SC','sakurairo_csf'),
-        'default' => '\'Sarasa UI SC\',\'PingFang SC\',\'Microsoft YaHei\',\'TH-Tshyn\',sans-serif'
+        'default' => '\'YBH Sans\',\'Inter\',\'PingFang SC\',\'Microsoft YaHei\',\'TH-Tshyn\',sans-serif'
       ),
 
     )
@@ -3995,44 +3995,152 @@ $prefix = 'iro_options';
   ) );
 
   Sakurairo_CSF::createSection($prefix, array(
-    'title' => __('YBH 魔改','sakurairo_csf'),
+    'id'          => 'ybh_magic',
+    'title'       => __('YBH 魔改','sakurairo_csf'),
     'icon'        => 'fa fa-magic',
-    'description' => __('SakurairoYBH 专属调整项，全部可随时开关，恢复默认请用下方开关','sakurairo_csf'),
+    'description' => __('SakurairoYBH 专属调整项，按用途拆成 6 组子面板；字段的选项键与已保存的值全部保持不变','sakurairo_csf'),
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('首页展示','sakurairo_csf'),
+    'icon'        => 'fa fa-home',
+    'description' => __('首页三段式展示区（统计横带 / 分类书目卡 / 活动与文集 / 最新·精选）的开关、数量与文案','sakurairo_csf'),
     'fields'      => array(
 
       array(
         'type'    => 'subheading',
-        'content' => __('展台（首页展示区）','sakurairo_csf'),
+        'content' => __('三段式展示区','sakurairo_csf'),
       ),
 
       array(
-        'id' => 'ybh_exhibit_compact',
+        'id' => 'ybh_showcase_enable',
         'type' => 'switcher',
-        'title' => __('展台紧凑模式','sakurairo_csf'),
-        'label' => __('缩短卡片高度并压缩标题/描述浮层，单行可容纳更多卡片，整体占空间更小','sakurairo_csf'),
+        'title' => __('启用三段式展示区','sakurairo_csf'),
+        'label' => __('开启后首页「展台」换成三段式：分类书目卡 / 文集期刊卡 / 精选简报条。**关闭即回到现在的旧展台**，两个版本的代码都保留，随时可切换对照（旧展台一个字节未动）','sakurairo_csf'),
         'default' => true
       ),
 
       array(
-        'id' => 'ybh_exhibit_cols',
+        'id' => 'ybh_showcase_sections',
         'type' => 'select',
-        'title' => __('紧凑模式单行卡片数','sakurairo_csf'),
-        'dependency' => array( 'ybh_exhibit_compact', '==', 'true', '', 'true' ),
-        'options'     => array(
-          '6'  => __('6 张（单行铺满）','sakurairo_csf'),
-          '4'  => __('4 张','sakurairo_csf'),
-          '3'  => __('3 张（原版密度）','sakurairo_csf'),
+        'title' => __('显示哪几段','sakurairo_csf'),
+        'label' => __('勾选要显示的段落；输出顺序固定为 统计横带 → ① 分类书目卡 → ② 活动与文集 → ③ 最新 / 精选，不随勾选顺序变化。取消勾选即整段不输出（也不会白占位置）。','sakurairo_csf'),
+        'chosen' => true,
+        'multiple' => true,
+        'options' => array(
+          'stats'       => __('统计横带','sakurairo_csf'),
+          'categories'  => __('① 分类书目卡','sakurairo_csf'),
+          'collections' => __('② 活动与文集','sakurairo_csf'),
+          'latest'      => __('③ 最新 / 精选','sakurairo_csf'),
         ),
-        'default'     => '6'
+        'default' => array('stats', 'categories', 'collections', 'latest'),
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
       ),
 
       array(
-        'id' => 'ybh_exhibit_contain',
+        'id' => 'ybh_showcase_plain_sub',
         'type' => 'switcher',
-        'title' => __('展台图片完整显示（防裁切）','sakurairo_csf'),
-        'label' => __('默认关闭（cover 裁切铺满）。开启后卡片图改为 contain 完整显示：不再裁掉画面内容，两侧以底色补白，适合主体偏居中、不同比例下都要看全的封面','sakurairo_csf'),
-        'default' => false
+        'title' => __('副标题只用英文','sakurairo_csf'),
+        'label' => __('默认关闭 = 诗意主标题 + 功能副标题（如「墨境九野 / 分类文存 · ARCHIVES & REALMS」），新访客看得出点进去是什么。开启 = 评审原稿的纯双语样式（只有诗意主标题 + 英文小标）','sakurairo_csf'),
+        'default' => false,
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
       ),
+
+      array(
+        'id' => 'ybh_showcase_cat_count',
+        'type' => 'number',
+        'title' => __('分类显示数量','sakurairo_csf'),
+        'label' => __('填 0 表示全部。默认 9 恰好铺满 3×3。','sakurairo_csf'),
+        'default' => 9,
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_col_count',
+        'type' => 'number',
+        'title' => __('文集显示数量','sakurairo_csf'),
+        'label' => __('默认 4，正好 2×2；与上面的 3×3 形成整饬对比。','sakurairo_csf'),
+        'default' => 4,
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_status_days',
+        'type' => 'text',
+        'title' => __('状态徽章的两档天数阈值','sakurairo_csf'),
+        'label' => __('格式「近,远」，如 15,60 —— 最近更新 ≤15 天判为「活跃连载中」，≤60 天「近期归卷」，更久「结存典藏」。也可以在单个标签上写 ybh_showcase_status 元数据手工覆盖（手工优先）。','sakurairo_csf'),
+        'default' => '15,60',
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_rename_uncategorized',
+        'type' => 'text',
+        'title' => __('「其他」分类的展示名','sakurairo_csf'),
+        'label' => __('WP 里那个「其他」分类名给读者看太糙，这里只改**展示**名（默认「拾遗」），数据库里的分类名一个字不动。留空则显示原名。','sakurairo_csf'),
+        'default' => '拾遗',
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_cache_ttl',
+        'type' => 'number',
+        'title' => __('数据缓存时长（秒）','sakurairo_csf'),
+        'label' => __('默认 3600（1 小时）。发文/改分类/删文都会立刻让缓存失效，所以这里只影响"没有新动作时的重复访问"能省下多少查询。','sakurairo_csf'),
+        'default' => 3600,
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'type'    => 'subheading',
+        'content' => __('最新 / 精选（仅勾选 ③ 时生效）','sakurairo_csf'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_latest_count',
+        'type' => 'number',
+        'title' => __('精选显示数量','sakurairo_csf'),
+        'label' => __('默认 3。全站文章不足时有多少出多少，不补空位。','sakurairo_csf'),
+        'default' => 3,
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_latest_ids',
+        'type' => 'text',
+        'title' => __('精选指定文章 ID（1/3）','sakurairo_csf'),
+        'label' => __('站点没有置顶文章（sticky=0），精选必须自带数据源。填写文章 ID 即置顶显示，按填写顺序排列。','sakurairo_csf'),
+        'default' => '',
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_latest_ids_2',
+        'type' => 'text',
+        'title' => __('精选指定文章 ID（2/3）','sakurairo_csf'),
+        'default' => '',
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+      array(
+        'id' => 'ybh_showcase_latest_ids_3',
+        'type' => 'text',
+        'title' => __('精选指定文章 ID（3/3）','sakurairo_csf'),
+        'label' => __('留空的框自动用最新文章补齐（自动排除已填的 ID 与重复项）。ID 填错、已进回收站或未发布都会被静默跳过并补齐 —— 不会空窗，也不会报错。','sakurairo_csf'),
+        'default' => '',
+        'dependency' => array('ybh_showcase_enable', '==', 'true', '', 'true'),
+      ),
+
+    )
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('文章与导航','sakurairo_csf'),
+    'icon'        => 'fa fa-file-text',
+    'description' => __('文章列表卡片密度、摘要与列数，以及导航栏上的随机文章按钮','sakurairo_csf'),
+    'fields'      => array(
 
       array(
         'type'    => 'subheading',
@@ -4079,9 +4187,19 @@ $prefix = 'iro_options';
         'default' => true
       ),
 
+    )
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('资源与性能','sakurairo_csf'),
+    'icon'        => 'fa fa-sliders',
+    'description' => __('在线字体与图标来源、图片格式与体积相关的开关','sakurairo_csf'),
+    'fields'      => array(
+
       array(
         'type'    => 'subheading',
-        'content' => __('性能','sakurairo_csf'),
+        'content' => __('字体','sakurairo_csf'),
       ),
 
       array(
@@ -4093,11 +4211,29 @@ $prefix = 'iro_options';
       ),
 
       array(
+        'id' => 'ybh_fonts_cdn',
+        'type' => 'switcher',
+        'title' => __('加载在线字体（ZSFT / Google）','sakurairo_csf'),
+        'label' => __('默认开启：正文、标题、斜体与衬线等语义字体由在线字体服务提供（ZSFT 切片 + Google 国内镜像），全部非阻塞加载。关闭后不再请求任何远程字体，改用自托管字体面与系统字体栈回退——无外部请求、体积更省，但字形与字重可能与在线版略有差异（高级开关，非必要不建议关闭）。','sakurairo_csf'),
+        'default' => true
+      ),
+
+      array(
+        'type'    => 'subheading',
+        'content' => __('图标','sakurairo_csf'),
+      ),
+
+      array(
         'id' => 'ybh_local_fontawesome',
         'type' => 'switcher',
         'title' => __('FontAwesome 图标本地化','sakurairo_csf'),
-        'label' => __('默认开启：图标 CSS 与字体改用站点自身同源资源（wp-content/uploads/ybh-fonts），与字体系统一致，无需跨域授权','sakurairo_csf'),
+        'label' => __('图标的唯一开关：开启 = 用站点自托管资源（wp-content/uploads/ybh-fonts，同源、无需跨域授权）；关闭 = 用 BootCDN 的 FontAwesome 6.7.2（实测与自托管字节级同构）。默认开启。','sakurairo_csf'),
         'default' => true
+      ),
+
+      array(
+        'type'    => 'subheading',
+        'content' => __('图片','sakurairo_csf'),
       ),
 
       array(
@@ -4122,10 +4258,41 @@ $prefix = 'iro_options';
         'default' => 82,
       ),
 
+    )
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('统计','sakurairo_csf'),
+    'icon'        => 'fa fa-bars',
+    'description' => __('UStat 访问统计的开关与管理员排除','sakurairo_csf'),
+    'fields'      => array(
+
       array(
-        'type'    => 'subheading',
-        'content' => __('管理后台','sakurairo_csf'),
+        'id' => 'ybh_ustat_enable',
+        'type' => 'switcher',
+        'title' => __('UStat 访问统计','sakurairo_csf'),
+        'label' => __('默认开启：接入 UStat（spst2.com）统计主站访问量与关键入口点击。脚本受 Cookie 同意的「统计」类门控——访客同意后才加载，一个字节都不提前发','sakurairo_csf'),
+        'default' => true
       ),
+
+      array(
+        'id' => 'ybh_ustat_skip_admin',
+        'type' => 'switcher',
+        'title' => __('统计中排除管理员本人','sakurairo_csf'),
+        'label' => __('默认关闭：管理员自己打开前台也会被统计。开启后已登录且有权管理本站的账号访问前台时不上报——小站想得到干净数据时打开，但注意开启后你自己浏览前台将不会出现在 UStat 里','sakurairo_csf'),
+        'default' => false
+      ),
+
+    )
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('管理后台','sakurairo_csf'),
+    'icon'        => 'fa fa-th-large',
+    'description' => __('后台观感、投稿入口与面向投稿者的精简后台','sakurairo_csf'),
+    'fields'      => array(
 
       array(
         'id' => 'ybh_admin_skin',
@@ -4149,6 +4316,50 @@ $prefix = 'iro_options';
         'title' => __('精简后台（面向投稿者）','sakurairo_csf'),
         'label' => __('默认开启：对**没有「编辑他人文章」能力**的账号（本站即投稿者 / 作者）整块隐藏左侧菜单，改用顶部一条极简导航（写文章 / 我的文章 / 待审核 / 媒体库 / 资料 / 回到站点 / 退出），仪表盘只保留投稿面板。编辑与管理员不受影响。判定用能力而非角色名，改角色或装插件新增角色都自动适配','sakurairo_csf'),
         'default' => true
+      ),
+
+    )
+  ) );
+
+  Sakurairo_CSF::createSection($prefix, array(
+    'parent'      => 'ybh_magic',
+    'title'       => __('旧版兼容','sakurairo_csf'),
+    'icon'        => 'fa fa-archive',
+    'description' => __('旧版展台的布局选项；仅在三段式展示区关闭时生效','sakurairo_csf'),
+    'fields'      => array(
+
+      array(
+        'type'    => 'subheading',
+        'content' => __('旧展台（仅在关闭「三段式展示区」时生效）','sakurairo_csf'),
+      ),
+
+      array(
+        'id' => 'ybh_exhibit_compact',
+        'type' => 'switcher',
+        'title' => __('展台紧凑模式','sakurairo_csf'),
+        'label' => __('缩短卡片高度并压缩标题/描述浮层，单行可容纳更多卡片，整体占空间更小','sakurairo_csf'),
+        'default' => true
+      ),
+
+      array(
+        'id' => 'ybh_exhibit_cols',
+        'type' => 'select',
+        'title' => __('紧凑模式单行卡片数','sakurairo_csf'),
+        'dependency' => array( 'ybh_exhibit_compact', '==', 'true', '', 'true' ),
+        'options'     => array(
+          '6'  => __('6 张（单行铺满）','sakurairo_csf'),
+          '4'  => __('4 张','sakurairo_csf'),
+          '3'  => __('3 张（原版密度）','sakurairo_csf'),
+        ),
+        'default'     => '6'
+      ),
+
+      array(
+        'id' => 'ybh_exhibit_contain',
+        'type' => 'switcher',
+        'title' => __('展台图片完整显示（防裁切）','sakurairo_csf'),
+        'label' => __('默认关闭（cover 裁切铺满）。开启后卡片图改为 contain 完整显示：不再裁掉画面内容，两侧以底色补白，适合主体偏居中、不同比例下都要看全的封面','sakurairo_csf'),
+        'default' => false
       ),
 
     )

@@ -147,10 +147,18 @@
     if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
 
     var reloading = false;
+    /* E-14（T82-3）：首次访问必然整页自刷新的修复。
+       controllerchange 在「首次注册后 SW 首次接管页面」时也会触发——
+       那不是更新，是正常流程，此时 reload 会把首屏白白重来一遍
+       （实测桌面 1 次、移动端连续 2 次）。只有在**注册前页面已有
+       controller**（即真有旧 SW 在管）的前提下，controller 变化才
+       代表"新 SW 接管"，才值得刷新。 */
+    var hadController = !!navigator.serviceWorker.controller;
 
     navigator.serviceWorker.addEventListener('controllerchange', function () {
       // 只在"用户点了刷新"之后重载一次，避免刷新循环
       if (reloading) return;
+      if (!hadController) { hadController = true; return; }
       reloading = true;
       location.reload();
     });

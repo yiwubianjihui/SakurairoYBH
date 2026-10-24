@@ -173,7 +173,7 @@ function ybh_profile_message(string $code): array
 {
     $map = array(
         'basic-ok'          => array('资料已保存。', true),
-        'basic-err-empty'   => array('昵称不能为空。', false),
+        'basic-err-empty'   => array('显示名不能为空。', false),
         'basic-err-url'     => array('个人网站要是一个网址（http:// 或 https:// 开头）；社交栏目的 UID / 用户名也要按提示格式填。', false),
         'basic-err-fail'    => array('保存失败，请稍后再试。', false),
         'pwd-ok'            => array('密码已修改，当前登录状态已保留。', true),
@@ -232,7 +232,6 @@ function ybh_profile_save_basic()
     }
 
     $display = isset($_POST['display_name']) ? sanitize_text_field(wp_unslash((string) $_POST['display_name'])) : '';
-    $nick    = isset($_POST['nickname']) ? sanitize_text_field(wp_unslash((string) $_POST['nickname'])) : '';
     $desc    = isset($_POST['description']) ? sanitize_textarea_field(wp_unslash((string) $_POST['description'])) : '';
     $site    = isset($_POST['user_url']) ? trim(wp_unslash((string) $_POST['user_url'])) : '';
 
@@ -240,10 +239,9 @@ function ybh_profile_save_basic()
         wp_safe_redirect(add_query_arg('ybh_p', 'basic-err-empty', $back));
         exit;
     }
-    // 昵称留空就跟着显示名走，省得用户填两遍一样的东西
-    if ($nick === '') {
-        $nick = $display;
-    }
+    /* T82（2026-10-07 站长拍板）：显示名就是昵称 —— 二者同步写同一个值。
+       （旧逻辑是"昵称留空就跟显示名走"，现在没有独立昵称字段了。） */
+    $nick = $display;
 
     /*
      * T61：社交账号（与「基本资料」同一个表单、同一个 nonce）。
@@ -1023,18 +1021,20 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
           <form method="post" action="<?php echo esc_url(ybh_profile_form_action('ybh_profile_basic')); ?>">
             <?php wp_nonce_field('ybh_profile_basic_' . $uid, 'ybh_profile_nonce'); ?>
 
+            <?php /* T82（2026-10-07 站长拍板）：名称区改为「用户名（只读）+ 显示名」。
+                   原「昵称」字段取消 —— 显示名就是昵称，保存时二者同步（见 save_basic）。 */ ?>
             <div class="ybh-pf-row">
-              <label for="ybh-pf-display"><?php ybh_e('显示名'); ?> <span class="ybh-pf-req">*</span></label>
-              <input type="text" id="ybh-pf-display" name="display_name" required maxlength="60"
-                     value="<?php echo esc_attr($user->display_name); ?>" />
-              <p class="ybh-pf-hint">评论区、文章署名显示的就是这个名字。</p>
+              <label for="ybh-pf-username"><?php ybh_e('用户名'); ?></label>
+              <input type="text" id="ybh-pf-username" value="<?php echo esc_attr($user->user_login); ?>"
+                     readonly class="ybh-pf-readonly" />
+              <p class="ybh-pf-hint">登录用的账号，注册后不可修改。</p>
             </div>
 
             <div class="ybh-pf-row">
-              <label for="ybh-pf-nick"><?php ybh_e('昵称'); ?></label>
-              <input type="text" id="ybh-pf-nick" name="nickname" maxlength="60"
-                     value="<?php echo esc_attr($user->nickname); ?>" />
-              <p class="ybh-pf-hint">留空就跟显示名一致。</p>
+              <label for="ybh-pf-display"><?php ybh_e('显示名（昵称）'); ?> <span class="ybh-pf-req">*</span></label>
+              <input type="text" id="ybh-pf-display" name="display_name" required maxlength="60"
+                     value="<?php echo esc_attr($user->display_name); ?>" />
+              <p class="ybh-pf-hint">评论区、文章署名显示的就是这个名字，它同时作为你的昵称。</p>
             </div>
 
             <div class="ybh-pf-row">

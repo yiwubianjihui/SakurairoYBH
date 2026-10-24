@@ -41,6 +41,27 @@ const ANIMATION = {
     durationMs: 600,
 };
 
+/*
+ * T74：桌面端（≥1161px）不再由 JS 计算/写入 .nav-search-wrapper 的宽度。
+ *
+ * 背景：本文件原先用「测量容器宽度 → 按需增减一个 bgNext 宽度 → 写回 width」
+ *   来实现滚动时骰子钮的收放（见 initElementStates / animateElements）。
+ *   它会往元素上写 **inline style**：`style.cssText = "width: 1476px; ..."`
+ *   以及 `style.width = "auto"`。
+ *   ⚠️ inline 样式（尤其带 !important 时）优先级高于任何样式表规则，
+ *   所以它会把 CSS 里定的顶栏布局整个盖掉 —— 实测线上该元素被写成 1476px
+ *   （比 1440 视口还宽），这才是「菜单与功能钮之间空出 259px」和
+ *   「header 恒定溢出 12px」的真正来源。
+ *
+ * 现在桌面端顶栏改由 CSS Grid 负责布局（T74 单一毛玻璃遮罩：容器宽度收缩到内容、
+ *   由网格轨道居中），容器**必须**是 width:auto。
+ *   因此这里在桌面档直接跳过所有「写宽度」的路径，把它们留给 CSS。
+ *
+ * 窄屏（≤1160px）保持原有行为不变 —— 那档导航是横向滚动条，仍需要 JS 这套逻辑。
+ */
+const YBH_DESKTOP_MIN = 1161;
+const isDesktopTopbar = () => window.innerWidth >= YBH_DESKTOP_MIN;
+
 // 改进的状态管理器
 const StateManager = {
     init() {
@@ -131,9 +152,12 @@ const initElementStates = (isEntering, bgNextWidth, initialWidth, isFirstLoad = 
     });
 
     // 初始化导航容器宽度 - 移除overflow设置
-    resetElement(DOM.navSearchWrapper, `
-        width: ${initialWidth}px;
-    `);
+    // T74：桌面端由 CSS 负责宽度，绝不写 inline width（否则会盖掉网格布局）。
+    if (!isDesktopTopbar()) {
+        resetElement(DOM.navSearchWrapper, `
+            width: ${initialWidth}px;
+        `);
+    }
     // 初始化 bg-next 元素
     resetElement(DOM.bgNext, `
         display: block;
@@ -221,7 +245,11 @@ const animateElements = (isEntering, bgNextWidth, initialWidth) => {
                 height: `${DOM.bgNext.offsetWidth}px`,
             }],
             [DOM.navSearchWrapper, {
-                width: `${initialWidth + (isEntering ? bgNextWidth : -bgNextWidth)}px`
+                // T74：桌面端不写 inline width（交给 CSS 网格），
+                // 骰子钮的显示/隐藏改由 .bg-switch 自身的 transform/opacity 承担。
+                ...(isDesktopTopbar()
+                    ? {}
+                    : { width: `${initialWidth + (isEntering ? bgNextWidth : -bgNextWidth)}px` })
             }]
         ];
 
@@ -926,12 +954,17 @@ const InitController = {
             };
             
             // 重置所有样式以获取准确测量
-            DOM.navSearchWrapper.style.cssText = `
-                overflow: hidden !important;
-                width: auto !important;
-                transition: none !important;
-                transform: none !important;
-            `;
+            // T74：桌面端容器宽度由 CSS 网格决定、且不允许 overflow:hidden
+            //   （会裁掉下拉子菜单）。这里只做测量用的临时样式，测完立即还原；
+            //   桌面档直接跳过整套「写宽度」的测量，避免任何瞬时闪烁/裁切。
+            if (!isDesktopTopbar()) {
+                DOM.navSearchWrapper.style.cssText = `
+                    overflow: hidden !important;
+                    width: auto !important;
+                    transition: none !important;
+                    transform: none !important;
+                `;
+            }
             
             DOM.bgNext.style.cssText = `
                 display: none !important;

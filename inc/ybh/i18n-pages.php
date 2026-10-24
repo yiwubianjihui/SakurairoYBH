@@ -121,11 +121,23 @@ function ybh_i18n_page_translation($post_id, $lang, $part = 'content')
      *   转换结果不写库（原文零改动），也支持 `ybh_zh_hant_auto_post` 过滤器关停。
      */
     if ($lang === 'zh-Hant' && function_exists('ybh_zh_hant_auto_post')) {
+        // T84：同一篇在一次渲染里会被反复问「有没有译文」，
+        // 每次都整篇转一遍太不划算（正文 175KB 约 11ms），这里记一下。
+        static $auto_memo = array();
+        $mkey = $post_id . '|' . $part;
+        if (array_key_exists($mkey, $auto_memo)) {
+            return $auto_memo[$mkey];
+        }
         $src = (string) get_post_field('post_content', $post_id);
         if ($part === 'title') {
-            $src = (string) get_the_title($post_id);
+            // ⚠️ T84：这里**不能**用 get_the_title()——它会 apply_filters('the_title')，
+            // 而 the_title 的闭包又会回来调本函数，形成无限递归
+            // （繁体文章页 502 / 128M 内存耗尽的根因）。
+            // 机器繁化要的就是**原始标题**，裸字段正合适。
+            $src = (string) get_post_field('post_title', $post_id);
         }
         $auto = ybh_zh_hant_auto_post($src, $lang, $part);
+        $auto_memo[$mkey] = $auto;
         if ($auto !== '') {
             return $auto;
         }
@@ -298,13 +310,22 @@ add_filter('the_title', function ($title, $post_id = 0) {
     if ($lang === '') {
         return $title;
     }
+    // T84 防重入：下面取译文的路径可能间接再次触发 the_title
+    // （历史上就是这么无限递归把 128M 内存耗尽的）。加上就只会原样返回。
+    static $busy = false;
+    if ($busy) {
+        return $title;
+    }
+    $busy = true;
     if (function_exists('ybh_i18n_effective_post_value')) {
         $eff = ybh_i18n_effective_post_value((int) $post_id, $lang, 'title');
         if (!empty($eff['text'])) {
+            $busy = false;
             return (string) $eff['text'];
         }
     }
     $tr = ybh_i18n_page_translation((int) $post_id, $lang, 'title');
+    $busy = false;
     return ($tr !== '') ? $tr : $title;
 }, 10, 2);
 

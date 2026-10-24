@@ -137,6 +137,34 @@ function ybh_avatar_resolve($id_or_email): array
         }
     }
 
+    /*
+     * T81：**只有邮箱、没有 user_id 时，按邮箱反查注册用户**。
+     *
+     * 为什么必须补这一步：主题的评论模板传进来的是邮箱字符串本身
+     * （`functions.php:692/698`、`inc/theme-plus.php:237/242` 都是
+     *  `get_avatar($comment->comment_author_email, ...)`），解析出来只有邮箱。
+     * 而**自上传头像是按 user_id 命名的**（`u{ID}.webp`）——端点第一优先分支
+     * 要求 `u > 0`，拿不到就掉进「邮箱哈希」分支，只能给出 Gravatar 时代落盘的
+     * 旧快照；连快照都没有的就直接显示默认图。
+     *
+     * 站长实测症状：评论区里明明有自托管头像的用户，显示的是旧图，
+     * URL 形如 `?s=80&h=<hash>`（**没有 `u=`**）。
+     * 反查之后 URL 变成 `?s=80&u=ID&h=<hash>&v=<新文件的 mtime>`，
+     * 端点第一优先分支即可命中 `u{ID}.webp`。
+     *
+     * 用 static 记忆：评论列表一页几十个头像，不会因此打出几十次查询。
+     * （`md5:` 分支在上面已经 return，不会走到这里。）
+     */
+    if ($user_id <= 0 && $email !== '' && strpos($email, 'md5:') !== 0) {
+        static $email_user = array();
+        $lookup = trim($email);
+        if (!array_key_exists($lookup, $email_user)) {
+            $found = get_user_by('email', $lookup);
+            $email_user[$lookup] = $found ? (int) $found->ID : 0;
+        }
+        $user_id = $email_user[$lookup];
+    }
+
     return array($user_id, strtolower(trim($email)));
 }
 
@@ -221,6 +249,27 @@ function ybh_avatar_build_url($id_or_email, int $size = 96): string
             $args['v'] = $ver;
         }
     }
+
+    /*
+     * T82 · 全局盐（k）
+     * ------------------------------------------------------------
+     * 为什么需要它：头像端点在 PHP 8.5 上曾把 `imagedestroy()` 的 deprecated
+     * 提示写进响应体，而 `Content-Length` 早已发出 ⇒ 浏览器拿到的是**被截断的
+     * WebP**（`complete=true` 但 `naturalWidth=0`，表现为碎图），又因为响应带
+     * `Cache-Control: max-age=31536000`，**Cloudflare 把这份坏响应缓存了整整一年**。
+     *
+     * 代码修好后，源站能出干净字节了，但**已经中毒的边缘条目还在原地重放**，
+     * 而本站没有 Cloudflare 的 Cache Purge 权限（wrangler OAuth 只有 zone:read）。
+     * 与其等一年自然过期，不如**换掉缓存键**：把 `k` 改一次，全站头像 URL 全部变新，
+     * Cloudflare 必然回源，重新拿到干净字节。
+     *
+     * 代价是一次性的全站头像重下（量级 = 访客数 × 每人头像字节数），可接受。
+     * ⚠️ **今后若再出现"某个 URL 被缓存了坏内容"，把这里的值 +1 即可全站自愈。**
+     */
+    if (!defined('YBH_AV_T82_SALT')) {
+        define('YBH_AV_T82_SALT', '2');
+    }
+    $args['k'] = YBH_AV_T82_SALT;
 
     return add_query_arg($args, ybh_avatar_endpoint_url());
 }

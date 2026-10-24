@@ -509,8 +509,9 @@ function sakura_scripts()
         }
         $iro_css = $core_lib_basepath . '/css/' . $index . '?' . $sakura_header . '&' . $content_style . '&' . $wave . '&minify&' . IRO_VERSION;
         add_action('wp_head', function() use ($iro_css) {
-            echo '<link rel="preload" href="' .$iro_css. '" as="style" onload="this.onload=null;this.rel=\'stylesheet\'">';
-            echo '<link rel="stylesheet" href="' . $iro_css . '">';
+            // T85：组合 CSS 不再 render-blocking（样式在首帧后再应用，遮罩负责盖住过程）
+            echo '<link rel="preload" as="style" href="' . $iro_css . '" data-ybh-css="1" onload="this.onload=null;this.rel=\'stylesheet\';this.setAttribute(\'data-ybh-loaded\',\'1\')">';
+            echo '<noscript><link rel="stylesheet" href="' . $iro_css . '"></noscript>';
         }, 9);
 
     } else {        
@@ -3262,7 +3263,10 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
         }
         
         if (empty($_POST)) {
-            return new WP_Error();
+            // 非表单提交（App 用 application/json 登录）没有验证码字段可校验：
+            // 把认证链已有结果原样传下去，避免空 WP_Error 吞掉真实结果。
+            // 网页登录表单提交时 $_POST 恒非空，下面的验证码逻辑完全不受影响。
+            return $user;
         }
         if (!(isset($_POST['yzm']) && !empty(trim($_POST['yzm'])))) {
             return new WP_Error('prooffail', '<strong>错误</strong>：验证码为空！');

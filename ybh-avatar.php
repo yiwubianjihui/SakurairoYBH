@@ -175,6 +175,16 @@ function ybh_av_send(string $file, int $maxAge, string $mime = 'image/webp'): vo
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'HEAD') {
         exit;
     }
+
+    /*
+     * 🔴 T82：**发图片字节之前，先把输出缓冲里的杂音全部丢掉。**
+     *
+     * `Content-Length` 上面已经发出去了，此刻响应体必须**一个字节不多**地等于图片。
+     * 只要有任何提示/警告被 `display_errors` 打进过标准输出（PHP 8.5 的
+     * `imagedestroy()` deprecated 就是现成的例子），浏览器拿到的就是一段文本 ⇒
+     * `complete=true` 但 `naturalWidth=0` 的碎图。
+     */
+    ybh_av_discard_output();
     readfile($file);
     exit;
 }
@@ -197,6 +207,7 @@ function ybh_av_send_default(int $maxAge = 3600): void
     // 连默认图都没有：吐一个 1×1 透明 GIF，绝不让页面出现破图
     header('Content-Type: image/gif');
     header('Cache-Control: public, max-age=600');
+    ybh_av_discard_output();          // 同 ybh_av_send()：只让 GIF 字节出去
     echo base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
     exit;
 }
@@ -225,6 +236,46 @@ function ybh_av_gd_ok(): bool
 }
 
 /**
+ * 释放一个 GD 资源。
+ *
+ * 🔴 T82：**PHP ≥ 8.0 上 `imagedestroy()` 是 deprecated，PHP 8.5 直接报提示。**
+ *
+ * 这个提示被 `display_errors` 打进**标准输出**，也就是直接混进本端点的图片响应体里 ——
+ * 而 `ybh_av_send()` 早在它之前就 `header('Content-Length: filesize($file)')` 了，
+ * 于是浏览器拿到的是「200 + image/webp，但正文是一段 `<br /><b>Deprecated</b>…` 文本」，
+ * 既不是图片也凑不满声明的长度。实测（Edge，naturalWidth 判据）：
+ *
+ *     变体首次生成的请求 → complete=true, naturalWidth=0   ← 碎图
+ *     变体已存在的请求   → complete=true, naturalWidth=80   ← 正常
+ *
+ * 而且响应带 `Cache-Control: public, max-age=31536000` ⇒ **碎图会被浏览器/CDN 缓存一年**，
+ * 表现为「某个用户的头像莫名其妙一直是坏的，换个人又好了」。
+ *
+ * PHP 8.0 起 GD 对象由 GC 接管，`imagedestroy()` 本来就是空操作，
+ * 所以这里只在 PHP < 8.0 时才真的调用它：**既消掉提示，又不丢老环境的正确性**。
+ */
+function ybh_av_dispose($im): void
+{
+    if (PHP_VERSION_ID < 80000 && $im instanceof GdImage) {
+        imagedestroy($im);
+    }
+}
+
+/**
+ * 丢弃「已经打到标准输出」的杂音。
+ *
+ * 本端点的响应体**只能是图片字节**。任何多余输出（PHP 提示/警告、插件的 echo、
+ * 文件里的 BOM……）都会让图片解码失败，而 `Content-Length` 已经发出去了、无法补救。
+ * 所以在真正 `readfile()` / `echo` 图片之前，把缓冲层整个倒掉。
+ */
+function ybh_av_discard_output(): void
+{
+    while (ob_get_level() > 0) {
+        @ob_end_clean();
+    }
+}
+
+/**
  * 把任意图片字节转成方形 webp 落盘。
  *
  * 一律**居中裁成正方形**（头像容器都是等宽高 + 圆形裁切，非方图会被压扁变形），
@@ -246,7 +297,7 @@ function ybh_av_write_square_webp(string $bytes, string $dest, int $targetSize =
     $w = imagesx($src);
     $h = imagesy($src);
     if ($w < 1 || $h < 1) {
-        imagedestroy($src);
+        ybh_av_dispose($src);
         return false;
     }
 
@@ -265,8 +316,8 @@ function ybh_av_write_square_webp(string $bytes, string $dest, int $targetSize =
     imagecopyresampled($dst, $src, 0, 0, $sx, $sy, $targetSize, $targetSize, $side, $side);
 
     $ok = @imagewebp($dst, $dest, $quality);
-    imagedestroy($dst);
-    imagedestroy($src);
+    ybh_av_dispose($dst);
+    ybh_av_dispose($src);
 
     return (bool) $ok && is_file($dest) && filesize($dest) > 0;
 }
@@ -304,7 +355,7 @@ function ybh_av_variant(string $baseFile, int $size): ?string
     $w = imagesx($src);
     $h = imagesy($src);
     if ($w < 1 || $h < 1) {
-        imagedestroy($src);
+        ybh_av_dispose($src);
         return $baseFile;
     }
 
@@ -314,8 +365,8 @@ function ybh_av_variant(string $baseFile, int $size): ?string
     imagecopyresampled($dst, $src, 0, 0, 0, 0, $size, $size, $w, $h);
 
     $ok = @imagewebp($dst, $variant, 88);
-    imagedestroy($dst);
-    imagedestroy($src);
+    ybh_av_dispose($dst);
+    ybh_av_dispose($src);
 
     return ($ok && is_file($variant)) ? $variant : $baseFile;
 }
@@ -360,7 +411,10 @@ function ybh_av_fetch(string $url): array
         ));
         $body = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        // T82：`curl_close()` 自 PHP 8.0 起就是空操作，8.5 会报 deprecated（会污染响应体）
+        if (PHP_VERSION_ID < 80000 && function_exists('curl_close')) {
+            curl_close($ch);
+        }
         return array($code, is_string($body) ? $body : '');
     }
 
@@ -376,8 +430,26 @@ function ybh_av_fetch(string $url): array
         ));
         $body = @file_get_contents($url, false, $ctx);
         $code = 0;
-        if (isset($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $m)) {
-            $code = (int) $m[1];
+        /*
+         * ⚠️ T82：这里**不能碰 `$http_response_header`**。
+         *
+         * PHP 8.5 起「函数内使用预定义的 `$http_response_header`」是 deprecated，
+         * 而且它在**编译期**就会报 —— 也就是说提示会出现在**本文件任何一行代码之前**，
+         * 连函数体根本没被调用也一样。`ob_start()` 是运行时才开的，拦不住它。
+         *
+         * 实测：只要这一行在，`php -l` 与「每次都重新编译」的场景都会把提示
+         * 打进响应最前面，把图片顶掉（本端点因此在 opcache 未命中时必出碎图）。
+         *
+         * 正解是 PHP 7.3+ 的 `http_get_last_response_headers()`，它不产生任何提示。
+         * 老版本（< 7.3 已停止维护）退化为拿不到状态码 —— 这条分支本身**没有调用方**，
+         * 丢掉状态码没有任何实际影响。
+         */
+        if (function_exists('http_get_last_response_headers')) {
+            $hdrs = http_get_last_response_headers();
+            if (is_array($hdrs) && !empty($hdrs[0])
+                && preg_match('/\s(\d{3})\s/', (string) $hdrs[0], $m)) {
+                $code = (int) $m[1];
+            }
         }
         return array($code, is_string($body) ? $body : '');
     }
@@ -411,6 +483,35 @@ function ybh_av_mark_miss(string $hash): void
 /* ------------------------------------------------------------------ *
  * 主流程
  * ------------------------------------------------------------------ */
+
+/*
+ * 🔴 T82：**一进主流程就开输出缓冲**，让「多余输出」不可能跑到 header 之前，
+ *也不可能混进图片正文。
+ *
+ * 事故背景：本文件跑在 PHP 8.5.9 上（`display_errors=1`、`E_DEPRECATED` 在
+ * error_reporting 里），而 `ybh_av_variant()` 里调了 `imagedestroy()` ——
+ * PHP 8.0 起它就是 deprecated 空操作。提示文本被直接写进响应体，于是：
+ *
+ *   HTTP/1.1 200 OK
+ *   Content-Type: image/webp
+ *   Content-Length: 1998                ← 仍是图片的字节数
+ *
+ *   <br /><b>Deprecated</b>:  Function imagedestroy() is deprecated since 8.5 …
+ *   …（后面被 Content-Length 截断，图片字节根本没发出去）
+ *
+ * 浏览器把它当图片解码 ⇒ `complete=true` 但 `naturalWidth=0`，**碎图**；
+ * 加上 `Cache-Control: public, max-age=31536000`，这张碎图会被缓存一年。
+ *
+ * 触发条件是「尺寸变体首次生成」，所以现象是**随机换人坏**（谁的头像尺寸
+ * 恰好还没落盘谁就坏），跟昵称是不是中文、跟 usermeta、跟文件在不在都无关。
+ *
+ * 两道防线：
+ *   ① `ybh_av_dispose()` —— 不再调用 PHP 8.5 会报提示的 `imagedestroy()`；
+ *   ② 本缓冲 + `ybh_av_discard_output()` —— 将来任何新的提示/警告/插件 echo
+ *      都无法再污染图片响应。
+ */
+ybh_av_discard_output();
+ob_start();
 
 $rawSize = isset($_GET['s']) ? (int) $_GET['s'] : 96;
 $size    = max(16, min(512, $rawSize > 0 ? $rawSize : 96));

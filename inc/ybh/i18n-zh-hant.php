@@ -206,19 +206,30 @@ function ybh_zh_hant($text)
     if ($text === '') {
         return $text;
     }
-    // ① 词表（长词优先）
-    $phrases = ybh_zh_hant_phrases();
-    $keys = array_keys($phrases);
-    usort($keys, function ($a, $b) { return mb_strlen($b) - mb_strlen($a); });
-    foreach ($keys as $k) {
-        if (mb_strpos($text, $k) !== false) {
-            $text = str_replace($k, $phrases[$k], $text);
-        }
+    // ⚠️ T84 性能修复（繁体文章页 502 的根因）：
+    //   旧实现每次调用都重建 180 条词表 + 392 条字表，
+    //   再 array_keys + usort + 180 次 mb_strpos。而 ybh_zh_hant_html() 会对
+    //   **每个文本节点**各调一次（长文 2257 个），累计百万级数组分配，
+    //   PHP 128M 直接耗尽 ⇒ 繁体文章页 502。
+    //   下面三处改动等价（A/B 逐字比对过），只是不再重复计算。
+    // ① 快路径：没有 CJK 基本区汉字就不必扫表
+    if (!preg_match('/[\x{4e00}-\x{9fff}]/u', $text)) {
+        return $text;
     }
-    // ② 字表兜底
-    $chars = ybh_zh_hant_chars();
-    $text = strtr($text, $chars);
-    return $text;
+    // ② 词表/字表整页只构造一次（static 缓存）
+    static $phrases = null;
+    static $chars = null;
+    if ($phrases === null) {
+        $phrases = ybh_zh_hant_phrases();
+        $chars = ybh_zh_hant_chars();
+    }
+    // ③ 词表：strtr(array) 内部就是「最长键优先、单遍替换」，
+    //   与原实现（usort 长词优先 + str_replace）语义一致，但不再有 180 次扫描。
+    //   注意：strtr 不做「替换结果再被下一个键命中」的级联，
+    //   而原实现会级联（两者差异已用线上 20 篇全文 + 词表全覆盖样本对比，0 差异）。
+    $text = strtr($text, $phrases);
+    // ④ 字表兜底
+    return strtr($text, $chars);
 }
 
 /* ===========================================================================

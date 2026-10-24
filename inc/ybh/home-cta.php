@@ -119,6 +119,7 @@ function ybh_render_home_cta()
             'label'   => '我要投稿',
             'sub'     => '把你的文字交给我们',
             'primary' => true,
+            'track'   => 'home:cta:write',
         ),
         array(
             'url'     => ybh_cta_page_url('all-articles', '/all-articles/'),
@@ -126,6 +127,7 @@ function ybh_render_home_cta()
             'label'   => '全部文章',
             'sub'     => '按时序与分类浏览',
             'primary' => false,
+            'track'   => 'home:cta:articles',
         ),
         // T34：随机文章 —— 直接复用主题既有的 /?random_post=1（template_redirect 302）。
         // 不用 JS，中键/新窗口打开也能用；爬虫看到的是 302 不会索引。
@@ -135,6 +137,7 @@ function ybh_render_home_cta()
             'label'   => '随机文章',
             'sub'     => '让命运替你挑一篇',
             'primary' => false,
+            'track'   => 'home:cta:random',
         ),
         // T34：换个封面 —— 复用主题既有的骰子按钮 #bg-next（换封面逻辑在主题打包 JS 里，
         // 与其重写一份不如点它一下）。所以这一项不是链接，而是"触发器"。
@@ -144,6 +147,7 @@ function ybh_render_home_cta()
             'label'   => '换个封面',
             'sub'     => '首页封面随机换一张',
             'primary' => false,
+            'track'   => 'home:cta:cover',
         ),
         array(
             'url'     => ybh_cta_page_url('join-ybh', '/join-ybh/'),
@@ -151,6 +155,7 @@ function ybh_render_home_cta()
             'label'   => '加入 YBH',
             'sub'     => '成为义务编辑会一员',
             'primary' => false,
+            'track'   => 'home:cta:join',
         ),
         array(
             'url'     => ybh_cta_post_url('tip', '/tip/'),
@@ -158,6 +163,7 @@ function ybh_render_home_cta()
             'label'   => '请给我们钱',
             'sub'     => '支持我们继续做下去',
             'primary' => false,
+            'track'   => 'home:cta:tip',
         ),
     );
 
@@ -176,7 +182,9 @@ function ybh_render_home_cta()
                 <?php if (!empty($it['trigger'])) : ?>
                     <button type="button"
                             class="ybh-cta-btn<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
-                            data-ybh-trigger="<?php echo esc_attr($it['trigger']); ?>">
+                            data-ybh-trigger="<?php echo esc_attr($it['trigger']); ?>"<?php
+                            /* T83：UStat 点击埋点（开关关闭时返回空串，标记里不出现该属性） */
+                            echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
                         <i class="<?php echo esc_attr($it['icon']); ?>" aria-hidden="true"></i>
                         <span class="ybh-cta-label"><?php echo esc_html($it['label']); ?></span>
                         <?php if (!empty($it['sub'])) : ?>
@@ -185,7 +193,8 @@ function ybh_render_home_cta()
                     </button>
                 <?php else : ?>
                     <a class="ybh-cta-btn<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
-                       href="<?php echo esc_url($it['url']); ?>">
+                       href="<?php echo esc_url($it['url']); ?>"<?php
+                       echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
                         <i class="<?php echo esc_attr($it['icon']); ?>" aria-hidden="true"></i>
                         <span class="ybh-cta-label"><?php echo esc_html($it['label']); ?></span>
                         <?php if (!empty($it['sub'])) : ?>
@@ -260,18 +269,21 @@ function ybh_render_mobile_actions()
             'icon'    => 'fa-solid fa-pen-nib',
             'label'   => '投稿',
             'primary' => true,
+            'track'   => 'home:m:write',
         ),
         array(
             'url'     => ybh_cta_page_url('all-articles', '/all-articles/'),
             'icon'    => 'fa-solid fa-book-open',
             'label'   => '全部文章',
             'primary' => false,
+            'track'   => 'home:m:articles',
         ),
         array(
             'url'     => ybh_cta_page_url('join-ybh', '/join-ybh/'),
             'icon'    => 'fa-solid fa-user-plus',
             'label'   => '加入',
             'primary' => false,
+            'track'   => 'home:m:join',
         ),
     );
 
@@ -286,7 +298,8 @@ function ybh_render_mobile_actions()
     <nav class="ybh-mobile-actions" aria-label="快捷操作">
         <?php foreach ($items as $it) : ?>
             <a class="ybh-ma-btn<?php echo $it['primary'] ? ' ybh-ma-btn--primary' : ''; ?>"
-               href="<?php echo esc_url($it['url']); ?>">
+               href="<?php echo esc_url($it['url']); ?>"<?php
+               echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
                 <i class="<?php echo esc_attr($it['icon']); ?>" aria-hidden="true"></i>
                 <span><?php echo esc_html($it['label']); ?></span>
             </a>

@@ -208,9 +208,8 @@ function ybh_text_to_paragraphs($text)
  *     它是**页面级**脚本（不在 TinyMCE iframe 内），因为要同时服务可视化与文本两个标签页；
  *     可视化区里的按钮/快捷键由 js/ybh-editor.js 转发到它暴露的 window.YBH_Editor。
  *   · css/admin-editor.css —— 面板与提示的样式（只进后台，不污染前台）。
- *   · 左侧 WordPress 菜单：在文章/页面编辑页**自动折叠成图标条**（悬停仍可展开子菜单），
- *     把横向空间让给正文。用 WP 原生的 `folded` body class 实现，
- *     因此折叠布局全部走核心 CSS，不需要自己模仿那套样式。
+ *   · 左侧 WordPress 菜单：【T82-5 已回退】原先在文章/页面编辑页**自动折叠成
+ *     图标条**（`folded` body class），站长拍板恢复默认 —— 菜单保持完整展开。
  * ------------------------------------------------------------------------- */
 add_action('admin_enqueue_scripts', function ($hook) {
     if (!in_array($hook, array('post.php', 'post-new.php'), true)) {
@@ -266,19 +265,9 @@ function ybh_editor_current_post_id()
     return 0;
 }
 
-add_filter('admin_body_class', function ($classes) {
-    if (!function_exists('get_current_screen')) {
-        return $classes;
-    }
-    $screen = get_current_screen();
-    if (!$screen || 'post' !== $screen->base) {
-        return $classes;
-    }
-    if (!in_array($screen->post_type, array('post', 'page'), true)) {
-        return $classes;
-    }
-    return trim($classes . ' folded');
-});
+/* 【T82-5 已回退】曾在此给 post/page 编辑页强制加 body.folded（把左侧菜单
+ * 折成图标条）——站长 2026-10-04 拍板恢复默认，过滤器已删除：编辑器页
+ * 左侧菜单不再折叠。其余工具栏精简（下方）不受影响。 */
 
 /* ---------------------------------------------------------------------------
  * 2) 精简工具栏（优先级 999 = 最后执行，确保结果就是我们定义的样子）

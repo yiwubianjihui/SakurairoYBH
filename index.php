@@ -38,7 +38,19 @@ foreach ($component_order as $component) {
             
         // 特色区域
         case 'exhibition':
-                get_template_part('exhibition');
+                /*
+                 * T84：展台分流。
+                 * 新版三段式展示区（tpl/home-showcase.php）是否接管，由数据层的
+                 * ybh_showcase_should_render() 决定（总开关 && is_home()/is_front_page()）。
+                 * function_exists 兜底：万一数据层没被加载（子主题/半升级的中间态），
+                 * 调用不存在的函数会白屏 —— 这里退回旧展台，与"开关关掉"是同一条路径。
+                 * 注意：exhibition.php **一个字节都没动**，它始终是回退路径。
+                 */
+                if (function_exists('ybh_showcase_should_render') && ybh_showcase_should_render()) {
+                    get_template_part('tpl/home-showcase');
+                } else {
+                    get_template_part('exhibition');   // 旧展台，原样回退
+                }
             break;
 
         // 文章列表

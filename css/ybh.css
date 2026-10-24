@@ -6957,3 +6957,316 @@ body.dark .ybh-st__chip.is-on {
 .ybh-fb__btn:hover {
   filter: brightness(1.08);
 }
+
+
+/* =========================================================================
+ * 【由线上 1.3.74 回填】以下追加块取自线上部署文件 css/ybh.css 的可读部分
+ * （线上该文件 = 1 行压缩核心 + 这些追加块）。压缩核心内部的改动无法还原，
+ * 见 _repo-audit/CONFLICTS-1.3.74.md 中的冲突项 C2。
+ * ========================================================================= */
+/* T82 补充：h1.fes-title / h1.main-title / .stat-capsule 未被 reveal-guard 覆盖，
+   导致永久 opacity:0 + content-visibility:hidden（用户看不见标题与统计胶囊）。
+   这里并入兜底揭示，与既有 5 个类同等待遇。 */
+body.ybh-reveal-fallback .fes-title,
+body.ybh-reveal-fallback .main-title,
+body.ybh-reveal-fallback .stat-capsule {
+  opacity: 1 !important;
+  content-visibility: visible !important;
+}
+
+/* =========================================================================
+   YBH 首页定稿组合（2026-10-18 上线）
+     · 快捷入口 = A 案（六键单排）
+     · 墨境九野 = C 案（多栏文字目录 + 封面色块）
+     · 辑刊连载 = B 案（杂志卡）+ 行距压缩
+     · 数据胶囊 = 回归 Sakurairo 原版组件（公告/奖章/友链，见 tpl 与 inc）
+   规则一律带 body 前缀，稳定压过本文件 T84 段与主题 style.css 的同名规则。
+   ========================================================================= */
+
+/* ---------- 1) 快捷入口：六键单排（同方案 A） ---------- */
+body .ybh-home-cta { margin: 14px auto 6px !important; }
+body .ybh-cta-inner { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; }
+body .ybh-cta-btn {
+  min-height: 54px !important;
+  padding: 0 8px !important;
+  flex-direction: row !important;
+  gap: 8px !important;
+  border-radius: 14px !important;
+}
+body .ybh-cta-btn i { font-size: 15.5px !important; }
+body .ybh-cta-btn .ybh-cta-label { font-size: 13.5px !important; white-space: nowrap; }
+body .ybh-cta-btn .ybh-cta-sub { display: none !important; }
+
+@media (max-width: 860px) {
+  body .ybh-cta-inner { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+  body .ybh-cta-btn { min-height: 50px !important; }
+}
+@media (max-width: 480px) {
+  body .ybh-cta-inner { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body .ybh-cta-btn { min-height: 48px !important; }
+  body .ybh-cta-btn:last-child { grid-column: 1 / -1 !important; }
+}
+
+/* ---------- 2) 章标题衬线 ---------- */
+body .ybh-sc-head-zh {
+  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- 3) 墨境九野：多栏文字目录 + 封面色块 ---------- */
+body .ybh-sc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)) !important;
+  gap: 0 26px !important;
+}
+body .ybh-sc-card {
+  display: grid !important;
+  grid-template-columns: 20px 22px minmax(0, 1fr) !important;
+  align-items: center !important;
+  column-gap: 9px !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 8px 2px !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(80, 80, 80, 0.13) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+body .ybh-sc-card:hover { background: rgba(128, 128, 128, 0.06) !important; box-shadow: none !important; transform: none !important; }
+
+/* 色块：原封面图裁成 20px 圆角方块 */
+body .ybh-sc-card-cover {
+  display: block !important;
+  position: static !important;
+  inset: auto !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  flex: none !important;
+  margin: 0 !important;
+}
+body .ybh-sc-card-cover a { display: block !important; width: 100% !important; height: 100% !important; }
+body .ybh-sc-card-cover img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
+body .ybh-sc-card-mask { display: none !important; }
+
+body .ybh-sc-card-num {
+  display: block !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  margin: 0 !important;
+  color: inherit !important;
+  text-shadow: none !important;
+  opacity: 0.45;
+  font-size: 10.5px !important;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body .ybh-sc-card-num::after { content: none !important; }
+/* 拾遗等待空卡：色块保持原色，不置灰 */
+body .ybh-sc-card[data-empty="true"] .ybh-sc-card-cover img { opacity: 1 !important; filter: none !important; }
+/* 主题移动端给「最后一格奇数」加 span 2，会撑破单栏布局，复位 */
+body .ybh-sc-card:last-child:nth-child(odd) { grid-column: auto !important; }
+
+body .ybh-sc-card-body {
+  grid-column: 3 !important;
+  grid-row: 1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  column-gap: 10px;
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+body .ybh-sc-card-body > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+body .ybh-sc-card-title {
+  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-size: 16px !important;
+  color: inherit !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+  flex: none;
+}
+body .ybh-sc-card-sub {
+  font-size: 12px !important;
+  color: inherit !important;
+  opacity: 0.6 !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+  flex: none;
+}
+body .ybh-sc-card-desc {
+  font-size: 12.5px;
+  color: inherit;
+  opacity: 0.78;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+body .ybh-sc-card-meter {
+  display: block !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  margin-inline-start: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+}
+body .ybh-sc-card-bar { display: none !important; }
+body .ybh-sc-card-count {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  transform: none !important;
+  color: inherit !important;
+  opacity: 0.7 !important;
+  text-shadow: none !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- 4) 辑刊连载：B 版杂志卡 + 行距压缩 ---------- */
+body .ybh-sc-snap-track { gap: 10px !important; }
+body [data-section="collections"] .ybh-sc-col { min-height: 0 !important; padding: 8px 10px !important; }
+body [data-section="collections"] .ybh-sc-col:last-child:nth-child(odd) { grid-column: 1 / -1 !important; }
+body [data-section="collections"] .ybh-sc-col-cover { flex: 0 0 64px !important; width: 64px !important; }
+body [data-section="collections"] .ybh-sc-col-body { gap: 3px !important; }
+/* 主题给每行都带了上下大外边距（12~18px），统一清零 */
+body [data-section="collections"] .ybh-sc-col-title,
+body [data-section="collections"] .ybh-sc-col-sub,
+body [data-section="collections"] .ybh-sc-col-meta,
+body [data-section="collections"] .ybh-sc-col-latest { margin-top: 0 !important; margin-bottom: 0 !important; }
+body [data-section="collections"] .ybh-sc-col-title {
+  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-size: 15px !important;
+  padding-right: 86px;
+}
+body [data-section="collections"] .ybh-sc-col-latest { padding-inline-end: 0 !important; }
+body [data-section="collections"] .ybh-sc-col-status {
+  top: 8px !important;
+  bottom: auto !important;
+  right: 8px !important;
+  font-size: 11px !important;
+  padding: 0 8px !important;
+}
+
+/* ---------- 5) 数据胶囊：原版组件回归后的版心节奏 ---------- */
+/* 原版胶囊行是 bento 网格首行；进三段式后由这组规则接住节拍（26px 同旧横带） */
+body .ybh-showcase > .stat-capsules-container {
+  margin: 0 0 26px !important;
+  justify-content: center !important;
+  padding: 2px 0 !important;
+}
+
+/* ---------- 6) 兜底：新笺履痕不出现（段位选项已关，双保险） ---------- */
+body [data-section="latest"] { display: none !important; }
+
+/* =========================================================================
+   T86 · WK 楷体：语言字形族 + 首页 4 个使用点（2026-10-21）
+   规则来源：_work/FONT-CONTRACT.md §WK 使用规则 / §首页 WK 使用点。
+
+   · WK 四族的 @font-face 统一是 font-style:italic（直立楷体面），元素必须声明
+     italic 才会命中该面；font-synthesis:weight 关闭倾斜合成、只留粗体合成，
+     避免浏览器把直立楷体再机械斜一次。
+   · WK 四族已删拉丁区，西文由 Inter Italic 接管，所以每个栈都是「WK → Inter」。
+   · 语言分层：默认/简体 → YBH WK；繁体 → YBH WK TC；日文 → YBH WK JP；
+     韩文 → YBH WK KR；每层再用 'YBH WK' 兜底跨区汉字。
+   · 选择器全部带 body 前缀 + !important，稳定压过本文件第 1 行的旧规则
+     （旧 .ybh-kai-italic 是 font-style:normal，且族栈里没有 Inter）。
+   ========================================================================= */
+
+/* ---------- 1) 基础族：默认 / 简体 ---------- */
+body .ybh-kai-italic {
+  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+}
+
+/* ---------- 2) 语言字形族（:lang 由 html/body 继承，与本文件第 1 行既有写法一致） ---------- */
+/* 2.1 繁体：TC 字形优先，'YBH WK' 兜底跨区汉字 */
+body :lang(zh-Hant) .ybh-kai-italic,
+body :lang(zh-TW) .ybh-kai-italic,
+body :lang(zh-HK) .ybh-kai-italic,
+body :lang(zh-MO) .ybh-kai-italic {
+  font-family: 'YBH WK TC', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+}
+
+/* 2.2 日文：Klee One 字形优先 */
+body :lang(ja) .ybh-kai-italic,
+body :lang(ja-JP) .ybh-kai-italic {
+  font-family: 'YBH WK JP', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+}
+
+/* 2.3 韩文：谚文区优先 */
+body :lang(ko) .ybh-kai-italic,
+body :lang(ko-KR) .ybh-kai-italic {
+  font-family: 'YBH WK KR', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+}
+
+/* ---------- 3) 首页 WK 使用点（仅契约列出的 4 处，不扩大） ---------- */
+/* 3.1 首页题记：.focusinfo > .header-info > p（只改字号/字距/行高，不改颜色，
+       亮色 var(--theme-skin) 与暗色 body.dark 的配色继续生效） */
+body .header-info p {
+  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+  font-size: 16px !important;
+  letter-spacing: 0.02em;
+  line-height: 1.8;
+}
+
+/* 3.2 「辑刊连载」卡片副题 */
+body [data-section="collections"] .ybh-sc-col-sub {
+  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+  font-size: 13px !important;
+  letter-spacing: 0.01em;
+}
+
+/* 3.3 页脚题记：footer.site-footer > .site-info > p.footer_info
+       （类名已用 main-home/live-now.html 线上快照逐字核对） */
+body .site-footer .footer_info {
+  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+  font-size: 15px !important;
+  opacity: 0.92;
+}
+
+/* 3.4 段首中文功能副题（模板新增 span；英文小标 .ybh-sc-head-en 的大写与字距不动） */
+body .ybh-sc-head-kicker {
+  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+  font-style: italic !important;
+  font-synthesis: weight;
+  font-size: 13px !important;
+  letter-spacing: 0.02em;
+  margin-top: 2px;
+  opacity: 0.9;
+  text-transform: none !important;
+}
+
+/* ---------- 4) 移动端：跟随展示区现有断点 560px（.ybh-sc-head-en 正是在此断点缩小） ---------- */
+@media (max-width: 560px) {
+  body .header-info p { font-size: 15px !important; }
+  body .ybh-sc-head-kicker { font-size: 12px !important; }
+  body .site-footer .footer_info { font-size: 14px !important; }
+}

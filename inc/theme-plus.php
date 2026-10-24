@@ -851,16 +851,19 @@ function the_reward(){
 
   $img_html1 = '';
   if($image1){
-    $img_html1 = $link1 
-      ? '<li class="reward-image1"><a href="'.$link1.'" target="_blank"><img alt="reward_image1" src="'.$image1.'"></a></li>' 
-      : '<li class="reward-image1"><img alt="reward_image1" src="'.$image1.'"></li>';
+    // T76：loading="lazy" —— 打赏二维码在 hover 弹出层里，页面打开时没必要
+    // 立即拉（HAR 实测 tip 图 77KB 在 10.3s 就开始占带宽）；lazy 让浏览器
+    // 等弹层可见才请求。decoding="async" 顺手避免解码阻塞。
+    $img_html1 = $link1
+      ? '<li class="reward-image1"><a href="'.$link1.'" target="_blank"><img alt="reward_image1" src="'.$image1.'" loading="lazy" decoding="async"></a></li>'
+      : '<li class="reward-image1"><img alt="reward_image1" src="'.$image1.'" loading="lazy" decoding="async"></li>';
   }
 
   $img_html2 = '';
   if($image2){
-    $img_html2 = $link2 
-      ? '<li class="reward-image2"><a href="'.$link2.'" target="_blank"><img alt="reward_image2" src="'.$image2.'"></a></li>' 
-      : '<li class="reward-image2"><img alt="reward_image2" src="'.$image2.'"></li>';
+    $img_html2 = $link2
+      ? '<li class="reward-image2"><a href="'.$link2.'" target="_blank"><img alt="reward_image2" src="'.$image2.'" loading="lazy" decoding="async"></a></li>'
+      : '<li class="reward-image2"><img alt="reward_image2" src="'.$image2.'" loading="lazy" decoding="async"></li>';
   }
 
   // 只有当按钮或图片至少存在一个时，才显示打赏区域

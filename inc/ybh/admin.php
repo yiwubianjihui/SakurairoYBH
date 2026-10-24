@@ -216,37 +216,11 @@ function ybh_render_quickpost_widget()
 }
 
 /**
- * 4) 文章菜单里把「写文章」置顶并加一个「＋」标记，减少一次悬停。
- *
- * 只重排 / 改标题，不新增菜单项，避免与核心菜单产生重复页签。
+ * 4)【T82-5 已回退】「写文章」置顶 + 「＋」前缀的菜单魔改已删除（站长 2026-10-04
+ *    拍板恢复默认）：WP 顶层菜单链接取第一个子菜单项，这条魔改让点「文章」
+ *    直接进编辑器而不是文章列表。管理条「投稿」按钮与仪表盘快捷面板
+ *    （ybh_quick_post 的其它用途）不受影响，仍在下方各节。
  */
-add_action('admin_menu', 'ybh_posts_menu_shortcut', 999);
-function ybh_posts_menu_shortcut()
-{
-    global $submenu, $menu;
-    if (!ybh_quick_post_on() || !current_user_can('edit_posts')) {
-        return;
-    }
-    if (empty($submenu['edit.php'])) {
-        return;
-    }
-
-    // 找到 post-new.php 那一项，挪到最前并加标记
-    $found = null;
-    foreach ($submenu['edit.php'] as $i => $item) {
-        if (isset($item[2]) && $item[2] === 'post-new.php') {
-            $found = $submenu['edit.php'][$i];
-            unset($submenu['edit.php'][$i]);
-            break;
-        }
-    }
-    if ($found) {
-        // 标题前缀「＋ 」，一眼分辨「新建」与「列表」
-        $found[0] = '＋ ' . $found[0];
-        array_unshift($submenu['edit.php'], $found);
-        $submenu['edit.php'] = array_values($submenu['edit.php']);
-    }
-}
 
 /**
  * 5) 后台页脚写明主题与来源。
