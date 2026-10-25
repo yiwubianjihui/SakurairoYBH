@@ -714,10 +714,18 @@ function ybh_fonts_cdn_fetch($item_id, $path, $conditional)
  *      不该因为它们偶发 5xx 就把本来可用的 Sans/Serif 一起带下水。
  *      ⚠️ 例外：`YBH WK` 的条目带 `fallback`，主分支失败会先回退 main，
  *         只有回退也失败才跳过 —— 保证"默认简体斜体"这一族永远有面。
- *    - ⚠️ **304 的判据也变严了**：304 只代表"**这个 URL** 没变"，不代表"**这个族**没变"。
- *         若上一版该族的来源与本次候选不同（回退切换 / 上次整个缺失），会强制无条件重抓，
- *         否则该族会在某次重建里静默消失、且此后天天 304 再也补不回来。
- *         为此把"上一版每族实际的来源"记进 transient `ybh_fonts_cdn_sources`。
+ *    - ⚠️ **304 的判据在 T87 改成了"一律重抓"**（T86 的"来源比对"是错的，见下）。
+ *         304 只代表"**这个 URL** 的字节没变"，**它不提供 body**；而本函数要产出的是
+ *         全部源的合并结果 —— 只要本次有任意一个源是 200（⇒ 必须写盘），其余源就必须
+ *         重新拿到手，否则它们不会进 $out。T86 只对"来源与上一版不一致"的源重抓，
+ *         其余 `continue` 掉，于是**每次"部分 304 + 部分 200"的重建都会写出残缺文件**。
+ *         线上事故：2026-10-24 那次重建后 faces.css 丢掉 WK / WK JP / WK KR / Serif
+ *         四族（405376 B vs 应有的 826301 B），WK 因此"没有正确启用"。
+ *         T86 那份"上一版每族来源"的 transient 还有第二个致命缺陷：`YBH Sans` 有 3 个
+ *         源，按**族名**记账会互相覆盖、只剩最后一个，导致 150/69 永远"来源不一致"、
+ *         永远被强制重抓 ⇒ "全 304 就不写盘"的早退成了死代码、每天必然写盘一次。
+ *         T87 起 `ybh_fonts_cdn_sources` 改为按**源坐标**（"id/path"）记账，仅供排障，
+ *         不再参与判断；并在写盘前加"条目完整性断言"，防止残缺文件再次落盘。
  *
  * @param bool $conditional 是否带上 If-None-Match / If-Modified-Since（刷新时用）
  * @return array{0:string,1:string}|false|null [0]=主表 [1]=尾表；false=**304 未变动**；null=失败
@@ -729,13 +737,14 @@ function ybh_fonts_cdn_build_css($conditional = false)
     $drop    = (array) YBH_FONT_DROP_ITEMS;
     $notes   = array();        // T86：本次重建的降级说明（跳过/回退），写进主表头 + error_log
     $fetched = array();        // T86：本次重建的抓取缓存（key = "id/path"），见下方"同一 URL 只抓一次"
-    // T86：上一版每个族**实际用的来源**（"id/path"）。用于判断 304 能不能当成"这个族没变"，
-    // 详见下方 try 循环里的说明。首次部署时不存在，按空数组处理。
-    $prev_src = get_transient('ybh_fonts_cdn_sources');
-    if (!is_array($prev_src)) {
-        $prev_src = array();
-    }
-    $used_src = $prev_src;
+    $saw304  = false;          // T87：本次是否出现过"单个源 304"（见函数末尾的残缺重建保护）
+    $appended = array();       // T87：本次**真正追加进 $out 的条目**（key = "id→族名"），供末尾完整性断言
+    // T86：记录本次每个**源**（"id/path"）落到哪个语义族，仅供排障。
+    // T87：**key 必须是源坐标，不能是语义族名** —— 'YBH Sans' 有 3 个源（150/69/619），
+    //     按族名记账会互相覆盖、只剩最后一个（线上实测记录就是 `"YBH Sans": "619/main"`）。
+    //     旧代码正是拿这份记录去判断"上一版这个族用的来源"，于是 150/69 永远对不上、
+    //     永远被强制重抓 —— 那正是「全 304 ⇒ 不写盘」变成死代码、每天必然写一次盘的原因。
+    $used_src = array();
 
     // T83：统计每个语义族有多少个源；≥2 的族需要统一 weight 桶
     $multi_source = array();
@@ -785,19 +794,29 @@ function ybh_fonts_cdn_build_css($conditional = false)
                 $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, $conditional);
             }
             $got = $fetched[$key];
-            // ⚠️ 304 只说明"**这个 URL** 没变"，不等于"**这个族**没变"：
-            //    上一版若用的是另一个候选（回退态）或该族上一版整个缺失，照 304 跳过
-            //    会让这个族在新文件里凭空消失，而且此后天天 304、永远补不回来。
-            //    ⇒ 只要"上一版的来源"与当前候选不一致，就强制无条件重抓一次。
-            if (null !== $got && 304 === $got['code']
-                && (!isset($prev_src[$item['as']]) || $prev_src[$item['as']] !== $key)) {
+            // ⚠️⚠️ T87 根因修复：**304 一律无条件重抓**，绝不能"跳过这个源"。
+            //
+            // 304 的语义是"**这个 URL** 的字节没变"，它**不提供 body**。而本函数要产出的
+            // 是"全部源的合并结果"——只要本次有任意一个源是 200（⇒ 必须写盘），
+            // 其余源的 CSS 就必须**重新拿到手**，否则它们不会进 $out。
+            //
+            // 旧代码在这里只对"来源与上一版不一致"的源重抓，其余直接
+            // `continue` 掉（见下方 T87 注释），于是**每一次"部分 304 + 部分 200"的重建
+            // 都会写出一份只含那几族 200 的残缺文件**。
+            // 线上事故：2026-10-24 15:19 那次重建后 faces.css 只剩
+            // YBH Sans + YBH WK TC，丢掉 YBH WK / WK JP / WK KR / Serif 四族
+            // （405376 B vs 应有的 826301 B），WK 正因此「没有正确启用」。
+            //
+            // 代价：每天最多多 8 次 GET（离线在 admin_init、一天一次），可忽略；
+            // 收益：从结构上消灭"整个字体族静默消失"这一类故障。
+            if (null !== $got && 304 === $got['code']) {
                 $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, false);
                 $got           = $fetched[$key];
             }
             if (null !== $got) {
                 $path = $try_path;
                 $face = $try['face'];
-                $used_src[$item['as']] = $key;
+                $used_src[$key] = $item['as'];   // T87：按**源坐标**记账，不再按族名
                 break;
             }
         }
@@ -809,12 +828,19 @@ function ybh_fonts_cdn_build_css($conditional = false)
             $note = 'item ' . (int) $item['id'] . '/' . ybh_fonts_cdn_path($bad_path)
                 . ' 抓取失败，跳过 → ' . $item['as'];
             $notes[] = $note;
-            unset($used_src[$item['as']]);   // 下一版必须重抓：磁盘上的版本已不含该族
+            unset($used_src[$key]);   // 下一版必须重抓：磁盘上的版本已不含该族
             error_log('[YBH fonts] ' . $note);
             continue;
         }
         if (304 === $got['code']) {
-            continue;   // 这一项没变；其它项若也 304，则整体无需重写
+            // T87：这里**不该**再出现 304 —— 上面已把 304 全部转成无条件重抓。
+            // 保留一个防御分支：万一将来又有人加了"条件跳过"，至少不会静默丢族。
+            $saw304 = true;
+            $notes[] = 'item ' . (int) $item['id'] . '/' . $path
+                . ' 返回 304 且未能重抓，本次跳过 → ' . $item['as'];
+            unset($used_src[$key]);
+            error_log('[YBH fonts] item ' . (int) $item['id'] . '/' . $path . ' unexpected 304');
+            continue;
         }
         $all304 = false;
         $css    = $got['body'];
@@ -863,7 +889,7 @@ function ybh_fonts_cdn_build_css($conditional = false)
                 $note = 'item ' . (int) $item['id'] . '/' . $path
                     . ' 裁剪后 0 个面 → ' . $item['as'] . '（该族将按字体栈回退）';
                 $notes[] = $note;
-                unset($used_src[$item['as']]);   // 下一版必须重抓，理由同上
+                unset($used_src[$key]);   // 下一版必须重抓，理由同上
                 error_log('[YBH fonts] ' . $note);
                 continue;
             }
@@ -876,6 +902,7 @@ function ybh_fonts_cdn_build_css($conditional = false)
 
         $out .= '/* ZSFT item ' . (int) $item['id'] . '/' . $path
             . ' → ' . $item['as'] . " */\n" . $css . "\n";
+        $appended[(int) $item['id'] . '→' . $item['as']] = $path;
     }
 
     // 全部 304：告诉调用方"内容没变，只需续期"（避免白白重写整份文件）
@@ -884,6 +911,32 @@ function ybh_fonts_cdn_build_css($conditional = false)
     }
     if ($out === '') {
         return null;
+    }
+
+    // ⚠️⚠️ T87 · 残缺重建保护（最后一道闸，必须留）
+    //
+    // 走到这里意味着**要写盘了**。写之前必须确认：remap 表里每一个条目都把 CSS 交出来了。
+    // 为什么需要这道闸 —— 上面那个 304 bug 能潜伏很久，正是因为它**产出的是合法 CSS**：
+    // 少几个族、页面不报错、只是字体悄悄回退，谁都不会察觉；而一旦写盘，
+    // 下一版又会因为 transient 变了而"看起来正常"，故障就此固化。
+    //
+    // 判据必须用 **$appended（条目记账）**，不能用 $used_src 的键数：
+    // 回退态下 `YBH WK`(gb-regular 失败 → 292/main) 与 `YBH WK KR`(292/main)
+    // 会落到**同一个源坐标**，按源去重会把 7 条数成 6 条、误判成"残缺"而永久拒绝写盘。
+    // $appended 的 key 是 "id→族名"，7 个条目两两不同，既精确又不受回退影响。
+    $expect = array();
+    foreach (ybh_fonts_cdn_remap() as $__it) {
+        if (in_array((int) $__it['id'], $drop, true)) {
+            continue;
+        }
+        $expect[(int) $__it['id'] . '→' . $__it['as']] = true;
+    }
+    $missing = array_keys(array_diff_key($expect, $appended));
+    if ($missing) {
+        error_log('[YBH fonts] T87 残缺重建被拒: 期望 ' . count($expect) . ' 个条目，实得 '
+            . count($appended) . '；缺: ' . implode(', ', $missing)
+            . ($saw304 ? '（本次出现过 304）' : ''));
+        return null;   // 保留磁盘上的旧文件（至少完整），下次再试
     }
 
     // T82-3：拆成「常用主表 / 生僻尾表」。拆不动就整份当主表（**绝不出半份**）。

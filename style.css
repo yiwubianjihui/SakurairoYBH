@@ -2087,8 +2087,12 @@ nav#comments-navi {
   background: rgba(255, 255, 255, 0.6);
   border-radius: 10px;
   border: 1px solid #FFFFFF;
-  transition: all 0.4s ease-in-out,height 0s ease-in-out;
-  -webkit-transition: all 0.4s ease-in-out,height 0s ease-in-out;
+  /* T87：原本是 `transition: all 0.4s, height 0s` —— `all` 会让浏览器盯住**每一个**
+     可动画属性，输入框里任何几何变化（滚动条出现/消失、字数变化导致的宽度微调）
+     都被拖进 0.4s 补间，与打字主线程抢帧；`height 0s` 更是空转。
+     这里在输入路径上实际会变的只有颜色类属性（见 :focus / :hover 规则），显式列出即可。 */
+  transition: border-color 0.4s ease-in-out, background-color 0.4s ease-in-out, box-shadow 0.4s ease-in-out, color 0.4s ease-in-out;
+  -webkit-transition: border-color 0.4s ease-in-out, background-color 0.4s ease-in-out, box-shadow 0.4s ease-in-out, color 0.4s ease-in-out;
 }
 
 .comment-respond input {

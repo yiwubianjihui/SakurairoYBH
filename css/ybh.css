@@ -3145,7 +3145,7 @@ body .main-title,
 body .archive-title,
 body .post-title h3,
 body .post-title h1 {
-  font-family: 'YBH Serif','Noto Serif SC','TH-Tshyn',serif !important;
+  font-family: 'YBH Serif','Noto Serif SC','YBH Emoji','Noto Color Emoji','TH-Tshyn',serif !important;
 
 }
 
@@ -7256,7 +7256,7 @@ body .ybh-cta-btn .ybh-cta-sub { display: none !important; }
 
 /* ---------- 2) 章标题衬线 ---------- */
 body .ybh-sc-head-zh {
-  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-family: 'YBH Serif', 'Noto Serif SC', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', serif !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em;
 }
@@ -7336,7 +7336,7 @@ body .ybh-sc-card-body {
 }
 body .ybh-sc-card-body > * { margin-top: 0 !important; margin-bottom: 0 !important; }
 body .ybh-sc-card-title {
-  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-family: 'YBH Serif', 'Noto Serif SC', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', serif !important;
   font-size: 16px !important;
   color: inherit !important;
   text-shadow: none !important;
@@ -7396,7 +7396,7 @@ body [data-section="collections"] .ybh-sc-col-sub,
 body [data-section="collections"] .ybh-sc-col-meta,
 body [data-section="collections"] .ybh-sc-col-latest { margin-top: 0 !important; margin-bottom: 0 !important; }
 body [data-section="collections"] .ybh-sc-col-title {
-  font-family: 'YBH Serif', 'Noto Serif SC', 'TH-Tshyn', serif !important;
+  font-family: 'YBH Serif', 'Noto Serif SC', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', serif !important;
   font-size: 15px !important;
   padding-right: 86px;
 }

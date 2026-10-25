@@ -895,6 +895,22 @@ function ybh_studio_view_article($post_id, $lang, $can_propose, $is_admin = fals
     $t_title = (string) get_post_meta($post_id, ybh_i18n_meta_key($lang, 'title'), true);
     $t_body  = (string) get_post_meta($post_id, ybh_i18n_meta_key($lang, 'content'), true);
     $who     = (string) get_post_meta($post_id, ybh_i18n_meta_key($lang, 'translator'), true);
+    // T87：逐段视图**分页**。段落数本身没有上限（长文 100+ 段，见 i18n-proposals.php），
+    // 而每段都要渲染一份段落 HTML 副本 + 一个 textarea + 可达 6 条提案 DOM；
+    // 这些 textarea 又全部命中 js/app.js 那个「每键强制同步重排」的打字特效，
+    // 成本会随段数线性放大 ⇒ 先分页，把单页输入框数量压到常数级。
+    // ⚠️ 只改**渲染范围**：$i 仍是全局段号（meta key `para-$i`、表单 field、页面上的
+    //    「第 N 段」全部保持原值），已批准的译文不会因为翻页而错位。
+    $pp_size  = (int) apply_filters('ybh_studio_paras_per_page', 20);
+    if ($pp_size < 1) {
+        $pp_size = 20;
+    }
+    $pp_total = (int) ceil(count($segments) / $pp_size);
+    $pp_cur   = isset($_GET['pp']) ? (int) $_GET['pp'] : 1;   // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+    $pp_cur   = max(1, min($pp_cur, max(1, $pp_total)));
+    $pp_slice = ($pp_total > 1)
+        ? array_slice($segments, ($pp_cur - 1) * $pp_size, $pp_size, true)   // true = 保留全局段号
+        : $segments;
     $done = 0;
     foreach ($segments as $i => $_) {
         if ((string) get_post_meta($post_id, ybh_i18n_para_meta_key($lang, $i), true) !== '') { $done++; }
@@ -933,7 +949,7 @@ function ybh_studio_view_article($post_id, $lang, $can_propose, $is_admin = fals
       <p class="ybh-st__empty">这篇文章的原文就是 <?php echo esc_html(ybh_language_label($orig)); ?> —— 用上面的语言胶囊切换目标语言即可翻译（段落预览照常显示）。</p>
     <?php endif; ?>
     <div class="ybh-st__paras">
-      <?php foreach ($segments as $i => $seg) :
+      <?php foreach ($pp_slice as $i => $seg) :
           $approved_para = (string) get_post_meta($post_id, ybh_i18n_para_meta_key($lang, $i), true);
           $para_props = $by_field['para-' . $i] ?? array();
           $plain = trim(mb_substr(preg_replace('/\s+/u', ' ', wp_strip_all_tags($seg)), 0, 160));
@@ -973,6 +989,17 @@ function ybh_studio_view_article($post_id, $lang, $can_propose, $is_admin = fals
           <?php endif; ?>
         </article>
       <?php endforeach; ?>
+      <?php if ($pp_total > 1) : ?>
+        <nav class="ybh-st__pager">
+          <?php if ($pp_cur > 1) : ?>
+            <a class="ybh-st__btn" href="<?php echo esc_url(ybh_studio_url(array('tl' => $lang, 'tab' => 'articles', 'post' => $post_id, 'pp' => $pp_cur - 1))); ?>">上一页</a>
+          <?php endif; ?>
+          <span class="ybh-st__ref">第 <?php echo (int) $pp_cur; ?>/<?php echo (int) $pp_total; ?> 页 · 每页 <?php echo (int) $pp_size; ?> 段（共 <?php echo (int) count($segments); ?> 段）</span>
+          <?php if ($pp_cur < $pp_total) : ?>
+            <a class="ybh-st__btn" href="<?php echo esc_url(ybh_studio_url(array('tl' => $lang, 'tab' => 'articles', 'post' => $post_id, 'pp' => $pp_cur + 1))); ?>">下一页</a>
+          <?php endif; ?>
+        </nav>
+      <?php endif; ?>
       <?php if (!$segments) : ?>
         <p class="ybh-st__empty">这篇文章没有可拆的段落（可能是纯区块/短代码结构），请用下面的整篇模式。</p>
       <?php endif; ?>
