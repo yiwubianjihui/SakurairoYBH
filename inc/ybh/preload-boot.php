@@ -128,6 +128,20 @@ function ybh_nonblock_assets_allowed()
     if (did_action('login_init')) {
         return false;
     }
+    /*
+     * T89：前台写作页不要做「jQuery defer / CSS preload」。
+     *
+     * 内核的媒体库（media-views / media-editor）、链接对话框（wplink）都是
+     * **依赖 jQuery 的普通 footer 脚本**。jQuery 被 defer 后它们会在
+     * jQuery 之前执行，实测直接抛 `jQuery is not defined`，连锁后果是
+     * `wp.media.editor` 不存在、媒体库与链接按钮点了没反应。
+     *
+     * 写作页是登录用户专属、且本来就加载大量编辑器资源，不值得为这点
+     * 首屏优化牺牲编辑器可靠性 —— 这里让资源回到正常的阻塞/顺序加载。
+     */
+    if (function_exists('ybh_front_editor_is_active') && ybh_front_editor_is_active()) {
+        return false;
+    }
     return true;
 }
 

@@ -33,7 +33,8 @@
  * ===================================================================
  *   · 这是"登录用户专属 + 带 nonce"的页面：`DONOTCACHEPAGE` + `nocache_headers()`，
  *     否则 Cache Enabler 会把某个人的 nonce 发给别人；
- *   · 编辑器产物 1.3 MB，**只在真的要显示编辑器时入队**（访客/未登录用户一个字节都不下）。
+ *   · 编辑器资源（内核 TinyMCE + 媒体库）**只在真的要显示编辑器时入队**，
+ *     访客 / 未登录用户一个字节都不下。
  *
  * 关闭方式：把 YBH_FRONT_EDITOR 定义为 false。
  *
@@ -77,7 +78,7 @@ function ybh_front_editor_request_path()
 /**
  * 当前请求是否要显示前台编辑器。
  *
- * 它决定「要不要加载那 1.3 MB 编辑器资源」以及「要不要禁缓存」，
+ * 它决定「要不要加载编辑器资源」以及「要不要禁缓存」，
  * 所以判定必须与真正渲染的条件一致。
  */
 function ybh_front_editor_is_active()
@@ -93,70 +94,11 @@ function ybh_front_editor_is_active()
     return ($obj instanceof WP_Post) && has_shortcode((string) $obj->post_content, 'ybh_editor');
 }
 
-/**
- * 入队编辑器资源（只在真的要显示编辑器时调用）。
+/*
+ * 编辑器资源入队搬到了 `inc/ybh/frontend-editor-mce.php`（T89）：
+ * 前台改用内核 TinyMCE，不再加载 WangEditor 的 1.3 MB 产物。
+ * `ybh_front_editor_enqueue()` 仍由那边的模块定义，路由会照常调用。
  */
-function ybh_front_editor_enqueue()
-{
-    if (!function_exists('ybh_wangeditor_ready') || !ybh_wangeditor_ready()) {
-        return false;
-    }
-    $dir = get_template_directory_uri() . '/' . YBH_WANGEDITOR_DIR;
-    $ver = function_exists('ybh_asset_ver') ? ybh_asset_ver(YBH_WANGEDITOR_DIR . '/index.js') : YBH_VERSION;
-
-    wp_enqueue_style('ybh-wangeditor', $dir . '/css/style.css', array(),
-        function_exists('ybh_asset_ver') ? ybh_asset_ver(YBH_WANGEDITOR_DIR . '/css/style.css') : YBH_VERSION);
-    wp_enqueue_script('ybh-wangeditor', $dir . '/index.js', array(), $ver, true);
-
-    // 自定义菜单（脚注/上下标/注音/查找替换/特殊字符…）—— 全局注册，前后台共用
-    wp_enqueue_script('ybh-wangeditor-menus', get_template_directory_uri() . '/js/ybh-wangeditor-menus.js',
-        array('ybh-wangeditor'),
-        function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-wangeditor-menus.js') : YBH_VERSION, true);
-
-    // 内容规范化（与后台同一个 normalizer）
-    wp_enqueue_script('ybh-content', get_template_directory_uri() . '/js/ybh-content.js', array(),
-        function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-content.js') : YBH_VERSION, true);
-
-    wp_enqueue_style('ybh-front-editor', get_template_directory_uri() . '/css/ybh.css',
-        array(), function_exists('ybh_asset_ver') ? ybh_asset_ver('css/ybh.css') : YBH_VERSION);
-
-    /*
-     * T66 修复：**必须**加载 `css/ybh-wangeditor.css`。
-     *
-     * 这支样式表里放着「自管理弹层」 `.ybh-wam-overlay` / `.ybh-wam-box` 的定位
-     * （`position:fixed; z-index:100200`）。前台第一版漏了它，后果实测是：
-     *   · 特殊字符弹层 `position:static`、被追加到 body 末尾，**位置在视口外（y=1419）**；
-     *   · 靠弹层工作的菜单（注音 Ruby、脚注、查找替换、粘贴为纯文本）点了"没反应"，
-     *     看着就像"功能没同步"——其实只是弹层没样式。
-     */
-    wp_enqueue_style('ybh-wangeditor-panel', get_template_directory_uri() . '/css/ybh-wangeditor.css',
-        array(), function_exists('ybh_asset_ver') ? ybh_asset_ver('css/ybh-wangeditor.css') : YBH_VERSION);
-
-    wp_enqueue_script('ybh-front-editor', get_template_directory_uri() . '/js/ybh-frontend-editor.js',
-        array('ybh-wangeditor', 'ybh-wangeditor-menus', 'ybh-content'),
-        function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-frontend-editor.js') : YBH_VERSION, true);
-
-    wp_localize_script('ybh-front-editor', 'YBH_FE', array(
-        'ajaxUrl'      => admin_url('admin-ajax.php'),
-        'saveAction'   => 'ybh_front_save',
-        'saveNonce'    => wp_create_nonce('ybh_front_save'),
-        'uploadAction' => 'ybh_wangeditor_upload',
-        'uploadNonce'  => wp_create_nonce('ybh_wangeditor_upload'),
-        'restTags'     => esc_url_raw(rest_url('wp/v2/tags')),
-        'canUpload'    => current_user_can('upload_files'),
-        'canPublish'   => current_user_can('publish_posts'),
-        'i18n'         => array(
-            'placeholder' => '在这里写正文……',
-            'ready'       => '就绪：写好后点「保存草稿」或「提交审核」',
-        ),
-    ));
-    return true;
-}
-add_action('wp_enqueue_scripts', function () {
-    if (ybh_front_editor_is_active()) {
-        ybh_front_editor_enqueue();
-    }
-}, 20);
 
 /**
  * 全站加载的一小支：把「去写作页」的链接标成 `data-no-pjax`。
@@ -203,9 +145,9 @@ function ybh_front_editor_shortcode($atts = array())
             . '</div>';
     }
 
-    if (!function_exists('ybh_wangeditor_ready') || !ybh_wangeditor_ready()) {
+    if (!function_exists('ybh_fe_mce_ready') || !ybh_fe_mce_ready()) {
         return '<div class="ybh-fe-gate"><h2>编辑器暂时不可用</h2>'
-            . '<p>编辑器资源缺失，请稍后再试，或改用后台编辑器。</p></div>';
+            . '<p>WordPress 的编辑器组件没有就绪，请稍后再试，或改用后台编辑器。</p></div>';
     }
 
     $post_id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
@@ -220,8 +162,12 @@ function ybh_front_editor_shortcode($atts = array())
                 . '<p><a class="ybh-fe__btn primary" href="' . esc_url(ybh_front_editor_url()) . '">写新文章</a> '
                 . '<a class="ybh-fe__btn ghost" href="' . esc_url(ybh_profile_tab_url('posts')) . '">' . esc_html(ybh_t('我的文章')) . '</a></p></div>';
         }
-        if ('publish' === $post->post_status && !current_user_can('publish_posts')) {
-            $notice = '这是一篇已发布的文章：保存后会**退回待审核**，审核通过前前台暂时看不到它。';
+        if ('publish' === $post->post_status) {
+            if (!current_user_can('publish_posts')) {
+                $notice = '这是一篇已发布的文章：保存后会退回待审核，审核通过前前台暂时看不到它。';
+            } else {
+                $notice = '这是已发布文章：点「保存草稿」会把它退回草稿（前台下线）；只想更新内容请点「发布」。';
+            }
         }
     }
 
@@ -293,21 +239,37 @@ function ybh_front_editor_shortcode($atts = array())
           </div>
 
           <div class="ybh-fe__field">
-            <label for="ybh-fe-body"><?php ybh_e('正文'); ?>
-              <button type="button" class="ybh-fe__side-toggle" id="ybh-fe-insert-math"
-                      title="<?php echo esc_attr(ybh_t('在光标处插入行内公式定界符 \\(\\)，写法如 \\(E=mc^2\\)')) ?>"><?php ybh_e('插入公式'); ?></button>
-            </label>
+            <label for="<?php echo esc_attr(YBH_FE_EDITOR_ID); ?>"><?php ybh_e('正文'); ?></label>
             <?php
             /*
-             * 工具栏必须**单独**放一个容器：本站这套 WangEditor 构建的
-             * `createEditor()` 只建正文区，工具栏要用 `createToolbar()` 另外创建
-             * （后台面板 js/ybh-wangeditor.js 就是这么做的）。
+             * T89：正文交给内核 TinyMCE。
+             *
+             * 这里用 `wp_editor()` 而不是自己拼 iframe，是因为它会把
+             * 媒体库、链接对话框、粘贴清理、撤销栈、表格插件一次性接好；
+             * 工具栏由 `inc/ybh/frontend-editor-mce.php` 的过滤器重新装配。
+             *
+             * `quicktags => false`：不显示「可视化 / 文本」两个后台标签，
+             * 源码视图由工具栏上的「源码」按钮提供（前台自己的弹窗，
+             * 样式与站内一致，也不要求用户理解后台的标签页概念）。
              */
+            $ybh_editor_settings = array(
+                'textarea_name' => 'post_content',
+                'textarea_rows' => 20,
+                'editor_height' => 480,
+                'media_buttons' => false,
+                'quicktags'     => false,
+                'tinymce'       => array(
+                    'height'     => 480,
+                    'min_height' => 420,
+                ),
+            );
             ?>
-            <div id="ybh-fe-toolbar" class="ybh-fe__toolbar"></div>
-            <div id="ybh-fe-body" class="ybh-fe__editor" data-post="<?php echo (int) ($post ? $post->ID : 0); ?>"
-                 <?php echo '' !== $ybh_lang ? 'lang="' . esc_attr($ybh_lang) . '"' : ''; ?>
-                 data-html="<?php echo esc_attr($content); ?>"></div>
+            <div class="ybh-fe__editor" id="ybh-fe-editor"
+                 data-post="<?php echo (int) ($post ? $post->ID : 0); ?>"
+                 data-lang="<?php echo esc_attr($ybh_lang); ?>">
+              <?php wp_editor($content, YBH_FE_EDITOR_ID, $ybh_editor_settings); ?>
+            </div>
+            <p class="ybh-fe__hint ybh-fe__count" id="ybh-fe-count" aria-live="polite"></p>
           </div>
 
         </div>

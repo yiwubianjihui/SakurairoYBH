@@ -1,0 +1,155 @@
+@charset "utf-8";
+/*
+ * YBH · 前台 TinyMCE 的 iframe 内样式（T89）
+ *
+ * 只在前台写作页由 mce_css 追加。正文排版、字体、脚注徽章、首行缩进
+ * 仍由 css/ybh.css + css/editor-style.css 负责；这里补：
+ *   · 暗色主题（iframe 拿不到外层 body.dark，控制器给 body 加 .ybh-fe-dark）；
+ *   · 空正文占位符；
+ *   · ruby / 行内代码 / 表格等扩展元素的可读样式。
+ */
+
+body#tinymce,
+body.mce-content-body {
+  background: transparent;
+}
+
+body#tinymce img,
+body.mce-content-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ---------- 空正文占位 ---------- */
+body#tinymce.ybh-fe-empty::before,
+body.mce-content-body.ybh-fe-empty::before {
+  content: "在这里写正文……";
+  position: absolute;
+  top: 2px;
+  left: 2em;
+  right: 2em;
+  color: rgba(24, 32, 42, 0.35);
+  pointer-events: none;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* ---------- ruby ---------- */
+body#tinymce ruby rt,
+body.mce-content-body ruby rt {
+  font-size: 0.58em;
+  line-height: 1;
+  color: rgba(24, 32, 42, 0.62);
+}
+
+/* ---------- 行内代码 / 键盘键位 ---------- */
+body#tinymce code,
+body.mce-content-body code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: rgba(24, 32, 42, 0.07);
+  font-size: 0.92em;
+}
+
+body#tinymce pre,
+body.mce-content-body pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(24, 32, 42, 0.06);
+  overflow-x: auto;
+}
+
+/* ---------- 表格：编辑时能看到清楚的边界 ---------- */
+body#tinymce table,
+body.mce-content-body table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+body#tinymce th,
+body#tinymce td,
+body.mce-content-body th,
+body.mce-content-body td {
+  border: 1px solid rgba(24, 32, 42, 0.22);
+  padding: 6px 8px;
+}
+
+body#tinymce th,
+body.mce-content-body th {
+  background: rgba(24, 32, 42, 0.05);
+  font-weight: 700;
+}
+
+/* ---------- 暗色 ---------- */
+body#tinymce.ybh-fe-dark,
+body.mce-content-body.ybh-fe-dark {
+  background: #1f2226;
+  color: #e9e9ec;
+}
+
+body#tinymce.ybh-fe-dark.ybh-fe-empty::before,
+body.mce-content-body.ybh-fe-dark.ybh-fe-empty::before {
+  color: rgba(233, 233, 236, 0.38);
+}
+
+body#tinymce.ybh-fe-dark a,
+body.mce-content-body.ybh-fe-dark a {
+  color: #9db4ff;
+}
+
+body#tinymce.ybh-fe-dark blockquote,
+body.mce-content-body.ybh-fe-dark blockquote {
+  border-left-color: rgba(157, 180, 255, 0.45);
+  color: rgba(233, 233, 236, 0.82);
+}
+
+body#tinymce.ybh-fe-dark code,
+body.mce-content-body.ybh-fe-dark code {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+body#tinymce.ybh-fe-dark pre,
+body.mce-content-body.ybh-fe-dark pre {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+body#tinymce.ybh-fe-dark hr,
+body.mce-content-body.ybh-fe-dark hr {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+body#tinymce.ybh-fe-dark table,
+body.mce-content-body.ybh-fe-dark table {
+  color: #e9e9ec;
+}
+
+body#tinymce.ybh-fe-dark th,
+body#tinymce.ybh-fe-dark td,
+body.mce-content-body.ybh-fe-dark th,
+body.mce-content-body.ybh-fe-dark td {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+body#tinymce.ybh-fe-dark th,
+body.mce-content-body.ybh-fe-dark th {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+body#tinymce.ybh-fe-dark ruby rt,
+body.mce-content-body.ybh-fe-dark ruby rt {
+  color: rgba(233, 233, 236, 0.65);
+}
+
+/* 脚注徽章在暗色下重新配色（浅色规则在 editor-style.css） */
+body#tinymce.ybh-fe-dark .ybh-fn-chip,
+body.mce-content-body.ybh-fe-dark .ybh-fn-chip {
+  background: rgba(157, 180, 255, 0.18);
+  color: #cdd8ff;
+}
+
+/* 选中文字在暗色下仍要看得清 */
+body#tinymce.ybh-fe-dark ::selection,
+body.mce-content-body.ybh-fe-dark ::selection {
+  background: rgba(108, 140, 255, 0.35);
+  color: #fff;
+}

@@ -1,0 +1,612 @@
+@charset "utf-8";
+/*
+ * YBH · 前台写作页外壳（T89 · TinyMCE 版）
+ *
+ * 只做三件事：
+ *   1) 让内核编辑器的工具栏 / 编辑区贴合站点的毛玻璃外壳（浅色 + 暗色）；
+ *   2) 隐藏后台经典编辑器才需要的「可视化 / 文本」标签与媒体按钮栏；
+ *   3) 查找替换面板、源码弹层。
+ *
+ * 正文排版不在这里：iframe 里由 css/ybh.css + css/editor-style.css +
+ * css/ybh-fe-mce.css 负责。
+ */
+
+/* ---------- 外壳 ---------- */
+/* 完整工具栏需要更宽的主区；侧栏仍固定 280px */
+body.ybh-fe-page #content.site-content {
+  max-width: 1160px;
+}
+
+body.ybh-fe-page .ybh-fe-main {
+  max-width: 1120px;
+}
+
+.ybh-fe__editor {
+  overflow: visible;          /* 旧 WangEditor 版是 hidden；TinyMCE 的下拉菜单会被裁掉 */
+}
+
+/*
+ * 图标字体：主题的全局 :lang(zh) 字族规则会压过编辑器自己的图标字体，
+ * 结果是整排按钮变成空方块。WordPress 的 editor.css 把常用按钮图标
+ * **映射到了 dashicons**（`i.mce-i-bold::before { content: "\f200" }`），
+ * 其余（table / superscript / subscript …）才用 TinyMCE 自带的 tinymce 字体。
+ * 所以必须分开指定，不能一律用 tinymce —— 否则 f200 这类码位在
+ * tinymce 字体里不存在，仍然显示空白。
+ */
+body.ybh-fe-page .mce-ico {
+  font-family: 'tinymce', sans-serif !important;
+  font-style: normal;
+}
+
+body.ybh-fe-page .mce-ico.mce-i-aligncenter,
+body.ybh-fe-page .mce-ico.mce-i-alignjustify,
+body.ybh-fe-page .mce-ico.mce-i-alignleft,
+body.ybh-fe-page .mce-ico.mce-i-alignright,
+body.ybh-fe-page .mce-ico.mce-i-backcolor,
+body.ybh-fe-page .mce-ico.mce-i-blockquote,
+body.ybh-fe-page .mce-ico.mce-i-bold,
+body.ybh-fe-page .mce-ico.mce-i-bullist,
+body.ybh-fe-page .mce-ico.mce-i-charmap,
+body.ybh-fe-page .mce-ico.mce-i-dashicon,
+body.ybh-fe-page .mce-ico.mce-i-dfw,
+body.ybh-fe-page .mce-ico.mce-i-forecolor,
+body.ybh-fe-page .mce-ico.mce-i-fullscreen,
+body.ybh-fe-page .mce-ico.mce-i-help,
+body.ybh-fe-page .mce-ico.mce-i-hr,
+body.ybh-fe-page .mce-ico.mce-i-indent,
+body.ybh-fe-page .mce-ico.mce-i-italic,
+body.ybh-fe-page .mce-ico.mce-i-link,
+body.ybh-fe-page .mce-ico.mce-i-ltr,
+body.ybh-fe-page .mce-ico.mce-i-numlist,
+body.ybh-fe-page .mce-ico.mce-i-outdent,
+body.ybh-fe-page .mce-ico.mce-i-pastetext,
+body.ybh-fe-page .mce-ico.mce-i-pasteword,
+body.ybh-fe-page .mce-ico.mce-i-redo,
+body.ybh-fe-page .mce-ico.mce-i-remove,
+body.ybh-fe-page .mce-ico.mce-i-removeformat,
+body.ybh-fe-page .mce-ico.mce-i-spellchecker,
+body.ybh-fe-page .mce-ico.mce-i-strikethrough,
+body.ybh-fe-page .mce-ico.mce-i-underline,
+body.ybh-fe-page .mce-ico.mce-i-undo,
+body.ybh-fe-page .mce-ico.mce-i-unlink,
+body.ybh-fe-page .mce-ico.mce-i-wp-media-library,
+body.ybh-fe-page .mce-ico.mce-i-wp_adv,
+body.ybh-fe-page .mce-ico.mce-i-wp_code,
+body.ybh-fe-page .mce-ico.mce-i-wp_fullscreen,
+body.ybh-fe-page .mce-ico.mce-i-wp_help,
+body.ybh-fe-page .mce-ico.mce-i-wp_more,
+body.ybh-fe-page .mce-ico.mce-i-wp_page {
+  font-family: 'dashicons' !important;
+}
+
+.ybh-fe__editor .wp-editor-wrap {
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+
+.ybh-fe__editor .wp-editor-tools,
+.ybh-fe__editor .quicktags-toolbar {
+  display: none;              /* 前台不要后台的标签页 / 快速标签栏 */
+}
+
+.ybh-fe__editor .wp-editor-container {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.ybh-fe__editor .mce-tinymce {
+  border: 0 !important;
+  border-radius: 14px;
+  /* 浅色页面上白色毛玻璃和背景几乎同色，留一道细描边保住编辑区边界 */
+  box-shadow: 0 0 0 1px rgba(24, 32, 42, 0.16) !important;
+  background: var(--ybh-glass-bg, rgba(255, 255, 255, 0.84));
+}
+
+body.dark .ybh-fe__editor .mce-tinymce {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+}
+
+body:not(.dark) .ybh-fe__title,
+body:not(.dark) .ybh-fe__tag-input {
+  border-color: rgba(24, 32, 42, 0.14);
+}
+
+.ybh-fe__editor .mce-toolbar-grp {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 14px 14px 0 0;
+  padding: 4px 6px;
+}
+
+.ybh-fe__editor .mce-btn {
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+.ybh-fe__editor .mce-btn:hover,
+.ybh-fe__editor .mce-btn.mce-active,
+.ybh-fe__editor .mce-btn:focus {
+  background: rgba(108, 140, 255, 0.12);
+  border-color: rgba(108, 140, 255, 0.18);
+}
+
+.ybh-fe__editor .mce-btn button {
+  color: inherit;
+}
+
+body.ybh-fe-page .mce-ico {
+  color: inherit;
+}
+
+.ybh-fe__editor .mce-menu {
+  border-radius: 10px;
+  box-shadow: 0 14px 40px -18px rgba(24, 32, 42, 0.35);
+}
+
+.ybh-fe__editor .mce-menu-item:hover,
+.ybh-fe__editor .mce-menu-item.mce-selected,
+.ybh-fe__editor .mce-menu-item:focus {
+  background-color: rgba(108, 140, 255, 0.14);
+}
+
+.ybh-fe__editor .mce-edit-area {
+  border: 0 !important;
+  background: transparent;
+}
+
+.ybh-fe__editor .mce-edit-area iframe {
+  background: transparent;
+  display: block;
+}
+
+.ybh-fe__editor .mce-statusbar {
+  background: transparent;
+  border-top: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 0 0 14px 14px;
+  padding: 2px 6px;
+}
+
+.ybh-fe__editor .mce-path {
+  padding: 2px 4px;
+}
+
+.ybh-fe__editor .mce-path-item,
+.ybh-fe__editor .mce-path .mce-divider {
+  color: inherit;
+  opacity: 0.62;
+  font-size: 12px;
+}
+
+/* 工具栏按钮在小屏上允许换行，避免横向溢出 */
+@media (max-width: 720px) {
+  .ybh-fe__editor .mce-toolbar-grp .mce-container-body {
+    white-space: normal !important;
+  }
+  .ybh-fe__editor .mce-flow-layout-item {
+    float: none !important;
+    display: inline-block;
+    vertical-align: top;
+  }
+}
+
+/* ---------- 暗色 ---------- */
+body.dark .ybh-fe__editor .mce-tinymce,
+body.dark .ybh-fe__editor .wp-editor-wrap {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9e9ec;
+}
+
+/* 标题 / 标签输入在暗色下不要留白底（旧规则只覆盖了编辑区与 select） */
+body.dark .ybh-fe__title,
+body.dark .ybh-fe__tag-input,
+body.dark .ybh-fe__tags {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe__title::placeholder,
+body.dark .ybh-fe__tag-input::placeholder {
+  color: rgba(233, 233, 236, 0.42);
+}
+
+body.dark .ybh-fe__editor .mce-toolbar-grp,
+body.dark .ybh-fe__editor .mce-statusbar {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body.dark .ybh-fe__editor .mce-btn button,
+body.dark .ybh-fe__editor .mce-path-item,
+body.dark .ybh-fe__editor .mce-path .mce-divider {
+  color: #d7d7db;
+}
+
+body.dark .ybh-fe__editor .mce-btn:hover,
+body.dark .ybh-fe__editor .mce-btn.mce-active,
+body.dark .ybh-fe__editor .mce-btn:focus {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body.dark .ybh-fe__editor .mce-menu {
+  background: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe__editor .mce-menu-item {
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe__editor .mce-menu-item:hover,
+body.dark .ybh-fe__editor .mce-menu-item.mce-selected,
+body.dark .ybh-fe__editor .mce-menu-item:focus {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+body.dark .ybh-fe__editor .mce-menu-item .mce-text {
+  color: #e9e9ec;
+}
+
+/* 链接行内工具条 / 浮层菜单被渲染到 body，不在 .ybh-fe__editor 里 */
+body.dark.ybh-fe-page .mce-toolbar,
+body.dark.ybh-fe-page .mce-floatpanel,
+body.dark.ybh-fe-page .mce-menu {
+  background-color: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e9e9ec;
+}
+
+body.dark.ybh-fe-page .mce-toolbar .mce-btn button,
+body.dark.ybh-fe-page .mce-menu-item,
+body.dark.ybh-fe-page .mce-menu-item .mce-text {
+  color: #e9e9ec;
+}
+
+body.dark.ybh-fe-page .mce-toolbar .mce-btn:hover,
+body.dark.ybh-fe-page .mce-menu-item:hover,
+body.dark.ybh-fe-page .mce-menu-item.mce-selected,
+body.dark.ybh-fe-page .mce-menu-item:focus {
+  background-color: rgba(255, 255, 255, 0.10);
+}
+
+body.dark.ybh-fe-page .wp-link-input label {
+  color: rgba(233, 233, 236, 0.72);
+}
+
+body.dark.ybh-fe-page .wp-link-input input {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e9e9ec;
+}
+
+body.dark.ybh-fe-page .wp-link-preview a {
+  color: #9db4ff;
+}
+
+/* 媒体库弹层里的 dashicons 同样会被主题字族规则压掉 */
+body.ybh-fe-page .media-modal .dashicons,
+body.ybh-fe-page .media-modal .dashicons::before {
+  font-family: 'dashicons' !important;
+}
+
+body.dark .ybh-fe__editor .mce-panel,
+body.dark .ybh-fe__editor .mce-floatpanel {
+  background-color: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* 全屏时铺满视口，仍沿用站点背景 */
+body.dark .mce-fullscreen {
+  background: #1f2226;
+}
+
+/* ---------- 字数 ---------- */
+.ybh-fe__count {
+  margin: 6px 2px 0;
+  font-size: 12.5px;
+  opacity: 0.65;
+}
+
+.ybh-fe__count:empty {
+  display: none;
+}
+
+/* ---------- 查找 / 替换 ---------- */
+.ybh-fe-fr {
+  position: fixed;
+  top: 86px;
+  right: 24px;
+  z-index: 100300;
+  width: min(380px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 14px;
+  background: var(--ybh-glass-bg, rgba(255, 255, 255, 0.94));
+  box-shadow: var(--ybh-shadow-2, 0 18px 44px -20px rgba(24, 32, 42, 0.32));
+  color: inherit;
+  backdrop-filter: blur(12px);
+}
+
+.ybh-fe-fr[hidden] {
+  display: none;
+}
+
+.ybh-fe-fr__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.ybh-fe-fr__close {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ybh-fe-fr__close:hover {
+  background: rgba(108, 140, 255, 0.14);
+}
+
+.ybh-fe-fr__row {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ybh-fe-fr__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.7);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+
+.ybh-fe-fr__input:focus {
+  outline: 2px solid var(--ybh-accent, #6c8cff);
+  outline-offset: 1px;
+}
+
+.ybh-fe-fr__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ybh-fe-fr__acts button {
+  padding: 6px 10px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ybh-fe-fr__acts button:hover {
+  background: rgba(108, 140, 255, 0.12);
+}
+
+.ybh-fe-fr__acts button[hidden] {
+  display: none;
+}
+
+.ybh-fe-fr__status {
+  min-height: 18px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  opacity: 0.72;
+}
+
+body.dark .ybh-fe-fr {
+  background: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-fr__input {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-fr__acts button {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-fr__acts button:hover,
+body.dark .ybh-fe-fr__close:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+/* ---------- 源码弹层 ---------- */
+.ybh-fe-src {
+  position: fixed;
+  inset: 0;
+  z-index: 100400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(12, 16, 24, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.ybh-fe-src[hidden] {
+  display: none;
+}
+
+.ybh-fe-src__box {
+  display: flex;
+  flex-direction: column;
+  width: min(940px, 100%);
+  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+  padding: 16px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 18px;
+  background: var(--ybh-glass-bg, #fff);
+  box-shadow: 0 28px 80px -30px rgba(0, 0, 0, 0.5);
+  color: inherit;
+}
+
+.ybh-fe-src__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.ybh-fe-src__close {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ybh-fe-src__close:hover {
+  background: rgba(108, 140, 255, 0.14);
+}
+
+.ybh-fe-src__hint {
+  margin: 8px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  opacity: 0.7;
+}
+
+.ybh-fe-src__hint code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(108, 140, 255, 0.12);
+  font-size: 12px;
+}
+
+.ybh-fe-src__text {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 360px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  color: inherit;
+  font: 13px/1.65 ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.ybh-fe-src__text:focus {
+  outline: 2px solid var(--ybh-accent, #6c8cff);
+  outline-offset: 1px;
+}
+
+.ybh-fe-src__acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ybh-fe-src__acts button {
+  padding: 8px 16px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ybh-fe-src__acts button:hover {
+  background: rgba(108, 140, 255, 0.12);
+}
+
+.ybh-fe-src__acts button.primary {
+  border-color: transparent;
+  background: var(--ybh-accent, #6c8cff);
+  color: #fff;
+}
+
+body.dark .ybh-fe-src__box {
+  background: #24272b;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-src__text {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-src__acts button {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-fe-src__acts button:hover,
+body.dark .ybh-fe-src__close:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+body.dark .ybh-fe-src__acts button.primary {
+  background: var(--ybh-accent, #6c8cff);
+  color: #fff;
+}
+
+@media (max-width: 640px) {
+  .ybh-fe-fr {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .ybh-fe-src {
+    padding: 8px;
+  }
+
+  .ybh-fe-src__box {
+    max-height: calc(100vh - 16px);
+    padding: 12px;
+  }
+
+  .ybh-fe-src__text {
+    min-height: 260px;
+  }
+}
