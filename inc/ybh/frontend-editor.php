@@ -376,7 +376,12 @@ function ybh_front_editor_route()
     status_header(200);
     ybh_front_editor_nocache();
 
-    ybh_front_editor_enqueue();             // 早于 get_header()，样式会正常进 <head>
+    // 早于 get_header()，样式会正常进 <head>。
+    // 加 function_exists 兜底：部署时若旧 bootstrap 还没加载新模块，
+    // 首页与其它页面不受影响，/write/ 只会短暂提示“编辑器不可用”，不会白屏。
+    if (function_exists('ybh_front_editor_enqueue')) {
+        ybh_front_editor_enqueue();
+    }
 
     get_header();
     echo '<main id="main" class="site-main ybh-fe-main" role="main">'
