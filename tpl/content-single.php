@@ -28,6 +28,12 @@ if (iro_opt('article_auto_toc', 'true') && check_title_tags($post->post_content)
 	<?php } ?>
 	<!-- T65：正文容器按文章语言带 lang，`:lang()` 规则据此选地区字形（不改 <html lang>） -->
 	<div class="entry-content"<?php echo ybh_post_language_attr(); ?>>
+		<?php
+		// 音乐 / 绘画投稿：把音频播放器或作品图放在正文之前
+		if (function_exists('ybh_submission_media_html')) {
+			echo ybh_submission_media_html($post_id);
+		}
+		?>
 		<?php the_content('', true); ?>
 		<?php
 			wp_link_pages(array(

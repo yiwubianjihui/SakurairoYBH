@@ -1,0 +1,127 @@
+@charset "utf-8";
+/*
+ * YBH · 音乐 / 绘画投稿的单篇媒体块
+ *
+ * 只在 is_singular('post') 加载（见 inc/ybh/submission-formats.php）。
+ * 沿用前台 ybh.css 的玻璃令牌，深色模式自动跟随 body.dark。
+ */
+
+.ybh-sub-media {
+  margin: 0 0 26px;
+  padding: 14px 16px;
+  border: 1px solid var(--ybh-glass-edge, rgba(255, 255, 255, 0.65));
+  border-radius: var(--ybh-radius-lg, 18px);
+  background: var(--ybh-glass-bg, rgba(255, 255, 255, 0.84));
+  box-shadow: var(--ybh-shadow-1, 0 10px 30px -16px rgba(24, 32, 42, 0.2));
+}
+
+.ybh-sub-media__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ybh-sub-media__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--ybh-brand-soft, rgba(122, 140, 178, 0.16));
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ybh-sub-media__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.ybh-sub-media__meta strong {
+  font-size: 14px;
+}
+
+.ybh-sub-media__name {
+  overflow: hidden;
+  color: var(--ybh-muted, #6f6a64);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ybh-sub-media__audio {
+  display: block;
+  width: 100%;
+  margin: 2px 0 8px;
+}
+
+.ybh-sub-media__link {
+  color: var(--ybh-brand, #2e7d78);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ybh-sub-media--drawing {
+  padding: 10px;
+}
+
+.ybh-sub-media__frame {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.ybh-sub-media__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  transition: transform 0.25s ease;
+}
+
+.ybh-sub-media__frame:hover .ybh-sub-media__img {
+  transform: scale(1.012);
+}
+
+.ybh-sub-media--drawing figcaption {
+  padding: 8px 4px 2px;
+  color: var(--ybh-muted, #6f6a64);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+body.dark .ybh-sub-media {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9e9ec;
+}
+
+body.dark .ybh-sub-media__icon {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+body.dark .ybh-sub-media__name,
+body.dark .ybh-sub-media--drawing figcaption {
+  color: rgba(233, 233, 236, 0.66);
+}
+
+body.dark .ybh-sub-media__link {
+  color: #9db4ff;
+}
+
+@media (max-width: 640px) {
+  .ybh-sub-media {
+    margin-bottom: 20px;
+    padding: 12px;
+  }
+
+  .ybh-sub-media--drawing {
+    padding: 8px;
+  }
+}

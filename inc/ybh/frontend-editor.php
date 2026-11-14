@@ -176,6 +176,25 @@ function ybh_front_editor_shortcode($atts = array())
     $content = $post ? $post->post_content : '';
     $excerpt = $post ? $post->post_excerpt : '';
 
+    // 投稿形式：文字 / 音乐 / 绘画（自定义 meta，不用 WP post format）
+    $ybh_post_id_for_media = $post ? (int) $post->ID : 0;
+    $ybh_sub_format = function_exists('ybh_submission_format')
+        ? ybh_submission_format($ybh_post_id_for_media)
+        : 'text';
+    $ybh_sub_formats = function_exists('ybh_submission_formats')
+        ? ybh_submission_formats()
+        : array('text' => '文字', 'music' => '音乐', 'drawing' => '绘画');
+    $ybh_audio_id = function_exists('ybh_submission_audio_id')
+        ? ybh_submission_audio_id($ybh_post_id_for_media)
+        : 0;
+    $ybh_drawing_id = function_exists('ybh_submission_drawing_id')
+        ? ybh_submission_drawing_id($ybh_post_id_for_media)
+        : 0;
+    $ybh_audio_url = $ybh_audio_id ? (string) wp_get_attachment_url($ybh_audio_id) : '';
+    $ybh_drawing_url = $ybh_drawing_id ? (string) wp_get_attachment_image_url($ybh_drawing_id, 'large') : '';
+    $ybh_audio_name = $ybh_audio_url ? basename((string) wp_parse_url($ybh_audio_url, PHP_URL_PATH)) : '';
+    $ybh_can_media = current_user_can('upload_files');
+
     ob_start();
     ?>
     <div class="ybh-fe" data-post="<?php echo (int) ($post ? $post->ID : 0); ?>">
@@ -276,6 +295,61 @@ function ybh_front_editor_shortcode($atts = array())
 
         <aside class="ybh-fe__side" id="ybh-fe-side" aria-label="<?php echo esc_attr(ybh_t('文章选项')); ?>">
           <h3><?php echo esc_html(ybh_t('文章选项')); ?></h3>
+
+          <div class="ybh-fe__field ybh-fe__field--format">
+            <label><?php ybh_e('投稿形式'); ?></label>
+            <div class="ybh-fe__formats" id="ybh-fe-formats" role="radiogroup" aria-label="<?php echo esc_attr(ybh_t('投稿形式')); ?>">
+              <?php foreach ($ybh_sub_formats as $ybh_fkey => $ybh_flabel) : ?>
+                <label class="ybh-fe__format">
+                  <input type="radio" name="ybh_format" value="<?php echo esc_attr($ybh_fkey); ?>"
+                    <?php checked($ybh_sub_format, $ybh_fkey); ?> />
+                  <span><?php echo esc_html(('text' === $ybh_fkey ? '📝 ' : ('music' === $ybh_fkey ? '🎵 ' : '🎨 ')) . ybh_t($ybh_flabel)); ?></span>
+                </label>
+              <?php endforeach; ?>
+            </div>
+
+            <div class="ybh-fe__media" id="ybh-fe-media-music"
+                 data-url="<?php echo esc_url($ybh_audio_url); ?>"
+                 <?php echo 'music' === $ybh_sub_format ? '' : 'hidden'; ?>>
+              <input type="hidden" id="ybh-fe-audio-id" value="<?php echo (int) $ybh_audio_id; ?>" />
+              <div class="ybh-fe__media-head">
+                <span class="ybh-fe__media-icon" aria-hidden="true">🎵</span>
+                <div>
+                  <strong>音乐投稿</strong>
+                  <span class="ybh-fe__media-name" id="ybh-fe-audio-name"><?php echo esc_html($ybh_audio_name); ?></span>
+                </div>
+              </div>
+              <audio id="ybh-fe-audio-preview" controls preload="metadata"
+                     <?php echo $ybh_audio_url ? 'src="' . esc_url($ybh_audio_url) . '"' : 'hidden'; ?>></audio>
+              <div class="ybh-fe__media-acts">
+                <button type="button" class="ybh-fe__btn" id="ybh-fe-pick-audio" <?php echo $ybh_can_media ? '' : 'disabled'; ?>>选择 / 上传音频</button>
+                <button type="button" class="ybh-fe__btn ghost" id="ybh-fe-clear-audio" <?php echo $ybh_audio_url ? '' : 'hidden'; ?>>移除</button>
+              </div>
+              <p class="ybh-fe__hint">支持 mp3 / m4a / wav 等；音乐会显示在正文开头。</p>
+            </div>
+
+            <div class="ybh-fe__media" id="ybh-fe-media-drawing"
+                 data-url="<?php echo esc_url($ybh_drawing_url); ?>"
+                 <?php echo 'drawing' === $ybh_sub_format ? '' : 'hidden'; ?>>
+              <input type="hidden" id="ybh-fe-drawing-id" value="<?php echo (int) $ybh_drawing_id; ?>" />
+              <div class="ybh-fe__media-head">
+                <span class="ybh-fe__media-icon" aria-hidden="true">🎨</span>
+                <div><strong>绘画投稿</strong></div>
+              </div>
+              <img id="ybh-fe-drawing-preview" class="ybh-fe__drawing-preview"
+                   <?php echo $ybh_drawing_url ? 'src="' . esc_url($ybh_drawing_url) . '"' : 'hidden'; ?>
+                   alt="<?php echo esc_attr(ybh_t('绘画作品预览')); ?>" />
+              <div class="ybh-fe__media-acts">
+                <button type="button" class="ybh-fe__btn" id="ybh-fe-pick-drawing" <?php echo $ybh_can_media ? '' : 'disabled'; ?>>选择 / 上传作品图</button>
+                <button type="button" class="ybh-fe__btn ghost" id="ybh-fe-clear-drawing" <?php echo $ybh_drawing_url ? '' : 'hidden'; ?>>移除</button>
+              </div>
+              <p class="ybh-fe__hint">上传 JPG / PNG / WebP 作品图；保存后会同时作为文章特色图。</p>
+            </div>
+
+            <?php if (!$ybh_can_media) : ?>
+              <p class="ybh-fe__hint">当前账号没有上传权限，暂时只能用文字投稿。</p>
+            <?php endif; ?>
+          </div>
 
           <?php if (function_exists('ybh_post_language_options')) : ?>
           <div class="ybh-fe__field ybh-fe__field--lang">

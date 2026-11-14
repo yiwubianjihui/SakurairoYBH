@@ -140,7 +140,10 @@ function ybh_front_editor_enqueue()
         'editorId'    => YBH_FE_EDITOR_ID,
         'restTags'    => esc_url_raw(rest_url('wp/v2/tags')),
         'postId'      => $post_id,
+        'userId'      => get_current_user_id(),
         'canUpload'   => current_user_can('upload_files'),
+        // 没有编辑他人文章能力的账号，媒体库里只列自己的文件，避免选中后用不了
+        'canEditOthersMedia' => current_user_can('edit_others_posts'),
         'canPublish'  => current_user_can('publish_posts'),
         'uploadAction' => 'ybh_wangeditor_upload',
         'uploadNonce'  => wp_create_nonce('ybh_wangeditor_upload'),

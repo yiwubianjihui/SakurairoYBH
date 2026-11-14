@@ -145,6 +145,49 @@ function ybh_front_save_handler()
         $data['post_excerpt'] = (string) $_POST['post_excerpt'];
     }
 
+    /*
+     * 投稿形式（文字 / 音乐 / 绘画）。
+     * 只有前台编辑器显式带上 `ybh_format` 时才处理，后台或其它保存路径不受影响。
+     * 媒体附件在这里先校验：校验不过直接退回，避免先建出一篇空文章。
+     */
+    $sub_format     = null;
+    $sub_audio_id   = 0;
+    $sub_drawing_id = 0;
+    if (isset($_POST['ybh_format'])) {
+        $raw_format = sanitize_key(wp_unslash((string) $_POST['ybh_format']));
+        $formats    = function_exists('ybh_submission_formats')
+            ? ybh_submission_formats()
+            : array('text' => '文字');
+        $sub_format = isset($formats[$raw_format]) ? $raw_format : 'text';
+        $sub_audio_id   = isset($_POST['ybh_audio_id']) ? absint($_POST['ybh_audio_id']) : 0;
+        $sub_drawing_id = isset($_POST['ybh_drawing_id']) ? absint($_POST['ybh_drawing_id']) : 0;
+
+        if ('music' === $sub_format) {
+            $sub_drawing_id = 0;
+            if (!function_exists('ybh_submission_check_media')) {
+                wp_send_json_error(array('message' => '投稿形式暂时不可用，请稍后再试。'), 500);
+            }
+            $checked = ybh_submission_check_media($sub_audio_id, 'audio');
+            if (is_wp_error($checked)) {
+                wp_send_json_error(array('message' => $checked->get_error_message()), 400);
+            }
+            $sub_audio_id = (int) $checked;
+        } elseif ('drawing' === $sub_format) {
+            $sub_audio_id = 0;
+            if (!function_exists('ybh_submission_check_media')) {
+                wp_send_json_error(array('message' => '投稿形式暂时不可用，请稍后再试。'), 500);
+            }
+            $checked = ybh_submission_check_media($sub_drawing_id, 'image');
+            if (is_wp_error($checked)) {
+                wp_send_json_error(array('message' => $checked->get_error_message()), 400);
+            }
+            $sub_drawing_id = (int) $checked;
+        } else {
+            $sub_audio_id   = 0;
+            $sub_drawing_id = 0;
+        }
+    }
+
     $created = false;
 
     if ($post_id <= 0) {
@@ -166,8 +209,14 @@ function ybh_front_save_handler()
         };
         $has_title = '' !== $plain(isset($data['post_title']) ? $data['post_title'] : '');
         $has_body  = '' !== $plain(isset($data['post_content']) ? $data['post_content'] : '');
-        if (!$has_title && !$has_body) {
+        // 音乐 / 绘画投稿本身就是内容，正文可以留空
+        $has_media = ('music' === $sub_format && $sub_audio_id > 0)
+            || ('drawing' === $sub_format && $sub_drawing_id > 0);
+        if (!$has_title && !$has_body && !$has_media) {
             wp_send_json_error(array('message' => '还没有内容可保存 —— 写点什么再试。'), 400);
+        }
+        if ($has_media && !$has_title) {
+            $data['post_title'] = ('music' === $sub_format) ? '音乐投稿' : '绘画投稿';
         }
 
         $data['post_type']   = 'post';
@@ -211,6 +260,10 @@ function ybh_front_save_handler()
         if (is_wp_error($res)) {
             wp_send_json_error(array('message' => $res->get_error_message() ? $res->get_error_message() : '保存失败'), 500);
         }
+    }
+
+    if (null !== $sub_format && function_exists('ybh_submission_apply')) {
+        ybh_submission_apply($post_id, $sub_format, $sub_audio_id, $sub_drawing_id);
     }
 
     $fresh = get_post($post_id);

@@ -292,6 +292,7 @@
     }
 
     initTags();
+    initFormats();
     initSideToggle();
     initDarkWatcher();
     markNoPjax();
@@ -301,11 +302,166 @@
   }
 
   /* -----------------------------------------------------------------------
+   * 投稿形式（文字 / 音乐 / 绘画）
+   * --------------------------------------------------------------------- */
+
+  function currentFormat() {
+    var el = document.querySelector('input[name="ybh_format"]:checked');
+    var v = el ? el.value : 'text';
+    return ['text', 'music', 'drawing'].indexOf(v) >= 0 ? v : 'text';
+  }
+
+  function mediaId(id) {
+    var el = document.getElementById(id);
+    var v = el ? parseInt(el.value, 10) : 0;
+    return isFinite(v) && v > 0 ? v : 0;
+  }
+
+  function initFormats() {
+    var radios = document.querySelectorAll('input[name="ybh_format"]');
+    if (!radios.length) { return; }
+
+    var musicBox = document.getElementById('ybh-fe-media-music');
+    var drawingBox = document.getElementById('ybh-fe-media-drawing');
+    var audioIdEl = document.getElementById('ybh-fe-audio-id');
+    var drawingIdEl = document.getElementById('ybh-fe-drawing-id');
+    var audioPreview = document.getElementById('ybh-fe-audio-preview');
+    var drawingPreview = document.getElementById('ybh-fe-drawing-preview');
+    var audioName = document.getElementById('ybh-fe-audio-name');
+    var audioClear = document.getElementById('ybh-fe-clear-audio');
+    var drawingClear = document.getElementById('ybh-fe-clear-drawing');
+    var pickAudio = document.getElementById('ybh-fe-pick-audio');
+    var pickDrawing = document.getElementById('ybh-fe-pick-drawing');
+
+    function applyFormat() {
+      var fmt = currentFormat();
+      if (musicBox) { musicBox.hidden = fmt !== 'music'; }
+      if (drawingBox) { drawingBox.hidden = fmt !== 'drawing'; }
+    }
+
+    function pickMedia(kind) {
+      if (typeof window.wp === 'undefined' || typeof window.wp.media !== 'function') {
+        setStatus('媒体库还没有加载好，请刷新页面重试。', 'err');
+        return;
+      }
+      if (!cfg.canUpload) {
+        setStatus('当前账号没有上传权限，暂时不能选择媒体。', 'err');
+        return;
+      }
+      var isAudio = kind === 'audio';
+      var library = { type: kind };
+      if (!cfg.canEditOthersMedia && cfg.userId) {
+        library.author = cfg.userId;
+      }
+      var frame = window.wp.media({
+        title: isAudio ? '选择音乐' : '选择绘画作品',
+        button: { text: isAudio ? '使用这个音频' : '使用这张图片' },
+        library: library,
+        multiple: false
+      });
+      frame.on('select', function () {
+        var selection = frame.state().get('selection');
+        var att = selection && selection.first();
+        if (!att) { return; }
+        var data = att.toJSON();
+        if (!data || !data.url) {
+          setStatus('没有拿到媒体地址，请换一个文件试试。', 'err');
+          return;
+        }
+        if (isAudio) {
+          if (audioIdEl) { audioIdEl.value = String(data.id || ''); }
+          if (musicBox) { musicBox.setAttribute('data-url', data.url); }
+          if (audioPreview) {
+            audioPreview.src = data.url;
+            audioPreview.hidden = false;
+            try { audioPreview.load(); } catch (e) {}
+          }
+          if (audioName) { audioName.textContent = data.filename || data.title || ''; }
+          if (audioClear) { audioClear.hidden = false; }
+          setStatus('已选择音频：' + (data.title || data.filename || ''), 'ok');
+        } else {
+          var url = (data.sizes && data.sizes.large && data.sizes.large.url) || data.url;
+          if (drawingIdEl) { drawingIdEl.value = String(data.id || ''); }
+          if (drawingBox) { drawingBox.setAttribute('data-url', url); }
+          if (drawingPreview) { drawingPreview.src = url; drawingPreview.hidden = false; }
+          if (drawingClear) { drawingClear.hidden = false; }
+          setStatus('已选择绘画作品：' + (data.title || data.filename || ''), 'ok');
+        }
+        markDirty(true);
+        applyFormat();
+      });
+      frame.open();
+    }
+
+    Array.prototype.forEach.call(radios, function (radio) {
+      radio.addEventListener('change', function () {
+        if (!radio.checked) { return; }
+        markDirty(true);
+        applyFormat();
+        var label = radio.parentNode ? radio.parentNode.textContent.trim() : radio.value;
+        setStatus('投稿形式：' + label + '（保存后生效）', 'warn');
+      });
+    });
+
+    if (pickAudio) {
+      pickAudio.addEventListener('click', function () { pickMedia('audio'); });
+    }
+    if (pickDrawing) {
+      pickDrawing.addEventListener('click', function () { pickMedia('image'); });
+    }
+
+    if (audioClear) {
+      audioClear.addEventListener('click', function () {
+        if (audioIdEl) { audioIdEl.value = '0'; }
+        if (musicBox) { musicBox.setAttribute('data-url', ''); }
+        if (audioPreview) {
+          try { audioPreview.pause(); } catch (e) {}
+          audioPreview.removeAttribute('src');
+          audioPreview.hidden = true;
+          try { audioPreview.load(); } catch (e) {}
+        }
+        if (audioName) { audioName.textContent = ''; }
+        audioClear.hidden = true;
+        markDirty(true);
+        setStatus('已移除音频', 'warn');
+      });
+    }
+    if (drawingClear) {
+      drawingClear.addEventListener('click', function () {
+        if (drawingIdEl) { drawingIdEl.value = '0'; }
+        if (drawingBox) { drawingBox.setAttribute('data-url', ''); }
+        if (drawingPreview) {
+          drawingPreview.removeAttribute('src');
+          drawingPreview.hidden = true;
+        }
+        drawingClear.hidden = true;
+        markDirty(true);
+        setStatus('已移除绘画作品', 'warn');
+      });
+    }
+
+    applyFormat();
+  }
+
+  /* -----------------------------------------------------------------------
    * 保存
    * --------------------------------------------------------------------- */
 
   function save(status, clean) {
     if (busy || !ed) { return; }
+
+    var format = currentFormat();
+    var audioId = mediaId('ybh-fe-audio-id');
+    var drawingId = mediaId('ybh-fe-drawing-id');
+    if (format === 'music' && !audioId) {
+      setStatus('音乐投稿要先选择音频文件。', 'err');
+      return;
+    }
+    if (format === 'drawing' && !drawingId) {
+      setStatus('绘画投稿要先选择作品图片。', 'err');
+      return;
+    }
+
     busy = true;
     setStatus('正在保存……', 'busy');
 
@@ -319,6 +475,9 @@
     data.append('post_content', currentHtml());
     if (langEl) { data.append('ybh_lang', langEl.value); }
     if (tagsEl) { data.append('ybh_tags', tagsEl.value); }
+    data.append('ybh_format', format);
+    if (audioId) { data.append('ybh_audio_id', String(audioId)); }
+    if (drawingId) { data.append('ybh_drawing_id', String(drawingId)); }
 
     var cats = selectedCats();
     if (cats.length) { data.append('ybh_cats', cats[0]); }

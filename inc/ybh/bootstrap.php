@@ -78,7 +78,7 @@ define('YBH_FONT_CDN', 'https://www.yibianhui.cn/wp-content/uploads/ybh-fonts');
  */
 define('YBH_FA_CDN', 'https://cdn.bootcdn.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 
-define('YBH_VERSION', '1.3.78');
+define('YBH_VERSION', '1.3.79');
 
 /**
  * 主题自有资源的缓存标识：**用文件修改时间**，不再用 YBH_VERSION。
@@ -1325,6 +1325,7 @@ require_once get_template_directory() . '/inc/ybh/profile-fields.php';
  */
 require_once get_template_directory() . '/inc/ybh/frontend-editor.php';
 require_once get_template_directory() . '/inc/ybh/frontend-editor-mce.php';
+require_once get_template_directory() . '/inc/ybh/submission-formats.php';
 
 /* ---------------------------------------------------------------------------
  * 16) 文章语言 / 地区字形（T65）
