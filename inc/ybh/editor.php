@@ -76,6 +76,19 @@ add_filter('mce_external_plugins', function ($plugins) {
         get_template_directory_uri() . '/js/ybh-editor-para.js'
     );
 
+    /*
+     * T89：公式 / 注音的浮层工具只进后台。
+     * `mce_external_plugins` 前台也会跑；用 is_admin() 隔开，避免前台
+     * 和 js/ybh-editor-mce-extra.js 的 ybh_math / ybh_ruby 重名。
+     */
+    if (is_admin()) {
+        $plugins['ybh_admin_tools'] = add_query_arg(
+            'ver',
+            function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-editor-admin.js') : YBH_VERSION,
+            get_template_directory_uri() . '/js/ybh-editor-admin.js'
+        );
+    }
+
     return $plugins;
 });
 
@@ -242,6 +255,14 @@ add_action('admin_enqueue_scripts', function ($hook) {
         // **不要下发一个 0**：JS 里 "0" 是真值，会把真正的 ID 挡掉（已踩过）。
         'postId'   => ybh_editor_current_post_id(),
         'showHint' => true,
+        // 公式预览用主题本地打包的 MathJax（js/4247.js）与 TeX 字体
+        'themeUri'    => get_template_directory_uri(),
+        'mathChunk'   => add_query_arg(
+            'ver',
+            function_exists('ybh_asset_ver') ? ybh_asset_ver('js/4247.js') : YBH_VERSION,
+            get_template_directory_uri() . '/js/4247.js'
+        ),
+        'mathFontURL' => get_template_directory_uri() . '/fonts/mathjax/woff-v2',
     ));
 });
 
@@ -270,25 +291,24 @@ function ybh_editor_current_post_id()
  * 左侧菜单不再折叠。其余工具栏精简（下方）不受影响。 */
 
 /* ---------------------------------------------------------------------------
- * 2) 精简工具栏（优先级 999 = 最后执行，确保结果就是我们定义的样子）
- *    其它插件（如 ruby-markup-converter 的注音按钮）会往工具栏里塞按钮，
- *    这里显式保留 ruby，其余第三/四行一律清空。
+ * 2) 精简工具栏（优先级 999 = 在本主题的过滤器里最后执行）
  *    第一行 = 常用写作按钮；第二行默认收起（点最右「工具栏切换」展开）。
+ *    T89 起注音使用主题自己的 `ybh_ruby`；ruby-markup-converter 追加的
+ *    `ruby` 按钮在 PHP_INT_MAX 的过滤器里摘掉（见下方）。
  * ------------------------------------------------------------------------- */
 add_filter('mce_buttons', function ($buttons) {
     return array(
-        // 注音按钮（'ruby'）由 ruby-markup-converter 插件自己挂载，且它的过滤器
-        // 在本过滤器之后执行，所以这里**不要**再写一遍，否则会出现两个注音按钮。
         'formatselect',   // 段落 / 各级标题 / 引用 / 代码
         'bold', 'italic', 'underline', 'strikethrough',
         'bullist', 'numlist', 'blockquote',
-        // 角标：上标 / 下标。放在「引用」之后、「脚注」之前 ——
-        // 与脚注相邻但图标完全不同（脚注用文字标签），避免混淆（见 js/ybh-editor.js）。
+        // 角标、注音、脚注、首行缩进。按钮本体都在 js/ybh-editor.js：
+        // 图标用 dashicons，与后台原生按钮同一套视觉。
         'ybh_sup', 'ybh_sub',
-        // YBH 脚注：按钮本体注册在 js/ybh-editor.js（mce_external_plugins），
-        // 名字必须写在这个数组里 —— 本过滤器 prio 999 会**整体替换**工具栏，
-        // 另挂一个低优先级过滤器去追加是无效的。
-        'ybh_footnote',
+        'ybh_ruby',       // 注音（替代 ruby-markup-converter 的文字按钮）
+        'ybh_footnote',   // 脚注（点开浮层精确编辑）
+        'ybh_indent',     // 首行缩进菜单（0/1/2/3/4 字）
+        'ybh_findreplace',// 查找 / 替换
+        'ybh_math',       // 公式可视化编辑器
         'alignleft', 'aligncenter', 'alignright',
         'link', 'unlink',
         'wp_add_media',   // 插入图片/媒体
@@ -302,10 +322,6 @@ add_filter('mce_buttons_2', function ($buttons) {
     return array(
         'pastetext',      // 粘贴为纯文本（需要清格式时用）
         'removeformat',   // 清除格式
-        // T33 新增：段首缩进（开关式，作用于光标所在段落）
-        'ybh_indent',
-        // T33 新增：查找 / 替换（Ctrl+F / Ctrl+H 同效）
-        'ybh_findreplace',
         // T44 曾有一键「清空段落」按钮 —— 2026-09-22 起空行是**要保留的内容**，按钮已撤掉
         'hr',
         'charmap',
@@ -323,6 +339,27 @@ add_filter('mce_buttons_3', function () {
 add_filter('mce_buttons_4', function () {
     return array();
 }, 999);
+
+/*
+ * T89：去掉 ruby-markup-converter 自动追加的 `ruby` 按钮。
+ *
+ * 该插件的过滤器在 999 之后执行，会把 `ruby` 塞进工具栏；现在主题自己有
+ * `ybh_ruby`（可编辑、逐字注音、实时预览），留着会出现两个注音按钮。
+ * 用极大优先级跑在最后，只摘 `ruby`，不碰其它按钮。
+ */
+$ybh_drop_legacy_ruby = function ($buttons) {
+    $buttons = (array) $buttons;
+    // 只有主题自己的 ybh_ruby 在场时才摘除旧的 ruby 按钮；
+    // 其它后台编辑器（如小工具）仍保留插件原本的按钮。
+    if (in_array('ybh_ruby', $buttons, true)) {
+        $buttons = array_diff($buttons, array('ruby'));
+    }
+    return array_values($buttons);
+};
+add_filter('mce_buttons', $ybh_drop_legacy_ruby, PHP_INT_MAX);
+add_filter('mce_buttons_2', $ybh_drop_legacy_ruby, PHP_INT_MAX);
+add_filter('mce_buttons_3', $ybh_drop_legacy_ruby, PHP_INT_MAX);
+add_filter('mce_buttons_4', $ybh_drop_legacy_ruby, PHP_INT_MAX);
 
 /* ---------------------------------------------------------------------------
  * 3) 编辑器行为：让「回车 / 粘贴换行 / 空行」符合中文写作直觉
@@ -367,6 +404,12 @@ add_filter('tiny_mce_before_init', function ($init) {
 
     // 格式下拉只留作者需要的，并去掉 H1（文章标题已是 H1，正文再用会破坏结构）
     $init['block_formats'] = '段落=p;标题=h2;小标题=h3;更小标题=h4;引用=blockquote;代码=pre';
+
+    // T89：主题自己的注音按钮插入的是标准 <ruby><rt>，TinyMCE 默认 schema
+    // 可能不认，显式放行；与其它插件已设置的 extended_valid_elements 合并。
+    $extra_tags = 'ruby[class|style],rt[class|style],rp[class|style]';
+    $existing_tags = isset($init['extended_valid_elements']) ? (string) $init['extended_valid_elements'] : '';
+    $init['extended_valid_elements'] = trim($existing_tags . ',' . $extra_tags, ', ');
 
     return $init;
 });

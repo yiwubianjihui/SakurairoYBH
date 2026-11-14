@@ -135,7 +135,11 @@ body.mce-content-body {
 
 body#tinymce .ybh-fn-chip,
 body.mce-content-body .ybh-fn-chip {
+  display: inline-block;           /* 折叠态需要真实盒子，否则点击热区高度为 0 */
+  height: 16px;
   font-size: 0;                    /* 折叠：注释文字不占视觉空间 */
+  line-height: 16px;
+  vertical-align: text-top;
   cursor: pointer;
   border-radius: 3px;
   padding: 0;
@@ -174,7 +178,10 @@ body#tinymce .ybh-fn-chip:hover,
 body#tinymce .ybh-fn-chip.is-active,
 body.mce-content-body .ybh-fn-chip:hover,
 body.mce-content-body .ybh-fn-chip.is-active {
+  display: inline;
+  height: auto;
   font-size: 0.94em;
+  line-height: inherit;
   background: rgba(122, 140, 178, 0.13);
   border-bottom: 1px dashed rgba(122, 140, 178, 0.7);
   padding: 0 4px;
@@ -194,8 +201,33 @@ body.mce-content-body .ybh-fn-chip.is-active::before {
    工具栏「首行缩进」按钮给段落加的类，前台同一套类名（见 css/ybh.css）。
    只作用于**第一行**，符合中文排版习惯；不改变段间距。 */
 body#tinymce .ybh-indent,
-body.mce-content-body .ybh-indent {
+body#tinymce .ybh-indent-2,
+body.mce-content-body .ybh-indent,
+body.mce-content-body .ybh-indent-2 {
   text-indent: 2em;
+}
+
+body#tinymce .ybh-indent-1,
+body.mce-content-body .ybh-indent-1 {
+  text-indent: 1em;
+}
+
+body#tinymce .ybh-indent-3,
+body.mce-content-body .ybh-indent-3 {
+  text-indent: 3em;
+}
+
+body#tinymce .ybh-indent-4,
+body.mce-content-body .ybh-indent-4 {
+  text-indent: 4em;
+}
+
+/* 浮层编辑中的脚注：保持折叠，但给徽章一个明显的蓝色描边 */
+body#tinymce .ybh-fn-chip.is-editing::before,
+body.mce-content-body .ybh-fn-chip.is-editing::before {
+  color: #fff;
+  background: #2271b1;
+  box-shadow: 0 0 0 2px rgba(34, 113, 177, 0.3);
 }
 
 /* ---------- 段落：无首行缩进 + 段间距（与前台 .entry-content p 对齐） ---------- */

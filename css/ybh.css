@@ -145,8 +145,24 @@
 
 }
 
-.entry-content .ybh-indent {
+.entry-content .ybh-indent,
+.entry-content .ybh-indent-2 {
   text-indent: 2em;
+
+}
+
+.entry-content .ybh-indent-1 {
+  text-indent: 1em;
+
+}
+
+.entry-content .ybh-indent-3 {
+  text-indent: 3em;
+
+}
+
+.entry-content .ybh-indent-4 {
+  text-indent: 4em;
 
 }
 

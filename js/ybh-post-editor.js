@@ -79,6 +79,7 @@
    * ==================================================================== */
 
   var panel = null;
+  var hitBox = null;
   var fr = {
     open: false,
     query: '',
@@ -88,6 +89,39 @@
     index: 0,
     mode: 'visual'
   };
+
+  /* ---------- 命中高亮框（不改 DOM，不抢焦点） ----------
+     查找时焦点必须留在搜索框里，否则按一次回车后焦点被编辑器抢走，
+     第二次回车就变成在正文里换行。这里用 iframe 上方的定位框标出命中位置，
+     既看得见，又不会打断连续回车。 */
+  function hideHitBox() {
+    if (hitBox) { hitBox.hidden = true; }
+  }
+
+  function showHitBox(ed, rng) {
+    var iframe = ed.iframeElement;
+    if (!iframe && ed.getContentAreaContainer) {
+      iframe = ed.getContentAreaContainer().querySelector('iframe');
+    }
+    if (!iframe) { return; }
+    var rect;
+    try { rect = rng.getBoundingClientRect(); } catch (e) { return; }
+    if (!rect || (!rect.width && !rect.height)) { return; }
+
+    if (!hitBox) {
+      hitBox = doc.createElement('div');
+      hitBox.className = 'ybh-fr-hitbox';
+      hitBox.setAttribute('aria-hidden', 'true');
+      doc.body.appendChild(hitBox);
+    }
+
+    var ir = iframe.getBoundingClientRect();
+    hitBox.style.top = (ir.top + rect.top - 2) + 'px';
+    hitBox.style.left = (ir.left + rect.left - 2) + 'px';
+    hitBox.style.width = Math.max(2, rect.width + 4) + 'px';
+    hitBox.style.height = Math.max(2, rect.height + 4) + 'px';
+    hitBox.hidden = false;
+  }
 
   /* ---------- 文本节点收集（可视化模式） ---------- */
 
@@ -145,6 +179,7 @@
   }
 
   function recollect() {
+    hideHitBox();
     if (fr.mode === 'visual') {
       var ed = visualEditor();
       if (ed) { collectVisual(ed); } else { fr.matches = []; }
@@ -166,8 +201,13 @@
       : '未找到';
   }
 
-  /** 把当前命中设为选区（可视化）——不改 DOM，因此没有残留风险 */
-  function focusVisualMatch() {
+  /**
+   * 把当前命中设为选区（可视化）。
+   *
+   * keepPanelFocus=true 时**不抢焦点** —— 搜索框保持焦点，用户才能连续按回车；
+   * 命中位置用 iframe 上方的 .ybh-fr-hitbox 标出来。
+   */
+  function focusVisualMatch(keepPanelFocus) {
     var ed = visualEditor();
     if (!ed || !fr.matches.length) { return; }
     var m = fr.matches[fr.index];
@@ -184,14 +224,25 @@
         if (p && p.scrollIntoView) { p.scrollIntoView({ block: 'center' }); }
       }
     } catch (e) { /* 忽略：滚动失败不影响定位 */ }
-    ed.focus();
+
+    showHitBox(ed, rng);
+
+    // 编辑器内滚动后高亮框会飘走；隐藏它，避免指错位置
+    try {
+      if (ed.getWin() && !ed.__ybhFrScrollBound) {
+        ed.__ybhFrScrollBound = true;
+        ed.getWin().addEventListener('scroll', hideHitBox, { passive: true });
+      }
+    } catch (e) { /* 忽略 */ }
+
+    if (!keepPanelFocus) { ed.focus(); }
   }
 
-  function focusTextMatch() {
+  function focusTextMatch(keepPanelFocus) {
     var ta = getTextarea();
     if (!ta || !fr.matches.length) { return; }
     var m = fr.matches[fr.index];
-    ta.focus();
+    if (!keepPanelFocus) { ta.focus(); }
     ta.setSelectionRange(m.start, m.end);
     // 让选区滚到可见位置：用行号估算
     var line = ta.value.slice(0, m.start).split('\n').length;
@@ -199,8 +250,10 @@
     ta.scrollTop = Math.max(0, (line - 4) * lh);
   }
 
-  function focusMatch() {
-    if (fr.mode === 'visual') { focusVisualMatch(); } else { focusTextMatch(); }
+  function focusMatch(keepPanelFocus) {
+    hideHitBox();
+    if (fr.mode === 'visual') { focusVisualMatch(!!keepPanelFocus); }
+    else { focusTextMatch(!!keepPanelFocus); }
     updateCount();
   }
 
@@ -208,7 +261,7 @@
     if (!fr.matches.length) { recollect(); }
     if (!fr.matches.length) { updateCount(); return; }
     fr.index = (fr.index + delta + fr.matches.length) % fr.matches.length;
-    focusMatch();
+    focusMatch(true);
   }
 
   /** 替换当前命中 */
@@ -228,7 +281,7 @@
     var keep = fr.index;
     recollect();
     fr.index = Math.min(keep, Math.max(0, fr.matches.length - 1));
-    focusMatch();
+    focusMatch(true);
     afterChange();
   }
 
@@ -267,7 +320,7 @@
       ta.value = out;
     }
     recollect();
-    focusMatch();
+    focusMatch(true);
     afterChange();
     toast('已替换 ' + n + ' 处', 'ok');
   }
@@ -288,7 +341,7 @@
     panel.innerHTML = [
       '<div class="ybh-fr__row">',
       '  <label class="ybh-fr__lbl" for="ybh-fr-q">查找</label>',
-      '  <input id="ybh-fr-q" class="ybh-fr__input" type="text" autocomplete="off" spellcheck="false">',
+      '  <input id="ybh-fr-q" class="ybh-fr__input" type="text" autocomplete="off" spellcheck="false" placeholder="输入后按回车连续定位">',
       '  <span class="ybh-fr__count"></span>',
       '  <button type="button" class="ybh-fr__x" title="关闭（Esc）">×</button>',
       '</div>',
@@ -310,14 +363,19 @@
     var r = qs('#ybh-fr-r', panel);
     var cs = qs('#ybh-fr-cs', panel);
 
-    q.addEventListener('input', function () { fr.query = q.value; fr.index = 0; recollect(); if (fr.query) { focusMatch(); } });
+    q.addEventListener('input', function () { fr.query = q.value; fr.index = 0; recollect(); if (fr.query) { focusMatch(true); } });
     r.addEventListener('input', function () { fr.replace = r.value; });
     cs.addEventListener('change', function () { fr.caseSensitive = cs.checked; fr.index = 0; recollect(); });
 
-    // Enter 下一个 / Shift+Enter 上一个 / Esc 关闭（在输入框里也生效）
+    // Enter 下一个 / Shift+Enter 上一个 / Esc 关闭。
+    // 只在文本输入框里接管 Enter：焦点留在输入框，才能连续回车连续定位；
+    // 按钮上的 Enter 保留原生点击语义。
     panel.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); closePanel(); return; }
       if (e.key === 'Enter') {
+        var tag = (e.target && e.target.tagName || '').toLowerCase();
+        var type = (e.target && e.target.type || '').toLowerCase();
+        if (tag !== 'input' || type !== 'text') { return; }
         e.preventDefault();
         step(e.shiftKey ? -1 : 1);
       }
@@ -359,11 +417,12 @@
     q.focus();
     q.select();
     recollect();
-    if (fr.query) { focusMatch(); }
+    if (fr.query) { focusMatch(true); }
   }
 
   function closePanel() {
     if (panel) { panel.classList.remove('is-open'); }
+    hideHitBox();
     fr.open = false;
     var ed = visualEditor();
     if (ed) { ed.focus(); }

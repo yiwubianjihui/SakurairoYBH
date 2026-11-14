@@ -1,49 +1,37 @@
 /**
- * YBH · 经典编辑器「脚注 / 段首缩进 / 查找替换」按钮 + 编辑器内可视化
+ * YBH · 经典编辑器「脚注 / 首行缩进 / 查找」按钮 + 编辑器内可视化（T89 重做）
  *
- * 需求（任务清单第 6 项脚注；T33 第 1、2、4 项）：
- *   · 脚注：投稿者不必手写短代码，还能看见脚注的位置与内容；
- *   · 段首缩进：工具栏一键给光标所在段落加/去首行缩进；
- *   · 查找替换：工具栏入口 + Ctrl+F / Ctrl+H（面板本体在 js/ybh-post-editor.js —— 见下）。
+ * ===================================================================
+ * 这一版改了什么
+ * ===================================================================
+ *   1. **图标**：脚注 / 首行缩进 / 查找都改用 dashicons，与后台原生按钮同一套视觉；
+ *   2. **脚注浮层编辑**（仅后台）：点一下编号徽章就打开浮层，浮层里是真正的
+ *      可编辑区域 —— 光标可以精确落在任意一个字上，不再「一点就全选」；
+ *      浮层支持加粗 / 斜体 / 下划线 / 链接、删除、Ctrl+Enter 保存、Esc 取消。
+ *      插入脚注后浮层会自动打开，填完结账即可；
+ *   3. **首行缩进菜单**：从「开/关」改成 0/1/2/3/4 字的菜单，可批量作用于选区；
+ *   4. **查找**：按钮改用放大镜图标；面板的连续回车问题在 js/ybh-post-editor.js 修。
  *
- * ---------------------------------------------------------------
+ * ===================================================================
  * 脚注的两类形态（同一份内容的两种表示）
- *
+ * ===================================================================
  *   源码形态（数据库里真正存的）   [fn]注释文字[/fn]
  *   可视形态（编辑器里看到的）      <span class="ybh-fn-chip">注释文字</span>
  *
- *   保存 → `GetContent` 把可视形态换回源码形态；
- *   载入 → `BeforeSetContent` 把源码形态换成可视形态。
- *   也就是说：**数据库里永远只有 `[fn]…[/fn]`**，
- *   前台渲染由 `inc/ybh/footnotes.php` 负责，编辑器标记不会外泄。
+ *   保存 → GetContent 把可视形态换回源码形态；
+ *   载入 → BeforeSetContent 把源码形态换成可视形态。
+ *   数据库里永远只有 [fn]…[/fn]，前台渲染由 inc/ybh/footnotes.php 负责。
  *
- *   `PostProcess` 一并转换：撤销/重做栈里存源码形态，
- *   这样 Ctrl+Z 回到过去时也会重新经过 `BeforeSetContent`，不会留下裸标记。
+ *   ⚠️ 浮层只在**后台**启用（window.YBH_EditorData 存在时）。前台写作页
+ *      仍走原来的行内展开逻辑，避免把后台浮层样式带进前台。
  *
- * ---------------------------------------------------------------
- * T33：脚注在编辑区里怎么"预览"（第 2 项）
- *
- *   旧观感：注释文字整段铺在正文里，带底色，读句子时很跳。
- *   新观感（与前台一致）：**只显示一个上标编号**，
- *     · 鼠标悬停 → 该处展开显示注释全文（原生 title 提示 + CSS 展开）；
- *     · 光标点进去 → `is-active` 类被点亮，注释文字就地展开，可直接改；
- *     · 光标离开 → 自动收回成编号。
- *   `js/ybh-editor.js` 只负责打 `title` 与 `is-active` 这两个标记，
- *   具体长什么样全在 `css/editor-style.css`（编号用 CSS 计数器自动排，与前台同规则）。
- *
- * ---------------------------------------------------------------
+ * ===================================================================
  * 与其它部分的关系
- *
- *   · 工具栏数组由 `inc/ybh/editor.php` 的 prio 999 过滤器写死，
- *     因此按钮名（`ybh_footnote` / `ybh_indent` / `ybh_findreplace`）
- *     必须写进**那个数组**，不能另挂过滤器追加；
- *   · 注音按钮（`ruby`）由 ruby-markup-converter 插件自己挂载，本插件不碰它；
- *   · 插件文件通过 `mce_external_plugins` 注册。注意 WP 核心
- *     （class-wp-editor.php）会把「已出现在 `tiny_mce_plugins` 里的名字」
- *     从 external_plugins 中剔除，所以**不要**再往 `tiny_mce_plugins` 里加本插件名；
- *     TinyMCE 会自动把 external_plugins 的名字追加进 plugins 列表（已实测确认）。
- *   · 查找替换面板需要操作「文本」标签页与页面级快捷键，所以它的实现在 iframe 之外
- *     （`js/ybh-post-editor.js`），本插件只做转发。
+ * ===================================================================
+ *   · 工具栏数组由 inc/ybh/editor.php 的 prio 999 过滤器写死；
+ *     按钮名（ybh_footnote / ybh_indent / ybh_findreplace）必须写进那个数组；
+ *   · 公式 / 注音的浮层在 js/ybh-editor-admin.js（只进后台）；
+ *   · 查找替换面板在 js/ybh-post-editor.js（页面级，文本/可视化两个标签页共用）。
  */
 (function () {
   'use strict';
@@ -56,16 +44,15 @@
   var CLOSE = '[/fn]';
   var CHIP = 'ybh-fn-chip';
   var CHIP_ACTIVE = 'is-active';
-  var INDENT = 'ybh-indent';
+  var CHIP_EDITING = 'is-editing';
   var PLACEHOLDER = '脚注内容';
-
-  /** 源码形态 → 可视形态 */
-  var SRC_RE = /\[fn\]([\s\S]*?)\[\/fn\]/g;
-  /** 可视形态 → 源码形态（属性顺序不敏感，只要 class 里有 ybh-fn-chip） */
-  var VIS_RE = /<span[^>]*class="[^"]*\bybh-fn-chip\b[^"]*"[^>]*>([\s\S]*?)<\/span>/g;
-
-  /** 参与「段首缩进」的块级元素（不含 li：列表自带缩进，不该叠加） */
+  var IS_ADMIN = !!window.YBH_EditorData && !window.YBH_FE;
+  var INDENT_LEVELS = [1, 2, 3, 4];
+  var INDENT_CLASSES = ['ybh-indent', 'ybh-indent-1', 'ybh-indent-2', 'ybh-indent-3', 'ybh-indent-4'];
   var BLOCK_SEL = 'p,blockquote,h2,h3,h4,h5,h6';
+
+  var SRC_RE = /\[fn\]([\s\S]*?)\[\/fn\]/g;
+  var VIS_RE = /<span[^>]*class="[^"]*\bybh-fn-chip\b[^"]*"[^>]*>([\s\S]*?)<\/span>/g;
 
   function toVisual(html) {
     if (typeof html !== 'string' || html.indexOf(OPEN) === -1) {
@@ -85,13 +72,24 @@
     });
   }
 
-  /** 页面级脚本暴露的宿主对象（查找替换面板 / 保存 / 提示都在那边） */
   function host() {
     try {
       return (window.parent && window.parent.YBH_Editor) ? window.parent.YBH_Editor : null;
     } catch (e) {
       return null;
     }
+  }
+
+  function toast(msg, kind) {
+    var h = host();
+    if (h && h.toast) { h.toast(msg, kind || 'ok'); }
+  }
+
+  /** 转义纯文本，供拼 HTML 使用 */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
   tinymce.PluginManager.add('ybh_footnote', function (editor) {
@@ -109,41 +107,32 @@
     });
 
     /* ==================================================================
-     * 脚注：预览标记（title 提示 + 光标处展开）
+     * 脚注：徽章 / 预览标记
      * ================================================================ */
 
     function chipNodes() {
       return editor.dom.select('span.' + CHIP);
     }
 
-    /** 给每个脚注挂上原生 title，悬停即见全文（不改内容，保存时本来就会被换回 [fn]） */
     function decorateChips() {
       var chips = chipNodes();
       for (var i = 0; i < chips.length; i++) {
         var t = (chips[i].textContent || '').replace(/\s+/g, ' ').trim();
-        if (t) {
-          chips[i].setAttribute('title', '脚注：' + t);
-        } else {
-          chips[i].setAttribute('title', '脚注（尚未填写内容）');
-        }
+        chips[i].setAttribute('title', t ? ('脚注 ' + (i + 1) + '：' + t) : ('脚注 ' + (i + 1) + '（尚未填写内容，点击编辑）'));
       }
     }
 
-    /** 光标所在（严格：不做"取最后一个"兜底）的脚注 */
     function chipAtCaret() {
       try {
         var rng = editor.selection.getRng();
         var node = rng.startContainer;
-        if (node && node.nodeType === 3) {
-          node = node.parentNode;
-        }
+        if (node && node.nodeType === 3) { node = node.parentNode; }
         return editor.dom.getParent(node, 'span.' + CHIP) || null;
       } catch (e) {
         return null;
       }
     }
 
-    /** 只让光标所在的那一条展开，其余收回成编号 */
     function markActiveChip() {
       var chips = chipNodes();
       var act = chipAtCaret();
@@ -159,146 +148,445 @@
       decorateChips();
       markActiveChip();
     });
-    editor.on('nodeChange', function () {
-      markActiveChip();
-    });
+    editor.on('nodeChange', markActiveChip);
 
-    /**
-     * T33：点一下编号徽章 = 就地编辑这条注释。
-     *
-     * 折叠态下徽章是 ::before 伪元素，注释文字被 font-size:0 压成零宽，
-     * 浏览器点它只会在标记**旁边**落光标（实测：class 不会变成 is-active，
-     * 所以"点击就地编辑"等于没生效）。这里显式接管：
-     * 光标不在该标记内时，把选区设为整条注释内容 —— 于是展开可编辑，
-     * 且与"插入脚注"的交互一致（选中即打即可覆盖）。
-     */
+    /* ==================================================================
+     * 脚注：后台浮层编辑器
+     * ================================================================ */
+
+    var fnUI = null;
+
+    function focusEnd(el) {
+      try {
+        var range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        el.focus();
+      } catch (e) { /* 忽略 */ }
+    }
+
+    function inlineIsEmpty(html) {
+      var d = document.createElement('div');
+      d.innerHTML = html;
+      var text = (d.textContent || '').replace(/[\s\u00a0\u200b\ufeff]/g, '');
+      return text === '' && !d.querySelector('img,br,sup,sub');
+    }
+
+    /** 只保留脚注内允许的行内标签，剥掉属性与危险协议 */
+    function sanitizeInline(html) {
+      var allowed = {
+        B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, DEL: 1,
+        CODE: 1, A: 1, SPAN: 1, SUP: 1, SUB: 1, BR: 1
+      };
+      var doc = document.implementation.createHTMLDocument('ybh-fn');
+      var root = doc.createElement('div');
+      root.innerHTML = String(html || '');
+
+      (function walk(node) {
+        var child = node.firstChild;
+        while (child) {
+          var next = child.nextSibling;
+          if (child.nodeType === 1) {
+            var tag = child.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'IFRAME' || tag === 'OBJECT') {
+              node.removeChild(child);
+            } else if (!allowed[tag]) {
+              // 不允许的块级标签：拆掉外壳，保留文字/子节点
+              while (child.firstChild) { node.insertBefore(child.firstChild, child); }
+              node.removeChild(child);
+            } else {
+              var attrs = Array.prototype.slice.call(child.attributes || []);
+              for (var i = 0; i < attrs.length; i++) {
+                var name = attrs[i].name;
+                if (tag === 'A' && (name === 'href' || name === 'title' || name === 'target')) { continue; }
+                child.removeAttribute(name);
+              }
+              if (tag === 'A') {
+                var href = child.getAttribute('href') || '';
+                if (href && !/^(https?:|mailto:|tel:|#|\/)/i.test(href)) {
+                  child.removeAttribute('href');
+                }
+                if (child.getAttribute('target')) {
+                  child.setAttribute('rel', 'noopener');
+                }
+              }
+              walk(child);
+            }
+          }
+          child = next;
+        }
+      })(root);
+
+      return root.innerHTML.trim();
+    }
+
+    function buildFnUI() {
+      if (fnUI) { return fnUI; }
+
+      var wrap = document.createElement('div');
+      wrap.className = 'ybh-fn-ed';
+      wrap.hidden = true;
+      wrap.innerHTML = ''
+        + '<div class="ybh-fn-ed__box" role="dialog" aria-modal="true" aria-label="编辑脚注">'
+        + '  <div class="ybh-fn-ed__head"><strong>编辑脚注</strong>'
+        + '    <span class="ybh-fn-ed__num" aria-hidden="true"></span>'
+        + '    <button type="button" class="ybh-fn-ed__x" aria-label="关闭">×</button>'
+        + '  </div>'
+        + '  <div class="ybh-fn-ed__tools" role="toolbar" aria-label="脚注格式">'
+        + '    <button type="button" data-cmd="bold" title="加粗"><b>B</b></button>'
+        + '    <button type="button" data-cmd="italic" title="斜体"><i>I</i></button>'
+        + '    <button type="button" data-cmd="underline" title="下划线"><u>U</u></button>'
+        + '    <span class="ybh-fn-ed__sep"></span>'
+        + '    <button type="button" data-cmd="link" title="插入链接">链接</button>'
+        + '    <button type="button" data-cmd="unlink" title="取消链接">取消链接</button>'
+        + '  </div>'
+        + '  <div class="ybh-fn-ed__edit" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="false"></div>'
+        + '  <div class="ybh-fn-ed__foot">'
+        + '    <span class="ybh-fn-ed__hint">Ctrl+Enter 保存 · Esc 取消</span>'
+        + '    <button type="button" class="ybh-fn-ed__btn is-danger" data-act="delete">删除脚注</button>'
+        + '    <button type="button" class="ybh-fn-ed__btn" data-act="cancel">取消</button>'
+        + '    <button type="button" class="ybh-fn-ed__btn is-primary" data-act="save">保存</button>'
+        + '  </div>'
+        + '</div>';
+      document.body.appendChild(wrap);
+
+      var ui = {
+        wrap: wrap,
+        box: wrap.querySelector('.ybh-fn-ed__box'),
+        edit: wrap.querySelector('.ybh-fn-ed__edit'),
+        num: wrap.querySelector('.ybh-fn-ed__num'),
+        chip: null,
+        isNew: false,
+        fallback: ''
+      };
+
+      ui.edit.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var text = '';
+        try {
+          text = (e.clipboardData || window.clipboardData).getData('text/plain') || '';
+        } catch (err) { text = ''; }
+        text = text.replace(/\r\n?/g, '\n').replace(/\n+/g, ' ');
+        if (text) { document.execCommand('insertText', false, text); }
+      });
+
+      ui.edit.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          cancelFn();
+          return;
+        }
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          saveFn();
+          return;
+        }
+        if (e.key === 'Enter') {
+          // 脚注是行内内容，回车用空格代替，避免插入 <div> 把正文结构撑开
+          e.preventDefault();
+          document.execCommand('insertText', false, ' ');
+        }
+      });
+
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-cmd]'), function (btn) {
+        btn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        btn.addEventListener('click', function () {
+          var cmd = btn.getAttribute('data-cmd');
+          if (cmd === 'link') {
+            var url = window.prompt('链接地址（https://…）', 'https://');
+            if (url) { document.execCommand('createLink', false, url); }
+          } else if (cmd === 'unlink') {
+            document.execCommand('unlink', false, null);
+          } else {
+            document.execCommand(cmd, false, null);
+          }
+          ui.edit.focus();
+        });
+      });
+
+      wrap.querySelector('.ybh-fn-ed__x').addEventListener('click', cancelFn);
+      wrap.querySelector('[data-act="cancel"]').addEventListener('click', cancelFn);
+      wrap.querySelector('[data-act="save"]').addEventListener('click', saveFn);
+      wrap.querySelector('[data-act="delete"]').addEventListener('click', function () {
+        if (!ui.chip) { return; }
+        removeChip(ui.chip, true);
+        closeFn();
+        editor.nodeChanged();
+        toast('已删除脚注', 'ok');
+      });
+
+      wrap.addEventListener('mousedown', function (e) {
+        if (e.target === wrap) { cancelFn(); }
+      });
+
+      fnUI = ui;
+      return ui;
+    }
+
+    function positionFnUI() {
+      if (!fnUI || !fnUI.chip) { return; }
+      var iframe = editor.iframeElement;
+      if (!iframe && editor.getContentAreaContainer) {
+        iframe = editor.getContentAreaContainer().querySelector('iframe');
+      }
+      if (!iframe) { return; }
+
+      try { fnUI.chip.scrollIntoView({ block: 'center' }); } catch (e) { /* 忽略 */ }
+
+      var ir = iframe.getBoundingClientRect();
+      var r = fnUI.chip.getBoundingClientRect();
+      var bw = fnUI.box.offsetWidth || 360;
+      var bh = fnUI.box.offsetHeight || 220;
+      var top = ir.top + r.bottom + 10;
+      var left = ir.left + r.left;
+
+      if (top + bh > window.innerHeight - 8) {
+        top = ir.top + r.top - bh - 10;
+      }
+      if (top < 8) { top = 8; }
+      if (left + bw > window.innerWidth - 8) {
+        left = window.innerWidth - bw - 8;
+      }
+      if (left < 8) { left = 8; }
+
+      fnUI.box.style.top = top + 'px';
+      fnUI.box.style.left = left + 'px';
+    }
+
+    function closeFn() {
+      if (!fnUI) { return; }
+      if (fnUI.chip) {
+        fnUI.chip.classList.remove(CHIP_EDITING);
+        fnUI.chip = null;
+      }
+      fnUI.wrap.hidden = true;
+      fnUI.isNew = false;
+      fnUI.fallback = '';
+      try { editor.getWin().removeEventListener('scroll', closeFn); } catch (e) { /* 忽略 */ }
+      window.removeEventListener('resize', positionFnUI);
+    }
+
+    function removeChip(chip, restoreFallback) {
+      if (!chip || !chip.parentNode) { return; }
+      if (fnUI && fnUI.isNew && fnUI.fallback) {
+        var textNode = document.createTextNode(fnUI.fallback);
+        chip.parentNode.replaceChild(textNode, chip);
+      } else if (restoreFallback && fnUI && fnUI.isNew && !fnUI.fallback) {
+        chip.parentNode.removeChild(chip);
+      } else {
+        chip.parentNode.removeChild(chip);
+      }
+      decorateChips();
+      try { editor.undoManager.add(); } catch (e) { /* 忽略 */ }
+      editor.setDirty(true);
+      editor.nodeChanged();
+    }
+
+    function openFootnoteEditor(chip, isNew, fallback) {
+      if (!IS_ADMIN || !chip) { return; }
+      var ui = buildFnUI();
+
+      // 已经开着另一条：先保存当前，避免切过去时丢掉编辑
+      if (ui.chip && ui.chip !== chip && !ui.wrap.hidden) {
+        saveFn(true);
+      }
+
+      ui.chip = chip;
+      ui.isNew = !!isNew;
+      ui.fallback = fallback || '';
+      ui.edit.innerHTML = chip.innerHTML || '';
+      // 新建且没有选中文字时，chip 里先放 PLACEHOLDER 以便被 TinyMCE 插入；
+      // 浮层里显示为空（用 CSS 的 :empty 占位提示）。
+      if (isNew && !fallback && (chip.textContent || '').trim() === PLACEHOLDER) {
+        ui.edit.innerHTML = '';
+      }
+
+      var idx = chipNodes().indexOf(chip);
+      ui.num.textContent = idx >= 0 ? ('#' + (idx + 1)) : '';
+      ui.wrap.hidden = false;
+      chip.classList.add(CHIP_EDITING);
+
+      positionFnUI();
+      setTimeout(function () { focusEnd(ui.edit); }, 30);
+
+      try { editor.getWin().addEventListener('scroll', closeFn); } catch (e) { /* 忽略 */ }
+      window.addEventListener('resize', positionFnUI);
+    }
+
+    function cancelFn() {
+      if (!fnUI || !fnUI.chip) {
+        closeFn();
+        return;
+      }
+      // 新建的脚注取消时还原成原来的选中文字（或直接删掉）
+      if (fnUI.isNew) {
+        removeChip(fnUI.chip, true);
+        closeFn();
+        editor.focus();
+        return;
+      }
+      closeFn();
+      editor.focus();
+    }
+
+    function saveFn(keepOpenForNext) {
+      if (!fnUI || !fnUI.chip) { return; }
+      var chip = fnUI.chip;
+      var html = sanitizeInline(fnUI.edit.innerHTML);
+
+      if (inlineIsEmpty(html)) {
+        removeChip(chip, true);
+        closeFn();
+        editor.focus();
+        toast('空脚注已删除', 'ok');
+        return;
+      }
+
+      chip.innerHTML = html;
+      decorateChips();
+      try { editor.undoManager.add(); } catch (e) { /* 忽略 */ }
+      editor.setDirty(true);
+      editor.nodeChanged();
+      closeFn();
+
+      try {
+        var rng = editor.dom.createRng();
+        rng.setStartAfter(chip);
+        rng.collapse(true);
+        editor.selection.setRng(rng);
+        editor.focus();
+      } catch (e) { /* 忽略 */ }
+
+      if (!keepOpenForNext) {
+        toast('脚注已保存', 'ok');
+      }
+    }
+
+    /* ==================================================================
+     * 脚注：点击 / 插入
+     * ================================================================ */
+
     editor.on('click', function (e) {
       var chip = e.target ? editor.dom.getParent(e.target, 'span.' + CHIP) : null;
-      if (!chip) {
+      if (!chip) { return; }
+
+      if (IS_ADMIN) {
+        if (fnUI && fnUI.chip === chip && !fnUI.wrap.hidden) { return; }
+        if (e.preventDefault) { e.preventDefault(); }
+        openFootnoteEditor(chip, false, '');
         return;
       }
-      // 光标本来就在这条标记里 → 交给浏览器正常处理
-      if (chipAtCaret() === chip) {
-        return;
-      }
-      var rng = editor.dom.createRng();
-      rng.selectNodeContents(chip);
-      editor.selection.setRng(rng);
+
+      // 前台保持原来的「点开就地编辑」：选中整条注释内容
+      if (chipAtCaret() === chip) { return; }
+      var rng2 = editor.dom.createRng();
+      rng2.selectNodeContents(chip);
+      editor.selection.setRng(rng2);
       editor.nodeChanged();
     });
 
-    /* ==================================================================
-     * 脚注：插入
-     * ================================================================ */
-
-    /** 取当前光标所在（或刚插入）的脚注标记 */
     function currentChip() {
       var found = chipAtCaret();
-      if (found) {
-        return found;
-      }
+      if (found) { return found; }
       var node2 = editor.selection.getNode();
       var found2 = node2 ? editor.dom.getParent(node2, 'span.' + CHIP) : null;
-      if (found2) {
-        return found2;
-      }
+      if (found2) { return found2; }
       var all = chipNodes();
       return all.length ? all[all.length - 1] : null;
     }
 
-    /** 插入一条脚注；有选中文字就把它作为注释文字，否则给一个占位并选中 */
     function insertFootnote() {
       var selected = '';
       try {
         selected = editor.selection.getContent({ format: 'text' }) || '';
-      } catch (e) {
-        selected = '';
-      }
+      } catch (e) { selected = ''; }
       selected = selected.replace(/\s+/g, ' ').trim();
 
-      var text = selected || PLACEHOLDER;
-      var html = '<span class="' + CHIP + '">' + editor.dom.encode(text) + '</span>';
-
+      // 空 inline 元素会被 TinyMCE 直接丢掉（实测），先用占位文字占住位置
+      var html = '<span class="' + CHIP + '">' + (selected ? editor.dom.encode(selected) : PLACEHOLDER) + '</span>';
       editor.execCommand('mceInsertContent', false, html);
 
       var chip = currentChip();
-      if (chip) {
-        // 选中注释文字：直接打字即可覆盖（占位符场景尤其重要）
-        var rng = editor.dom.createRng();
-        rng.selectNodeContents(chip);
-        editor.selection.setRng(rng);
-      }
       decorateChips();
+      editor.setDirty(true);
       editor.nodeChanged();
+
+      if (!chip) { return; }
+      if (IS_ADMIN) {
+        openFootnoteEditor(chip, true, selected);
+        return;
+      }
+
+      // 前台：选中注释文字，直接打字即可覆盖
+      var rng = editor.dom.createRng();
+      rng.selectNodeContents(chip);
+      editor.selection.setRng(rng);
     }
 
     /* ==================================================================
-     * T33 第 4 项：段首缩进（开关式）
+     * 首行缩进：0 / 1 / 2 / 3 / 4 字
      * ================================================================ */
 
-    /** 与选区相交的所有块级元素；没有相交则退回"光标所在块" */
     function targetBlocks() {
       var out = [];
       var body = editor.getBody();
       var all = body.querySelectorAll(BLOCK_SEL);
       var rng;
-      try {
-        rng = editor.selection.getRng();
-      } catch (e) {
-        rng = null;
-      }
+      try { rng = editor.selection.getRng(); } catch (e) { rng = null; }
       if (rng) {
         for (var i = 0; i < all.length; i++) {
           try {
-            if (rng.intersectsNode(all[i])) {
-              out.push(all[i]);
-            }
-          } catch (e2) { /* 个别环境没有 intersectsNode：走下面的兜底 */ }
+            if (rng.intersectsNode(all[i])) { out.push(all[i]); }
+          } catch (e2) { /* 忽略 */ }
         }
       }
       if (!out.length) {
         var one = editor.dom.getParent(editor.selection.getStart(), BLOCK_SEL, body);
-        if (one) {
-          out.push(one);
-        }
+        if (one) { out.push(one); }
       }
       return out;
     }
 
-    function caretBlockIndented() {
-      var one = editor.dom.getParent(editor.selection.getStart(), BLOCK_SEL, editor.getBody());
-      return !!(one && editor.dom.hasClass(one, INDENT));
-    }
-
-    function toggleIndent() {
+    function applyIndent(level) {
       var blocks = targetBlocks();
       if (!blocks.length) {
+        toast('先把光标放进正文段落里', 'info');
         return;
       }
-      // 有一个没缩进 → 整批加上；全都有 → 整批去掉（按钮语义可预期）
-      var anyOff = false;
+      level = parseInt(level, 10) || 0;
       for (var i = 0; i < blocks.length; i++) {
-        if (!editor.dom.hasClass(blocks[i], INDENT)) {
-          anyOff = true;
-          break;
+        for (var c = 0; c < INDENT_CLASSES.length; c++) {
+          editor.dom.removeClass(blocks[i], INDENT_CLASSES[c]);
+        }
+        if (level > 0) {
+          editor.dom.addClass(blocks[i], 'ybh-indent-' + level);
         }
       }
-      for (var j = 0; j < blocks.length; j++) {
-        if (anyOff) {
-          editor.dom.addClass(blocks[j], INDENT);
-        } else {
-          editor.dom.removeClass(blocks[j], INDENT);
-        }
-      }
+      editor.setDirty(true);
       editor.nodeChanged();
-      var h = host();
-      if (h && h.toast) {
-        h.toast(anyOff ? '已加首行缩进（' + blocks.length + ' 段）' : '已取消首行缩进（' + blocks.length + ' 段）', 'ok');
+      toast(level > 0
+        ? ('已设置首行缩进 ' + level + ' 字（' + blocks.length + ' 段）')
+        : ('已取消首行缩进（' + blocks.length + ' 段）'), 'ok');
+    }
+
+    function indentMenu() {
+      var menu = [{ text: '取消首行缩进', onclick: function () { applyIndent(0); } }];
+      for (var i = 0; i < INDENT_LEVELS.length; i++) {
+        (function (n) {
+          menu.push({
+            text: '首行缩进 ' + n + ' 字',
+            onclick: function () { applyIndent(n); }
+          });
+        })(INDENT_LEVELS[i]);
       }
+      return menu;
     }
 
     /* ==================================================================
-     * T33 第 1 项：查找替换（转发到页面级面板）
+     * 查找 / 替换（转发到页面级面板）
      * ================================================================ */
 
     function openFindReplace(withReplace) {
@@ -311,27 +599,14 @@
     }
 
     /* ==================================================================
-     * 角标：上标 / 下标（<sup> / <sub>）
+     * 上标 / 下标
      * ================================================================ */
 
-    /**
-     * 切换角标。直接用 TinyMCE 自带的 superscript / subscript 命令 ——
-     * 它们本来就是 <sup>/<sub> 的包装，而且**自带「再点一次取消」的语义**，
-     * 不用自己判断光标处有没有角标（自己实现很容易在「选中半个角标」时出错）。
-     *
-     * ⚠️ 与脚注的区别（工具栏上必须让人一眼分得清）：
-     *   · 角标 = 纯排版标记，存的就是 <sup>/<sub>，前台原样显示；
-     *   · 脚注 = <span class="ybh-fn-chip">，保存时还原成 [fn]…[/fn]，
-     *            前台渲染成**带自动编号的上标链接**，并在文末生成注释列表。
-     *   两者在视觉上都可能出现在文字右上角，但用途完全不同，所以
-     *   脚注按钮不用图标、改用文字「脚注」标出（见下面的按钮注册）。
-     */
     function toggleScript(which) {
       editor.execCommand(which === 'sub' ? 'subscript' : 'superscript');
       editor.nodeChanged();
     }
 
-    /** 光标处是否处于该角标状态（给按钮做高亮） */
     function scriptState(which) {
       try {
         return !!editor.queryCommandState(which === 'sub' ? 'subscript' : 'superscript');
@@ -345,12 +620,13 @@
      * ================================================================ */
 
     function addBtn(name, cfg) {
+      var icon = cfg.icon || '';
+      var text = cfg.text || '';
       if (editor.ui && editor.ui.registry && editor.ui.registry.addButton) {
-        // TinyMCE 5+
         if (cfg.state) {
           editor.ui.registry.addToggleButton(name, {
-            text: cfg.text,
-            icon: cfg.icon,
+            text: text,
+            icon: icon,
             tooltip: cfg.tooltip,
             onAction: cfg.action,
             onSetup: function (btn) {
@@ -361,25 +637,51 @@
           });
         } else {
           editor.ui.registry.addButton(name, {
-            text: cfg.text,
-            icon: cfg.icon,
+            text: text,
+            icon: icon,
             tooltip: cfg.tooltip,
             onAction: cfg.action
           });
         }
-      } else if (editor.addButton) {
-        // TinyMCE 4（WordPress 长期使用的版本）
-        editor.addButton(name, {
-          text: cfg.text,
+        return;
+      }
+
+      if (editor.addButton) {
+        var btn = {
+          icon: icon || undefined,
+          text: text || undefined,
+          tooltip: cfg.tooltip,
+          onclick: cfg.action
+        };
+        if (cfg.state) {
+          btn.onPostRender = function () {
+            var self = this;
+            editor.on('nodeChange', function () { self.active(!!cfg.state()); });
+          };
+        }
+        editor.addButton(name, btn);
+      }
+    }
+
+    function addMenuBtn(name, cfg) {
+      if (editor.ui && editor.ui.registry && editor.ui.registry.addMenuButton) {
+        editor.ui.registry.addMenuButton(name, {
           icon: cfg.icon,
           tooltip: cfg.tooltip,
-          onclick: cfg.action,
-          onPostRender: cfg.state ? function () {
-            var btn = this;
-            editor.on('nodeChange', function () {
-              btn.active(!!cfg.state());
-            });
-          } : undefined
+          fetch: function (cb) {
+            cb(cfg.menu.map(function (item) {
+              return { type: 'menuitem', text: item.text, onAction: item.onclick };
+            }));
+          }
+        });
+        return;
+      }
+      if (editor.addButton) {
+        editor.addButton(name, {
+          type: 'menubutton',
+          icon: cfg.icon,
+          tooltip: cfg.tooltip,
+          menu: cfg.menu
         });
       }
     }
@@ -399,49 +701,38 @@
     });
 
     addBtn('ybh_footnote', {
-      // ⚠️ 这里**刻意不用图标**：脚注原先借用的是 superscript 图标，
-      // 和上面的「上标」按钮撞脸，作者根本分不清点下去会插入脚注还是打个上标。
-      // 改成文字标签后与「首行缩进」「查找」两个按钮风格一致，
-      // 而且不依赖 TinyMCE 图标字体、在任意后台配色方案下都清晰可辨。
-      text: '脚注',
-      tooltip: '插入脚注（正文处显示上标编号，文末自动生成注释列表）',
+      icon: 'dashicon dashicons-format-aside',
+      tooltip: IS_ADMIN
+        ? '插入 / 编辑脚注（点击正文里的编号可精确编辑）'
+        : '插入脚注（正文处显示上标编号，文末自动生成注释列表）',
       action: insertFootnote
     });
 
-    addBtn('ybh_indent', {
-      text: '首行缩进',
-      tooltip: '给当前段落加/去首行缩进两格（T33）',
-      action: toggleIndent,
-      state: caretBlockIndented
+    addMenuBtn('ybh_indent', {
+      icon: 'dashicon dashicons-editor-indent',
+      tooltip: '首行缩进：0 / 1 / 2 / 3 / 4 字',
+      menu: indentMenu()
     });
 
     addBtn('ybh_findreplace', {
-      text: '查找',
-      tooltip: '查找 / 替换（Ctrl+F 查找，Ctrl+H 替换）',
+      icon: 'dashicon dashicons-search',
+      tooltip: '查找 / 替换（Ctrl+F 查找，Ctrl+H 替换；回车连续下一处）',
       action: function () { openFindReplace(false); }
     });
 
     /* ==================================================================
-     * 可视区快捷键：Ctrl+F 查找 / Ctrl+H 替换 / Ctrl+S 就地保存
-     *   iframe 内的键盘事件不会冒泡到外层文档，
-     *   所以这三组快捷键必须在这里再补一层
-     *   （外层文档那一层服务「文本」标签页）。
+     * 可视区快捷键
      * ================================================================ */
     editor.on('keydown', function (e) {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) {
-        return;
-      }
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) { return; }
       var key = (e.key || '').toLowerCase();
       var code = e.keyCode || e.which;
 
-      // Ctrl/Cmd + S：就地保存（不刷新、不跳转）
       if (key === 's' || code === 83) {
         e.preventDefault();
         e.stopPropagation();
         var hSave = host();
-        if (hSave && hSave.save) {
-          hSave.save();
-        }
+        if (hSave && hSave.save) { hSave.save(); }
         return;
       }
 
@@ -454,9 +745,6 @@
         return;
       }
 
-      // 角标快捷键：Ctrl+Shift+= 上标 / Ctrl+= 下标（Word、Google Docs 同款约定）。
-      // ⚠️ 必须看 e.shiftKey 而不是只看 key：按住 Shift 打等号时 key 就是 '+'，
-      // 用它判断会把「上标」误判成「下标」。
       if (key === '=' || key === '+' || code === 187) {
         e.preventDefault();
         e.stopPropagation();
