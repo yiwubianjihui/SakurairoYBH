@@ -47,6 +47,18 @@ function ybh_changelog_entries()
     $entries = array(
 
         array(
+            'version' => '1.3.80',
+            'date'    => '2026-12-06',
+            'title'   => '音乐 / 绘画投稿补齐：接入 REST 供 App 使用，列表卡片能一眼认出形式',
+            'items'   => array(
+                array('type' => 'feat', 'scope' => '写作', 'text' => '**投稿形式接入 REST API**：注册 `_ybh_submission_format` / `_ybh_audio_id` / `_ybh_drawing_id` 三张 meta，并提供只读的 `ybh_submission` 字段——App 与第三方客户端现在可以在应用内直接选择音乐 / 绘画投稿并带回已选媒体，不再需要打开网页版写作页。'),
+                array('type' => 'feat', 'scope' => '阅读', 'text' => '**列表卡片显示投稿形式**：音乐投稿与绘画投稿在标题旁多一枚 `🎵 音乐` / `🎨 绘画` 小标识，不必点进去才知道是音频还是画作。'),
+                array('type' => 'fix', 'scope' => '写作', 'text' => '**切换形式会收拾干净**：绘画改成文字 / 音乐后，自动撤掉原先作为特色图的作品图（作者自己设的封面不动）；音频与作品名优先显示媒体库里的标题，而不是文件名。'),
+                array('type' => 'ops', 'scope' => 'App', 'text' => '**投稿恢复开放**：站点迁移完成，封存标记 `submission/status.json` 已改为 `sealed: false`；App 0.1.2 同步支持音乐 / 绘画投稿。'),
+            ),
+        ),
+
+        array(
             'version' => '1.3.79',
             'date'    => '2026-11-15',
             'title'   => '写作页新增音乐 / 绘画投稿：编辑器里选形式、选媒体，正文前自动出播放器或作品图',

@@ -328,6 +328,7 @@
     var audioPreview = document.getElementById('ybh-fe-audio-preview');
     var drawingPreview = document.getElementById('ybh-fe-drawing-preview');
     var audioName = document.getElementById('ybh-fe-audio-name');
+    var drawingName = document.getElementById('ybh-fe-drawing-name');
     var audioClear = document.getElementById('ybh-fe-clear-audio');
     var drawingClear = document.getElementById('ybh-fe-clear-drawing');
     var pickAudio = document.getElementById('ybh-fe-pick-audio');
@@ -384,6 +385,7 @@
           if (drawingIdEl) { drawingIdEl.value = String(data.id || ''); }
           if (drawingBox) { drawingBox.setAttribute('data-url', url); }
           if (drawingPreview) { drawingPreview.src = url; drawingPreview.hidden = false; }
+          if (drawingName) { drawingName.textContent = data.filename || data.title || ''; }
           if (drawingClear) { drawingClear.hidden = false; }
           setStatus('已选择绘画作品：' + (data.title || data.filename || ''), 'ok');
         }
@@ -434,6 +436,7 @@
           drawingPreview.removeAttribute('src');
           drawingPreview.hidden = true;
         }
+        if (drawingName) { drawingName.textContent = ''; }
         drawingClear.hidden = true;
         markDirty(true);
         setStatus('已移除绘画作品', 'warn');

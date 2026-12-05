@@ -192,7 +192,14 @@ function ybh_front_editor_shortcode($atts = array())
         : 0;
     $ybh_audio_url = $ybh_audio_id ? (string) wp_get_attachment_url($ybh_audio_id) : '';
     $ybh_drawing_url = $ybh_drawing_id ? (string) wp_get_attachment_image_url($ybh_drawing_id, 'large') : '';
-    $ybh_audio_name = $ybh_audio_url ? basename((string) wp_parse_url($ybh_audio_url, PHP_URL_PATH)) : '';
+    $ybh_audio_name = $ybh_audio_id ? trim((string) get_the_title($ybh_audio_id)) : '';
+    if ('' === $ybh_audio_name && $ybh_audio_url) {
+        $ybh_audio_name = basename((string) wp_parse_url($ybh_audio_url, PHP_URL_PATH));
+    }
+    $ybh_drawing_name = $ybh_drawing_id ? trim((string) get_the_title($ybh_drawing_id)) : '';
+    if ('' === $ybh_drawing_name && $ybh_drawing_url) {
+        $ybh_drawing_name = basename((string) wp_parse_url($ybh_drawing_url, PHP_URL_PATH));
+    }
     $ybh_can_media = current_user_can('upload_files');
 
     ob_start();
@@ -334,7 +341,10 @@ function ybh_front_editor_shortcode($atts = array())
               <input type="hidden" id="ybh-fe-drawing-id" value="<?php echo (int) $ybh_drawing_id; ?>" />
               <div class="ybh-fe__media-head">
                 <span class="ybh-fe__media-icon" aria-hidden="true">🎨</span>
-                <div><strong>绘画投稿</strong></div>
+                <div>
+                  <strong>绘画投稿</strong>
+                  <span class="ybh-fe__media-name" id="ybh-fe-drawing-name"><?php echo esc_html($ybh_drawing_name); ?></span>
+                </div>
               </div>
               <img id="ybh-fe-drawing-preview" class="ybh-fe__drawing-preview"
                    <?php echo $ybh_drawing_url ? 'src="' . esc_url($ybh_drawing_url) . '"' : 'hidden'; ?>
