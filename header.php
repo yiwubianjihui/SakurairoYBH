@@ -112,6 +112,10 @@ header('X-Frame-Options: SAMEORIGIN');
     <meta http-equiv="x-dns-prefetch-control" content="on">
     <?php if (!iro_opt('ybh_trim_gfonts', true)): ?><link rel="preconnect" href="https://<?= esc_attr(iro_opt('gfonts_api', 'fonts.googleapis.com')); ?>"><?php endif; ?>
     <link rel="preconnect" href="https://s4.zstatic.net" crossorigin>
+    <?php $ybh_img_base = defined('YBH_GALLERY_BASE') ? YBH_GALLERY_BASE : ''; if ($ybh_img_base !== ''): ?>
+    <link rel="preconnect" href="<?= esc_attr($ybh_img_base) ?>">
+    <link rel="dns-prefetch" href="//<?= esc_attr(preg_replace('#^https?://#', '', $ybh_img_base)) ?>">
+    <?php endif; ?>
 
     <?php
     // T85：FontAwesome 改为非阻塞（preload → onload 提升），不再挡首帧。
