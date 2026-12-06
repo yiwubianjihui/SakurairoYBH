@@ -845,7 +845,18 @@ function ybh_cover_api_endpoint($value)
 
     // '' / 'gallery' / 'internal_api' 都表示「用主题自带图库」；只有 external_api 表示自定义外链
     if (!in_array($opt, array('', 'gallery', 'internal_api'), true)) {
-        return $value;   // 用户自定义过，不动
+        // external_api：若仍指向主题自带的旧端点，读时迁移到 api 站 —— 去掉一次 PHP 转发。
+        // 2026-12-06：库里的值会被后台保存写回旧地址，所以必须在读取侧兜住。
+        $own = '/wp-content/themes/SakurairoYBH/rand-cover.php';
+        $api = 'https://api.yibianhui.cn/legacy/rand-cover.php';
+        foreach (array('random_graphs_link', 'random_graphs_link_mobile') as $k) {
+            $v = isset($value[$k]) ? (string) $value[$k] : '';
+            if ($v !== '' && strpos($v, $own) !== false) {
+                $q = strpos($v, '?');
+                $value[$k] = $api . ($q === false ? '' : substr($v, $q));
+            }
+        }
+        return $value;   // 其余自定义外链不动
     }
 
     $base = get_template_directory_uri() . '/rand-cover.php';
