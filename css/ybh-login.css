@@ -1,0 +1,65 @@
+/* 仅在主题启用自定义登录外观时加载。保留站点标志、验证码和所有登录方式。 */
+body.login.wp-core-ui {
+  min-height: 100vh;
+  height: auto;
+  padding: clamp(28px,6vh,80px) 6vw;
+  box-sizing: border-box;
+  background: linear-gradient(90deg,#051d489e,transparent 76%),#123b72 url("../img/ybh-sky-whale.webp") center/cover no-repeat fixed;
+  color: #142e53;
+}
+body.login #login {
+  width: min(100%,408px);
+  margin: 0;
+  box-sizing: border-box;
+  padding: clamp(20px,3vw,38px);
+  border: 1px solid #ffffffed;
+  border-radius: 24px;
+  background: #fafcfffa;
+  box-shadow: 0 16px 52px #04153852;
+}
+body.login #login h1 a { margin: 0 auto 18px; height: 68px; }
+body.login #login form {
+  margin-top: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+body.login #login form input:is([type=text],[type=email],[type=password],[type=number]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd9ef;
+  color: #142e53;
+  background: #fff;
+  box-shadow: none;
+}
+body.login #login form .wp-pwd input { padding-right: 46px; }
+body.login #login .button-primary { background: #164697; border: 0; border-radius: 10px; min-height: 42px; color: #fff; }
+body.login #login .button-primary:hover { background: #0d316e; }
+body.login #login :is(input,button,a):focus-visible { outline: 2px solid #1c5ead; outline-offset: 1px; }
+body.login #login #nav,body.login #login #backtoblog {
+  display: block;
+  margin: 18px auto 0;
+  font-size: 14px;
+  padding: 0;
+  text-align: center;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+body.login #login a { color: #174996; }
+body.login #login .captcha { flex-wrap: wrap; }
+body.login #login .captcha input { flex: 1 1 110px; }
+body.login .language-switcher { width: min(100%,408px); margin: 18px 0 0; }
+@media(max-width:740px) {
+  body.login.wp-core-ui {
+    padding: 40px 16px 100px;
+    background: #123b72 url("../img/ybh-sky-whale-portrait.webp") center bottom/cover no-repeat;
+  }
+  body.login #login,body.login .language-switcher { margin-inline: auto; }
+}

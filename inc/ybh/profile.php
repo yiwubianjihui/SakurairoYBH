@@ -831,6 +831,11 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
             <p class="ybh-pf-head__bio"><?php echo esc_html(wp_trim_words(wp_strip_all_tags((string) $ybh_me['bio']), 40, '…')); ?></p>
           <?php endif; ?>
           <p class="ybh-pf-head__acts">
+            <?php if (current_user_can('edit_posts')) : ?>
+              <a class="ybh-pf-btn ybh-pf-write" href="<?php echo esc_url(ybh_write_url()); ?>" data-no-pjax>
+                <i class="fa-solid fa-pen-nib" aria-hidden="true"></i> <?php ybh_e('写文章'); ?>
+              </a>
+            <?php endif; ?>
             <a class="ybh-pf-btn" href="<?php echo esc_url(get_author_posts_url($uid)); ?>"><?php ybh_e('看我的作者页'); ?></a>
             <a class="ybh-pf-btn" href="<?php echo esc_url(ybh_profile_tab_url('posts')); ?>"><?php ybh_e('我的文章'); ?></a>
           </p>

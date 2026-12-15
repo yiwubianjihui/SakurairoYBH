@@ -313,12 +313,36 @@ $print_social_zone = function() use ($all_opt): void {
 
 <div id="banner_wave_1"></div>
 <div id="banner_wave_2"></div>
-<figure id="centerbg" class="centerbg" style="<?php echo iro_opt('cover_full_screen',true) ? "height: 100vh;" : ''; ?>">
+<?php
+// app.js 会先读取内联 backgroundImage。预填原画可避免普通首访再请求随机图片。
+$journal_home = is_home() || is_front_page();
+$journal_cover = get_template_directory_uri() . '/img/ybh-sky-whale.webp';
+?>
+<figure id="centerbg" class="centerbg<?php echo $journal_home ? ' ybh-cover' : ''; ?>"
+    <?php if ($journal_home) : ?>
+        data-original="<?php echo esc_url($journal_cover); ?>"
+        style="background-image:url('<?php echo esc_url($journal_cover); ?>')"
+    <?php elseif (iro_opt('cover_full_screen', true)) : ?>
+        style="height:100vh"
+    <?php endif; ?>>
+    <?php if ($journal_home) : ?>
+        <div class="ybh-constellation" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <?php endif; ?>
     <?php if (iro_opt('infor_bar')) { ?>
         <div class="focusinfo">
+            <?php if ($journal_home) : ?>
+                <span class="ybh-cover-kicker" lang="en">Literature &amp; Art</span>
+            <?php endif; ?>
             <?php if (isset($text_logo['text']) && iro_opt('text_logo_options', 'true')) : ?>
-                <h1 class="center-text glitch is-glitching Ubuntu-font" data-text="<?=$text_logo['text']; ?>">
-                    <?php echo $text_logo['text']; ?></h1>
+                <h1 class="center-text<?php echo $journal_home ? '' : ' glitch is-glitching Ubuntu-font'; ?>" data-text="<?php echo esc_attr($text_logo['text']); ?>">
+                    <?php echo esc_html($text_logo['text']); ?>
+                    <?php if ($journal_home) : ?>
+                        <svg class="ybh-orbit" viewBox="0 0 340 126" fill="none" aria-hidden="true">
+                            <path d="M38 85C-38 121 27 135 175 94S392 1 278 21" stroke="currentColor" stroke-width="1.2"/>
+                            <path d="M295 4Q296 19 309 19Q296 20 295 35Q294 20 281 19Q294 18 295 4M39 95Q40 103 48 104Q40 105 39 113Q38 105 30 104Q38 103 39 95" fill="currentColor"/>
+                        </svg>
+                    <?php endif; ?>
+                </h1>
             <?php else : ?>
                 <div class="header-tou"><a href="<?php bloginfo('url'); ?>"><img alt="avatar" src="<?=iro_opt('personal_avatar', '') ?: iro_opt('vision_resource_basepath','https://s.nmxc.ltd/sakurairo_vision/@3.0/').'series/avatar.webp'?>"></a>
             </div>
@@ -351,7 +375,17 @@ $print_social_zone = function() use ($all_opt): void {
                     <?php endif; ?>
                 </div>               
 
-            <?php if (iro_opt('infor_bar_style') === 'v1') : ?>
+            <?php if ($journal_home) : ?>
+                <div class="ybh-cover-links">
+                    <a href="#content" class="ybh-open-journal">
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i><?php ybh_e('开始阅读'); ?>
+                    </a>
+                    <a href="<?php echo esc_url(ybh_write_url()); ?>" data-no-pjax>
+                        <i class="fa-solid fa-pen-nib" aria-hidden="true"></i><?php ybh_e('我要投稿'); ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+            <?php if (!$journal_home && iro_opt('infor_bar_style') === 'v1') : ?>
                 <div class="top-social">
                     <?php $print_social_zone(); ?>
                 </div>
@@ -359,11 +393,30 @@ $print_social_zone = function() use ($all_opt): void {
 
         </div>
     <?php } ?>
+    <?php if ($journal_home) : ?>
+        <div class="ybh-cover-foot">
+            <?php if (iro_opt('infor_bar') && iro_opt('infor_bar_style') === 'v1') : ?>
+                <div class="top-social"><?php $print_social_zone(); ?></div>
+            <?php endif; ?>
+            <?php if (iro_opt('drop_down_arrow', true)) : ?>
+                <a href="#content" class="ybh-down" aria-label="<?php echo esc_attr(ybh_t('往下读')); ?>">
+                    <svg width="30" height="31" viewBox="0 0 30 31" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m5 8 10 9 10-9M8 17l7 6 7-6"/></svg>
+                </a>
+            <?php endif; ?>
+            <?php if (iro_opt('cover_random_graphs_switch', true)) : ?>
+                <div class="ybh-cover-tools" hidden>
+                    <button type="button" data-cover-reset hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><?php ybh_e('恢复原画'); ?></button>
+                    <button type="button" data-cover-next><i class="fa-regular fa-images" aria-hidden="true"></i><?php ybh_e('换个封面'); ?></button>
+                    <span role="status" data-cover-error hidden><?php ybh_e('封面加载失败'); ?></span>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </figure>
 <?php
 echo bgvideo();
 ?>
 <!-- 首页下拉箭头 -->
-<?php if (iro_opt('drop_down_arrow', 'true')) : ?>
+<?php if (!$journal_home && iro_opt('drop_down_arrow', 'true')) : ?>
 <div class="headertop-down" onclick="headertop_down()"><span><svg t="1682342753354" class="homepage-downicon" viewBox="0 0 1843 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="21355" width="80px" height="80px"><path d="M1221.06136021 284.43250057a100.69380037 100.69380037 0 0 1 130.90169466 153.0543795l-352.4275638 302.08090944a100.69380037 100.69380037 0 0 1-130.90169467 0L516.20574044 437.48688007A100.69380037 100.69380037 0 0 1 647.10792676 284.43250057L934.08439763 530.52766665l286.97696258-246.09516608z" fill="<?php echo iro_opt('drop_down_arrow_color'); ?>" p-id="21356"></path></svg></span></div>
 <?php endif; ?>

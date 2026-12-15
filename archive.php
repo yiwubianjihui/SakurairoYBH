@@ -17,7 +17,11 @@ get_header(); ?>
 		if (have_posts()) : ?>
 
 			<?php if (!iro_opt('patternimg') || !z_taxonomy_image_url()) { ?>
-				<header class="page-header">
+				<?php
+				$term = get_queried_object();
+				$cover = is_category() && isset($term->slug) ? ybh_journal_category_cover($term->slug) : '';
+				?>
+				<header class="page-header"<?php if ($cover) : ?> style="--section-art:url('<?php echo esc_url($cover); ?>')"<?php endif; ?>>
 					<h1 class="cat-title"><?php single_cat_title('', true); ?></h1>
 					<span class="cat-des">
 						<?php

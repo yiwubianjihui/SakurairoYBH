@@ -207,7 +207,7 @@ function ybh_front_editor_shortcode($atts = array())
     <div class="ybh-fe" data-post="<?php echo (int) ($post ? $post->ID : 0); ?>">
 
       <header class="ybh-fe__bar">
-        <h1 class="ybh-fe__heading"><?php echo esc_html(ybh_t($post ? '编辑文章' : '写文章')); ?></h1>
+        <h1 class="ybh-fe__heading"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><?php echo esc_html(ybh_t($post ? '编辑文章' : '写文章')); ?></h1>
         <span class="ybh-fe__status" id="ybh-fe-status" role="status" aria-live="polite">载入编辑器……</span>
         <div class="ybh-fe__acts">
           <a class="ybh-fe__btn ghost" id="ybh-fe-view" <?php echo ($post && 'publish' === $post->post_status) ? 'href="' . esc_url(get_permalink($post)) . '"' : 'href="#" hidden'; ?> target="_blank" rel="noopener"><?php ybh_e('看看这篇'); ?></a>

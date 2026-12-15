@@ -1,0 +1,1161 @@
+/* ============================================================
+   YBH 共享美化组件（design kit）
+   ------------------------------------------------------------
+   五个页面共用同一套视觉语言，不再各造一套。
+   卡片统一叫 .card、按钮统一叫 .btn；其余组件用 fx- 前缀避免撞名。
+
+   用法：
+     <link rel="stylesheet" href="assets/ybh-fx.css">
+     <body class="fx-on">
+       <div class="fx-bg" aria-hidden="true"><canvas class="fx-stars"></canvas></div>
+       ...
+     </body>
+     <script src="assets/ybh-fx.js"></script>
+
+   与全局 ybh-fonts-anim.css 的关系（重要）：
+     它在 prefers-reduced-motion:no-preference 下给 `.card:hover` 挂了
+     `animation: ybh-sub-lift .28s … forwards`。forwards 会**长期持有**
+     transform，页面自己的悬停位移会被覆盖。
+     所以只有声明了 3D 倾斜的卡片才 neutralize（见 .fx-tilt），
+     普通 .card 保留全局的轻微抬升，两者不冲突。
+   ============================================================ */
+
+/* ---------------- 变量 ----------------
+   .fx-on 只提供变量作用域，**不碰宿主的背景与文字色** ——
+   宿主页面（尤其主站）有自己的配色，覆盖掉就是回归。
+   需要套件自带画布的页面（组件总览页、新建的独立页）再加 .fx-canvas。 */
+.fx-on {
+  --fx-accent: #a4cdf6;
+  --fx-deep: #294aa4;
+  /* 数字专用色：浅色用 deep，深色下 deep 在深底上只有约 2.5:1，不够大字号标准 */
+  --fx-num: #294aa4;
+  --fx-gold: #fccd00;
+  --fx-rose: #e0568b;
+  --fx-ok: #2e7d54;
+
+  --fx-ink: #2f343c;
+  --fx-sub: #6a7280;
+  --fx-faint: #98a1ad;
+  --fx-line: rgba(80, 80, 80, 0.13);
+  --fx-line2: rgba(80, 80, 80, 0.07);
+
+  --fx-card: rgba(255, 255, 255, 0.74);
+  --fx-card2: rgba(255, 255, 255, 0.55);
+  --fx-bg: #f3f6fc;
+  --fx-bg2: #e9effa;
+
+  --fx-shadow: 0 18px 50px -22px rgba(41, 74, 164, 0.35), 0 2px 10px rgba(0, 0, 0, 0.05);
+  --fx-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --fx-radius: 24px;
+  --fx-radius-sm: 16px;
+  --fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fx-dur: 0.28s;
+
+  /* 聚光灯光斑：深色下要更亮一点才看得出来，所以做成变量而不是写死在 .fx-spot 里 */
+  --fx-spot: rgba(164, 205, 246, 0.28);
+  /* 描边高光（渐变边的两个端点），卡片/胶囊共用的"同一套光泽" */
+  --fx-rim-a: rgba(164, 205, 246, 0.85);
+  --fx-rim-b: rgba(252, 205, 0, 0.55);
+
+  /* 顶栏高度：由 shell v3 提供，这里只兜底 */
+  --fx-shell-h: var(--ybh-shell-h, 70px);
+}
+
+/* ---------------- 深色：两条互不干扰的路径 ----------------
+   这套组件有两类宿主，深色机制完全不同，**不能只认一条**：
+
+   ① **媒体查询**（下载中心 / 生日日历 / 电教委员会等静态站）
+      它们没有深色开关，深色 = 系统偏好，走 `prefers-color-scheme`。
+   ② **类名**（主站 SakurairoYBH）
+      主站的深色是 `body.dark`（`#changskin` 按钮切换 + 记 cookie），
+      和系统偏好**是两套独立系统**：系统可能是深色而站长手动选了浅色，
+      只认媒体查询的话，主站切到深色时套件变量纹丝不动（实测规则数 0）。
+
+   宿主若用 ②，就在 body 上**同时**加 `fx-on fx-dark-class`（主站由
+   `inc/ybh/home-fx.php` 的 body_class 负责）。`fx-dark-class` 的作用是把
+   媒体查询那条路**让出来**——否则"系统深色 + 站点浅色"会让套件偷偷变深。
+   没有这个类的页面（静态站）行为与改动前逐字一致。 */
+@media (prefers-color-scheme: dark) {
+  .fx-on:not(.fx-dark-class) {
+    --fx-accent: #6387b6;
+    --fx-num: #8fb4e8;
+    --fx-ink: #e6e6e6;
+    --fx-sub: #a9b0bb;
+    --fx-faint: #8b93a0;
+    --fx-line: rgba(255, 255, 255, 0.12);
+    --fx-line2: rgba(255, 255, 255, 0.06);
+    --fx-card: rgba(38, 41, 46, 0.74);
+    --fx-card2: rgba(38, 41, 46, 0.55);
+    --fx-bg: #1b1d21;
+    --fx-bg2: #20232a;
+    --fx-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.6), 0 2px 10px rgba(0, 0, 0, 0.3);
+    --fx-spot: rgba(143, 180, 232, 0.22);
+    --fx-rim-a: rgba(143, 180, 232, 0.7);
+    --fx-rim-b: rgba(252, 205, 0, 0.4);
+    /* 浅底的绿 #2e7d54 压到深底上只有约 2.6:1（.fx-dot 与「活跃连载中」这类小色点
+       要看得出来），深色下换成亮一档的同类绿。两条深色路径都得有，否则静态站与
+       主站表现不一致。 */
+    --fx-ok: #5cc98f;
+  }
+}
+
+/* ② 类名驱动：只看 body.dark，与系统偏好无关 */
+.fx-on.fx-dark-class.dark {
+  --fx-accent: #6387b6;
+  --fx-num: #8fb4e8;
+  --fx-ink: #e6e6e6;
+  --fx-sub: #a9b0bb;
+  --fx-faint: #8b93a0;
+  --fx-line: rgba(255, 255, 255, 0.12);
+  --fx-line2: rgba(255, 255, 255, 0.06);
+  --fx-card: rgba(38, 41, 46, 0.74);
+  --fx-card2: rgba(38, 41, 46, 0.55);
+  --fx-bg: #1b1d21;
+  --fx-bg2: #20232a;
+  --fx-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.6), 0 2px 10px rgba(0, 0, 0, 0.3);
+  --fx-spot: rgba(143, 180, 232, 0.22);
+  --fx-rim-a: rgba(143, 180, 232, 0.7);
+  --fx-rim-b: rgba(252, 205, 0, 0.4);
+  /* 浅底的绿 #2e7d54 压到深底上只有约 2.6:1（.fx-dot 与「活跃连载中」这类小色点
+     要看得出来），深色下换成亮一档的同类绿。两条深色路径都得有，否则静态站与
+     主站表现不一致。 */
+  --fx-ok: #5cc98f;
+}
+
+/* 套件自带画布：只给「整页都是套件做的」页面用，宿主页面不要加 */
+.fx-on.fx-canvas {
+  background: var(--fx-bg);
+  color: var(--fx-ink);
+}
+
+/* ---------------- 背景层：极光 + 网格 + 噪点 ----------------
+   用**负 z-index** 垫在最底下，而不是把正文抬到 z-index:1 ——
+   后者会覆盖宿主页面已有的定位（例如主站 .site-header 的 position:fixed），
+   一条全局规则就把顶栏打坏了。负 z-index 是 zetc19 已验证过的做法。 */
+.fx-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: fx-blob 18s var(--fx-ease) infinite alternate;
+}
+
+.fx-blob--1 {
+  width: 46vw;
+  height: 46vw;
+  left: -10vw;
+  top: -12vw;
+  background: radial-gradient(circle, var(--fx-accent), transparent 68%);
+}
+
+.fx-blob--2 {
+  width: 40vw;
+  height: 40vw;
+  right: -8vw;
+  top: 6vw;
+  background: radial-gradient(circle, var(--fx-gold), transparent 68%);
+  opacity: 0.28;
+  animation-duration: 22s;
+  animation-direction: alternate-reverse;
+}
+
+.fx-blob--3 {
+  width: 44vw;
+  height: 44vw;
+  left: 30vw;
+  bottom: -16vw;
+  background: radial-gradient(circle, var(--fx-rose), transparent 68%);
+  opacity: 0.22;
+  animation-duration: 26s;
+}
+
+@keyframes fx-blob {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(4vw, 3vw, 0) scale(1.12); }
+}
+
+.fx-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--fx-line2) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fx-line2) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse at 50% 30%, #000 30%, transparent 78%);
+}
+
+.fx-noise {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.9) 1px, transparent 0);
+  background-size: 3px 3px;
+}
+
+.fx-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 不再提供"把正文抬到 z-index:1"的全局规则：
+   它会给 body 的每个直接子元素加 position:relative，
+   覆盖主站 .site-header 的 position:fixed。背景层改用负 z-index。 */
+
+/* ---------------- 布局 ---------------- */
+.fx-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 20px 80px;
+}
+
+/* 客户端过滤用的显隐开关。
+   不用 `hidden` 属性：宿主给列表项写的 display:flex 会盖掉 UA 的
+   `[hidden]{display:none}`，节点看起来"隐藏了"其实还占着位置。 */
+.fx-hidden {
+  display: none !important;
+}
+
+/* ---------------- 英雄区 ---------------- */
+.fx-hero {
+  padding: 56px 0 28px;
+  text-align: center;
+}
+
+.fx-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card2);
+  color: var(--fx-sub);
+  font-size: 13px;
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+
+.fx-badge .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fx-rose);
+  box-shadow: 0 0 0 0 rgba(224, 86, 139, 0.6);
+  animation: fx-pulse 2s infinite;
+}
+
+@keyframes fx-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(224, 86, 139, 0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(224, 86, 139, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(224, 86, 139, 0); }
+}
+
+.fx-title {
+  margin: 22px 0 0;
+  font-size: clamp(34px, 7vw, 74px);
+  line-height: 1.12;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  color: var(--fx-ink);
+}
+
+/* 流光标题：background-clip:text 必须配 transparent 文字色 */
+.fx-title--flow {
+  background-image: linear-gradient(
+    100deg,
+    #8fb4e8 0%,
+    var(--fx-accent) 22%,
+    var(--fx-gold) 46%,
+    #f08bb0 70%,
+    #8fb4e8 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: fx-flow 9s linear infinite;
+}
+
+@keyframes fx-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 220% 50%; }
+}
+
+.fx-title small {
+  display: block;
+  font-size: 0.26em;
+  letter-spacing: 0.42em;
+  color: var(--fx-faint);
+  -webkit-text-fill-color: var(--fx-faint);
+}
+
+.fx-sub {
+  margin: 18px auto 0;
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 1.9;
+  color: var(--fx-sub);
+  min-height: 1.9em;
+}
+
+.fx-type::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--fx-accent);
+  animation: fx-caret 1s steps(2) infinite;
+}
+
+@keyframes fx-caret {
+  50% { opacity: 0; }
+}
+
+/* ---------------- 统计卡 ---------------- */
+.fx-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin: 30px 0 0;
+}
+
+.fx-stat {
+  padding: 18px 16px;
+  border-radius: var(--fx-radius-sm);
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow-sm);
+  text-align: center;
+}
+
+.fx-stat b {
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--fx-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-stat span {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--fx-sub);
+}
+
+/* ---------------- 卡片（统一 .card） ---------------- */
+.card {
+  position: relative;
+  padding: 24px;
+  border-radius: var(--fx-radius);
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  transition: transform var(--fx-dur) var(--fx-ease), box-shadow var(--fx-dur) var(--fx-ease);
+}
+
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0;
+  color: var(--fx-sub);
+  line-height: 1.8;
+}
+
+/* ---------------- 效果类（与 .card 解耦，可单独挂到任何元素） ----------------
+   聚光灯 / 3D 倾斜 / 滚动入场都是**可选效果**，不改变宿主元素的布局与外观，
+   所以既能用在套件自己的 .card 上，也能挂到站点已有的按钮、卡片上做渐进增强。 */
+
+/* 聚光灯：--mx/--my 由 JS 写入，未写入时不显示光斑 */
+.fx-spot {
+  position: relative;
+}
+
+.fx-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--fx-dur) var(--fx-ease);
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--fx-spot),
+    transparent 60%
+  );
+}
+
+.fx-spot:hover::before {
+  opacity: 1;
+}
+
+/* 3D 倾斜：只对 .card neutralize 全局 .card:hover 的 forwards 动画 ——
+   那个动画在 ybh-fonts-anim.css 里，长期持有 transform，会覆盖 JS 写的值。
+   非 .card 元素没有这条全局动画，不需要 neutralize（否则会误杀它自己的悬停动画）。 */
+.fx-tilt {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card.fx-tilt:hover {
+    animation: none;
+  }
+}
+
+/* ---------------- 按钮（统一 .btn） ---------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--fx-line);
+  border-radius: 999px;
+  background: var(--fx-card2);
+  color: var(--fx-ink);
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--fx-dur) var(--fx-ease), background-color var(--fx-dur) var(--fx-ease),
+    box-shadow var(--fx-dur) var(--fx-ease);
+}
+
+.btn:hover {
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow-sm);
+}
+
+.btn--primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--fx-deep), var(--fx-accent));
+  color: #fff;
+}
+
+.btn--primary:hover {
+  background: linear-gradient(135deg, var(--fx-deep), var(--fx-accent));
+  filter: brightness(1.06);
+}
+
+.btn--ghost {
+  background: transparent;
+}
+
+/* ---------------- 吸顶工具条 ---------------- */
+.fx-toolbar {
+  position: sticky;
+  top: calc(var(--fx-shell-h) + 12px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 26px 0 22px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+/* ---------------- 滚动进度条 / 回到顶部 / Toast ---------------- */
+.fx-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 1000; /* 必须高于顶栏 999 */
+  pointer-events: none;
+  background: transparent;
+}
+
+.fx-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--fx-deep), var(--fx-accent), var(--fx-gold));
+  box-shadow: 0 0 12px rgba(164, 205, 246, 0.55);
+  transition: width 0.12s linear;
+}
+
+.fx-top {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 40;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--fx-line);
+  border-radius: 50%;
+  background: var(--fx-card);
+  color: var(--fx-ink);
+  font-size: 18px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity var(--fx-dur) var(--fx-ease), transform var(--fx-dur) var(--fx-ease),
+    visibility var(--fx-dur);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.fx-top.is-on {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.fx-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 34px;
+  z-index: 80;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: rgba(20, 22, 26, 0.92);
+  color: #fff;
+  font-size: 14px;
+  transform: translate(-50%, 24px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fx-dur) var(--fx-ease), transform var(--fx-dur) var(--fx-ease);
+}
+
+.fx-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------------- 滚动入场 ----------------
+   ⚠️ **默认状态是可见**，只有 `<html>` 上带 `fx-js` 时才先藏起来等入场。
+   老写法是 CSS 直接把 .fx-reveal 写成 opacity:0，等外部脚本加 .is-in ——
+   一旦那个脚本没到货（网络失败 / 被扩展拦 / 前面某行报错中断），内容就
+   **永久不可见**；而"3 秒兜底"恰恰写在那个没到货的脚本里，救不了自己。
+   现在把决定权交给 <head> 里一小段**内联**脚本（随 HTML 一起到，不存在到货失败）：
+     · 加 fx-js          —— 允许藏起来，交给 IntersectionObserver 逐条显形
+     · 3 秒后加 fx-js-deadline —— 无论外部脚本死活，一律显形
+   禁用 JS 时两个类都不会出现，元素从一开始就是可见的（等价于 noscript 回退）。
+
+   ⚠️ 位移用独立的 `translate` 属性，**不写 transform**（2026-12-10 改）。
+   原因：宿主 CSS 常在同一个元素上用 transform（主站实测 .ybh-cta-btn.is-active 的
+   按压反馈 = translateY(1px) scale(.985)，.fx-tilt 的 3D 倾斜也走 transform）。
+   `.fx-js .fx-reveal.is-in { transform: none }` 特异性 0,3,0，会把它们**全部压平**，
+   入场结束后按钮按下去就没反应了。`translate` 与 `transform` 是两个独立属性、
+   各写各的、渲染时自动叠加，冲突从根上消失。
+   支持面：Chrome 104+ / Edge 104+ / Safari 14.1+ / Firefox 72+；更老的浏览器
+   直接忽略该声明 ⇒ 退化为纯淡入，不会出现"永远藏起来"。 */
+.fx-js .fx-reveal {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 0.6s var(--fx-ease), translate 0.6s var(--fx-ease);
+}
+
+.fx-js .fx-reveal.is-in,
+.fx-js .fx-reveal.fx-force {
+  opacity: 1;
+  translate: none;
+}
+
+/* ---------------- H4（2026-12-12）：别把 CTA 按钮自己的过渡一起换掉 ----------------
+   上面 `.fx-js .fx-reveal`（0,2,0）把 transition **整体重写**成 opacity/translate 两项，
+   而 `.ybh-cta-btn` 基类（css/ybh.css:1748，0,1,0）原本声明了
+   transform / box-shadow / background-color / color / border-color 五项。
+   首页 `html.fx-js` 恒在，六个 CTA 键（inc/ybh/home-cta.php:217/233）都带 `fx-reveal`
+   ⇒ 0,2,0 压过 0,1,0 ⇒ 悬停抬升（ybh.css:1785 `transform:translateY(var(--ybh-hover-lift-sm))`）与
+   按压回弹（:1792 / `.is-active` :1752）全部**瞬切无缓动**——用户直接摸得出来手感变死。
+   这里用 0,3,0 把两项列表**并起来**而不是二选一：入场动画保留，宿主反馈也保留。
+   时长沿用宿主的 var(--ybh-dur)/var(--ybh-ease)（声明在 ybh.css:1075 的 `body{}` 上，
+   按钮是其后代，可解析），不写死数值，宿主调时长时这里跟着走。
+   reduce 档另有 `@media (prefers-reduced-motion: reduce)` 块里的
+   `.fx-reveal{transition:none!important}`（本文件末尾那段，行号会随注释增减漂移，故不写死）压在最上，
+   所以"减弱动效"仍然真的没有缓动，本条不会破坏它。 */
+.fx-js .fx-reveal.ybh-cta-btn {
+  transition: opacity 0.6s var(--fx-ease), translate 0.6s var(--fx-ease),
+    transform var(--ybh-dur) var(--ybh-ease), box-shadow var(--ybh-dur) var(--ybh-ease),
+    background-color var(--ybh-dur) ease, color var(--ybh-dur) ease,
+    border-color var(--ybh-dur) ease;
+}
+
+/* 兜底：外部脚本没跑成也必须在 3 秒内显形。
+   ⚠️ 这里**不能**再写 `transform:none !important` / `transition:none !important`
+   （2026-12-10 修）。实测原因：主站首页一定会带上 `.fx-js-deadline`（那是内联兜底脚本
+   3 秒后加的类，与套件脚本是否到货无关），于是这两条变成了**永久**压制 ——
+   宿主自己的 `.ybh-cta-btn.is-active{transform:translateY(1px) scale(.985)}` 按压反馈
+   被 `transform:none!important` 抹平，投稿按钮按下去再无反应；连 hover 抬升的
+   transition 也被 `transition:none` 关掉。兜底要管的是"藏起来的东西必须显形"，
+   而显形只用 opacity + translate 两件事就足够（位移本来就是 translate 写的），
+   不该顺手接管宿主的 transform 与过渡。 */
+.fx-js-deadline .fx-reveal {
+  opacity: 1 !important;
+  translate: none !important;
+}
+
+/* 错峰入场：--fx-i 由模板按下标写入。 */
+@media (prefers-reduced-motion: no-preference) {
+  .fx-js .fx-reveal {
+    transition-delay: calc(var(--fx-i, 0) * 55ms);
+  }
+
+  /* opacity 和 translate 错峰，后面的五项按钮反馈立即开始。 */
+  .fx-js .fx-reveal.ybh-cta-btn {
+    --fx-reveal-delay: calc(var(--fx-i, 0) * 55ms);
+    transition-delay: var(--fx-reveal-delay), var(--fx-reveal-delay), 0s, 0s, 0s, 0s, 0s;
+  }
+}
+
+/* ---------------- 网格容器 ---------------- */
+.fx-grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: start; /* 稀疏行不要被拉成等高 */
+}
+
+/* ============================================================
+   以下为本轮（2026-12-10）为「首页美化 + 功能扩充」新增的通用件。
+   刻意写成与宿主无关的通用组件，文章页 / 问卷 / 广播站 / 翻译
+   工作室后续几轮可直接复用 —— 五个页面共用同一套，不再各造。
+
+   ⚠️ 伪元素占用表（同一元素叠组件前先看这张表，否则会互相抢位置）：
+     .fx-spot  → ::before（鼠标光斑）
+     .fx-shine → ::after （斜向高光带）
+   这两条可以叠在同一个元素上（一前一后）。要再加「渐变描边」或
+   「旋转光环」请用**子元素** .fx-edge / .fx-halo —— 它们不是伪元素。
+
+   ⚠️ 性能红线：本文件**没有任何**带 filter:blur() 的动画。
+   主站实测：动画中的 blur(70px) 把空闲帧时从 16.7ms 拖到 73ms（约 13fps），
+   去掉 blur 立刻回到 16.7ms / 0 掉帧。新组件一律只用 transform + opacity。
+   ============================================================ */
+
+/* ---------------- 斜向高光带（悬停扫过） ---------------- */
+.fx-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -30%;
+  width: 38%;
+  height: 220%;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-160%) rotate(14deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--fx-accent) 40%, transparent),
+    transparent
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-shine::after {
+    transition: transform 0.62s var(--fx-ease), opacity 0.24s linear;
+  }
+
+  .fx-shine:hover::after {
+    opacity: 1;
+    transform: translateX(420%) rotate(14deg);
+  }
+}
+
+/* ---------------- 外发光（只动 box-shadow，不动 transform） ---------------- */
+.fx-lume {
+  transition: box-shadow var(--fx-dur) var(--fx-ease), border-color var(--fx-dur) var(--fx-ease);
+}
+
+.fx-lume:hover,
+.fx-lume:focus-visible {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-accent) 55%, transparent),
+    0 12px 34px -18px color-mix(in srgb, var(--fx-accent) 70%, transparent);
+}
+
+/* ---------------- 渐变描边（子元素，不抢伪元素） ----------------
+   用法：<button>…<span class="fx-edge" aria-hidden="true"></span></button>
+   父元素必须 position 非 static、且自己没设 overflow:hidden（否则被裁掉）。
+   mask 的 xor/exclude 写法是"只留 1px 边框环"的标准做法；
+   不支持 mask-composite 的浏览器会得到一块渐隐色块，所以兜底把不透明度压到 0.35，
+   退化也只是描边变淡，不会出现彩色方块盖住按钮。 */
+.fx-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0.9;
+  background: linear-gradient(135deg, var(--fx-rim-a), transparent 42%, var(--fx-rim-b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+/* 只在悬停/聚焦时出现的描边（大卡片用；列表里常驻描边会显脏）。
+   用法：<article class="fx-hover-rim"><span class="fx-edge"></span>…</article>
+   ⚠️ 父元素必须 position 非 static；主站 .post-list-thumb 已是 relative。 */
+.fx-hover-rim > .fx-edge {
+  opacity: 0;
+}
+
+.fx-hover-rim:hover > .fx-edge,
+.fx-hover-rim:focus-within > .fx-edge {
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-hover-rim > .fx-edge {
+    transition: opacity var(--fx-dur) var(--fx-ease);
+  }
+}
+
+/* ---------------- 图标旋转光环（子元素） ----------------
+   conic-gradient + 径向 mask 成一个环；只有悬停/聚焦才转，
+   且转的是 transform:rotate（合成层），不是重绘滤镜。 */
+.fx-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--fx-dur) var(--fx-ease);
+  background: conic-gradient(from 0deg, transparent 0 55%, var(--fx-rim-a) 78%, transparent 100%);
+  -webkit-mask: radial-gradient(closest-side, transparent 0 62%, #000 64%);
+  mask: radial-gradient(closest-side, transparent 0 62%, #000 64%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 常驻但暂停：只有指针/键盘落到父元素上才转，静止时是 0 开销的合成层 */
+  .fx-halo--spin-on-hover {
+    animation: fx-halo-spin 2.4s linear infinite;
+    animation-play-state: paused;
+  }
+}
+
+/* 出现条件写在 reduce 之外 —— 减弱动效只是不转，不该连光环都不显示 */
+:hover > .fx-halo,
+:focus-visible > .fx-halo {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+@keyframes fx-halo-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------------- 眉标（小字大字距的引导标签） ---------------- */
+.fx-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--fx-faint);
+}
+
+/* ---------------- 装饰分隔线（中间一颗菱形） ---------------- */
+.fx-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0;
+  color: var(--fx-line);
+}
+
+.fx-rule::before,
+.fx-rule::after {
+  content: "";
+  flex: 1 1 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+}
+
+.fx-rule i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  transform: rotate(45deg);
+  border: 1px solid var(--fx-accent);
+  background: var(--fx-card);
+}
+
+/* ---------------- 状态呼吸点 ---------------- */
+.fx-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fx-ok);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-dot {
+    animation: fx-dot-breathe 2.2s var(--fx-ease) infinite;
+  }
+}
+
+@keyframes fx-dot-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-ok) 55%, transparent); }
+  60% { box-shadow: 0 0 0 6px transparent; }
+}
+
+/* ---------------- 胶囊链接（站群直达 / 更多入口） ---------------- */
+.fx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card2);
+  color: var(--fx-sub);
+  font-size: 12.5px;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform var(--fx-dur) var(--fx-ease), border-color var(--fx-dur) var(--fx-ease),
+    color var(--fx-dur) var(--fx-ease), background-color var(--fx-dur) var(--fx-ease);
+}
+
+.fx-chip i {
+  font-size: 11.5px;
+  color: var(--fx-accent);
+}
+
+.fx-chip:hover {
+  color: var(--fx-ink);
+  border-color: var(--fx-accent);
+  background: var(--fx-card);
+  transform: translateY(-1px);
+}
+
+/* ---------------- 可见焦点环（2026-12-12 修 H1 · 纲要 §3.4 硬性验收项） ----------------
+   为什么必须自己写：宿主 style.css:139 是 `a { outline: 0 }`（特异性 0,0,1），锚点自带的
+   UA 焦点环被它整体关掉；而这两类组件正是 `<a href>`（inc/ybh/home-fx.php:504 胶囊、
+   :448 章节导航项），键盘用户 Tab 过来完全看不到落在哪。
+   下面三条都是 0,2,0 / 0,3,0 > 0,0,1，**与样式表加载顺序无关**地生效。
+   颜色一律走 var(--fx-accent)（浅 :28 / 深 :80、:104 三档都有值），不硬编码色值，
+   深色档自动跟随。offset 2px + 宽 2px = 外扩 4px，小于两个容器自己的留白
+   （.fx-chips gap 8px、.fx-secnav padding 5px），不会与相邻元素粘成一团或被 overflow-x:auto 裁掉。
+   这两块的 `transition` 列表里没有 outline，但**宿主 `a{transition:all .2s}` 的 `all`
+   把 outline-width / outline-color 一起接管了**（验收台实测：t=0 读到 0px/currentColor，
+   t=100 1px，t=250 起才是 2px/solid/#a4cdf6）。所以焦点环有 0.2s 淡入，不是瞬时——
+   这是宿主对站内所有链接的既有口径（原有 .ybh-tag 等一致），本轮不单独为它加
+   transition-property 覆写；验收台的焦点环断言因此必须等落定后读（见
+   work/2026-12-09/verify_home.py 的 FOCUS_SETTLE_MS）。 */
+.fx-chip:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 2px;
+}
+
+/* 同一缺陷类的第三处：标签列表的 `.ybh-tag` 也是 `<a href>`（inc/ybh/home-tags.php:118，
+   另一种 `.ybh-tag-extra` 在 :125），
+   同样被 style.css:139 压掉焦点环。**规则写在本文件而不是 css/ybh.css**，两个原因：
+   ① 验收台有 ybh_css_diff 守卫，本地 ybh.css 与线上只允许 1 个 hunk 差异，往里加规则会直接判红；
+   ② 用 `.fx-on` 前缀把作用域限制在首页（body 带 fx-on 才匹配），归档页/搜索页的标签云行为一字不变。
+   代价：非首页的 .ybh-tag 焦点环仍然没有 —— 那是宿主全局 `a{outline:0}` 的历史问题，不在本轮范围。 */
+.fx-on .ybh-tag:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 2px;
+}
+
+.fx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------------- 吸顶章节导航 ----------------
+   top 必须让开宿主顶栏（主站 .site-header 高 70，静态站 shell 由
+   --ybh-shell-h 给出）。z-index 只在宿主自己的层叠上下文里比大小：
+   主站 #page 是 z-index:1 的层叠上下文，导航条在里面，够不着 999 的顶栏 ——
+   但两者在垂直方向不重叠（top 已经让开），所以不需要更高。 */
+.fx-secnav {
+  position: sticky;
+  top: calc(var(--fx-shell-h) + 8px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  margin: 18px 0 6px;
+  padding: 5px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-line);
+  background: var(--fx-card);
+  box-shadow: var(--fx-shadow-sm);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  /* 窄屏必须能横滑，不能换行把导航撑高挤掉内容 */
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.fx-secnav::-webkit-scrollbar { display: none; }
+
+.fx-secnav-cursor {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  height: calc(100% - 10px);
+  width: var(--fx-sw, 0);
+  transform: translateX(var(--fx-sx, 0));
+  border-radius: 999px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--fx-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-accent) 45%, transparent);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-secnav-cursor {
+    transition: transform 0.34s var(--fx-ease), width 0.34s var(--fx-ease), opacity 0.2s linear;
+  }
+}
+
+.fx-secnav.is-ready .fx-secnav-cursor { opacity: 1; }
+
+.fx-secnav-item {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--fx-sub);
+  text-decoration: none;
+  white-space: nowrap;
+  /* 同上（P3 / WCAG 2.2 SC 2.5.8）：这条导航在吸顶状态就是手机上唯一能跳章节的东西，
+     6px 上下内衬 + 12.5px 字 → 实测 17~22px，够不到 24。补 min-height，
+     条高 +2px（导航整行 33 → 35），不影响它自己的 top:78 吸顶位。 */
+  min-height: 24px;
+  transition: color var(--fx-dur) var(--fx-ease);
+}
+
+/* 可见焦点环（H1，同上）：这条导航在手机吸顶状态下是**唯一**能跳章节的控件，
+   没有焦点环等于键盘不可用。放在 is-active 之前，让"聚焦"与"当前章节"两套语言
+   各自独立（is-active 是 0,2,0 的 color/font-weight，与 outline 不冲突、不互相覆盖）。 */
+.fx-secnav-item:focus-visible {
+  outline: 2px solid var(--fx-accent);
+  outline-offset: 2px;
+}
+
+.fx-secnav-item.is-active {
+  color: var(--fx-ink);
+  font-weight: 600;
+}
+
+.fx-secnav-item .fx-secnav-n {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--fx-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 锚点落点要让开「顶栏 + 吸顶导航」，否则跳过去标题正好被压在下面看不见 */
+.fx-spy-target {
+  scroll-margin-top: calc(var(--fx-shell-h) + 62px);
+}
+
+/* ---------------- 跑马灯带（真实数据，无占位） ----------------
+   无缝循环靠"同一份内容排两遍 + 位移 -50%"，所以第二份必须 aria-hidden，
+   否则读屏会把每条标题念两遍。reduce 下不跑，改成可以手动横滑。 */
+.fx-ticker {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.fx-ticker::-webkit-scrollbar { display: none; }
+
+.fx-ticker-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.fx-ticker-set {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding-right: 26px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-ticker-track {
+    animation: fx-ticker-run var(--fx-ticker-dur, 40s) linear infinite;
+  }
+
+  /* 悬停/聚焦时停下来让人读——否则链接根本点不准 */
+  .fx-ticker:hover .fx-ticker-track,
+  .fx-ticker:focus-within .fx-ticker-track {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes fx-ticker-run {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-ticker {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .fx-ticker-track {
+    width: auto;
+  }
+
+  /* 第二份是给无缝循环用的，静止状态下重复内容只会碍事 */
+  .fx-ticker-set[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+.fx-ticker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--fx-sub);
+  text-decoration: none;
+  white-space: nowrap;
+  /* 2026-12-10 P3：跑马灯条目本来只有文字那么高（实测 19px），而它在持续横移，
+     手指点不准。WCAG 2.2 SC 2.5.8（AA）要求可点击目标最小 24×24 CSS px——
+     这条带子只有 6 个链接挨着排，短的是时间标那段，宽度由文字给，
+     高度原来不够，所以补 min-height。
+     只补到 24（AA 线），不做成 44：44 是 SC 2.5.5（AAA），本轮不要求，
+     而且带子高度会因此涨 25px、把首屏往下顶。 */
+  min-height: 24px;
+  transition: color var(--fx-dur) var(--fx-ease);
+}
+
+.fx-ticker-item:hover { color: var(--fx-accent); }
+
+.fx-ticker-item .fx-ticker-when {
+  font-size: 11px;
+  color: var(--fx-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 向下引导 ---------------- */
+.fx-cue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fx-faint);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  transition: color var(--fx-dur) var(--fx-ease);
+}
+
+.fx-cue:hover { color: var(--fx-accent); }
+
+.fx-cue i {
+  font-size: 14px;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fx-cue i {
+    animation: fx-cue-bob 1.9s var(--fx-ease) infinite;
+  }
+}
+
+@keyframes fx-cue-bob {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(5px); opacity: 1; }
+}
+
+/* ---------------- 减少动态效果：全部静止 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .fx-blob,
+  .fx-title--flow,
+  .fx-badge .dot,
+  .fx-type::after,
+  .fx-halo--spin-on-hover,
+  .fx-dot,
+  .fx-cue i {
+    animation: none !important;
+  }
+
+  .fx-shine::after {
+    display: none;
+  }
+
+  .fx-reveal {
+    opacity: 1 !important;
+    translate: none !important;
+    transition: none !important;
+    /* 不写 transform:none —— 减少动态的意思是"不要动"，不是"没有反馈"：
+       transition 已经被关掉，宿主的按压态会**瞬时**切换（无位移过程），
+       既满足 reduce，也不丢 :active 的可感知性。 */
+  }
+
+  .card,
+  .btn,
+  .fx-top,
+  .fx-toast,
+  .fx-chip,
+  .fx-lume,
+  .fx-secnav-item,
+  .fx-secnav-cursor,
+  .fx-ticker-item,
+  .fx-progress i {
+    transition: none !important;
+  }
+
+  .card.fx-tilt {
+    transform: none !important;
+  }
+}

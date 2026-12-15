@@ -7240,7 +7240,7 @@ body.ybh-reveal-fallback .stat-capsule {
 /* =========================================================================
    YBH 首页定稿组合（2026-10-18 上线）
      · 快捷入口 = A 案（六键单排）
-     · 墨境九野 = C 案（多栏文字目录 + 封面色块）
+     · 墨境九野 = 插画目录
      · 辑刊连载 = B 案（杂志卡）+ 行距压缩
      · 数据胶囊 = 回归 Sakurairo 原版组件（公告/奖章/友链，见 tpl 与 inc）
    规则一律带 body 前缀，稳定压过本文件 T84 段与主题 style.css 的同名规则。
@@ -7277,128 +7277,7 @@ body .ybh-sc-head-zh {
   letter-spacing: 0.02em;
 }
 
-/* ---------- 3) 墨境九野：多栏文字目录 + 封面色块 ---------- */
-body .ybh-sc-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)) !important;
-  gap: 0 26px !important;
-}
-body .ybh-sc-card {
-  display: grid !important;
-  grid-template-columns: 20px 22px minmax(0, 1fr) !important;
-  align-items: center !important;
-  column-gap: 9px !important;
-  min-height: 0 !important;
-  height: auto !important;
-  padding: 8px 2px !important;
-  background: transparent !important;
-  border: 0 !important;
-  border-bottom: 1px solid rgba(80, 80, 80, 0.13) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-body .ybh-sc-card:hover { background: rgba(128, 128, 128, 0.06) !important; box-shadow: none !important; transform: none !important; }
-
-/* 色块：原封面图裁成 20px 圆角方块 */
-body .ybh-sc-card-cover {
-  display: block !important;
-  position: static !important;
-  inset: auto !important;
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-  width: 20px !important;
-  height: 20px !important;
-  border-radius: 6px !important;
-  overflow: hidden !important;
-  flex: none !important;
-  margin: 0 !important;
-}
-body .ybh-sc-card-cover a { display: block !important; width: 100% !important; height: 100% !important; }
-body .ybh-sc-card-cover img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
-body .ybh-sc-card-mask { display: none !important; }
-
-body .ybh-sc-card-num {
-  display: block !important;
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  margin: 0 !important;
-  color: inherit !important;
-  text-shadow: none !important;
-  opacity: 0.45;
-  font-size: 10.5px !important;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-body .ybh-sc-card-num::after { content: none !important; }
-/* 拾遗等待空卡：色块保持原色，不置灰 */
-body .ybh-sc-card[data-empty="true"] .ybh-sc-card-cover img { opacity: 1 !important; filter: none !important; }
-/* 主题移动端给「最后一格奇数」加 span 2，会撑破单栏布局，复位 */
-body .ybh-sc-card:last-child:nth-child(odd) { grid-column: auto !important; }
-
-body .ybh-sc-card-body {
-  grid-column: 3 !important;
-  grid-row: 1 !important;
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap;
-  align-items: baseline;
-  column-gap: 10px;
-  min-width: 0;
-  padding: 0 !important;
-  margin: 0 !important;
-}
-body .ybh-sc-card-body > * { margin-top: 0 !important; margin-bottom: 0 !important; }
-body .ybh-sc-card-title {
-  font-family: 'YBH Serif', 'Noto Serif SC', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', serif !important;
-  font-size: 16px !important;
-  color: inherit !important;
-  text-shadow: none !important;
-  white-space: nowrap;
-  flex: none;
-}
-body .ybh-sc-card-sub {
-  font-size: 12px !important;
-  color: inherit !important;
-  opacity: 0.6 !important;
-  text-shadow: none !important;
-  white-space: nowrap;
-  flex: none;
-}
-body .ybh-sc-card-desc {
-  font-size: 12.5px;
-  color: inherit;
-  opacity: 0.78;
-  line-height: 1.5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  flex: 0 1 auto;
-}
-body .ybh-sc-card-meter {
-  display: block !important;
-  flex: 0 0 auto !important;
-  margin: 0 !important;
-  margin-inline-start: auto !important;
-  min-width: 0 !important;
-  padding: 0 !important;
-}
-body .ybh-sc-card-bar { display: none !important; }
-body .ybh-sc-card-count {
-  position: static !important;
-  inset: auto !important;
-  top: auto !important;
-  transform: none !important;
-  color: inherit !important;
-  opacity: 0.7 !important;
-  text-shadow: none !important;
-  font-size: 12px !important;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+/* 3) 墨境九野的插画版式见 ybh-journal.css。 */
 
 /* ---------- 4) 辑刊连载：B 版杂志卡 + 行距压缩 ---------- */
 body .ybh-sc-snap-track { gap: 10px !important; }
@@ -7433,8 +7312,16 @@ body .ybh-showcase > .stat-capsules-container {
   padding: 2px 0 !important;
 }
 
-/* ---------- 6) 兜底：新笺履痕不出现（段位选项已关，双保险） ---------- */
-body [data-section="latest"] { display: none !important; }
+/* ---------- 6) 新笺履痕（latest）段：2026-12-10 站长拍板**放开** ----------
+   这里原来是一条双保险：
+     body [data-section="latest"] { display: none !important; }
+   写它的理由是「后台段位选项已关」，属于临时遮蔽，不是设计结论。
+   现在按站长决定删掉遮蔽：这一段显示与否**只由后台选项
+   `ybh_showcase_sections` 决定**（inc/ybh/home-showcase.php:179
+   ybh_showcase_enabled_sections()），CSS 不再替站长做主。
+   ⚠️ 线上当前抓到的首页 DOM 里根本没有 #ybh-sc-latest，
+      说明选项仍处于关闭状态；本条改动只解除 CSS 侧的锁，
+      要真的出现还需站长在「首页展示区」里勾上「新笺履痕」（属数据，不改代码）。 */
 
 /* Korean-only, non-overlapping slices. See fonts/ybh-wk-kr-0902/OFL.txt. */
 @font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/jamo.woff2') format('woff2');unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+D7B0-D7FF,U+FFA0-FFDC}

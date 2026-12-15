@@ -53,7 +53,7 @@ if (!is_array($ybh_sc)) {
 
 $ybh_sc_stats  = (isset($ybh_sc['stats']) && is_array($ybh_sc['stats'])) ? $ybh_sc['stats'] : array();
 $ybh_sc_cats   = (isset($ybh_sc['categories']) && is_array($ybh_sc['categories'])) ? $ybh_sc['categories'] : array();
-$ybh_sc_cols   = (isset($ybh_sc['collections']) && is_array($ybh_sc['collections'])) ? $ybh_sc['collections'] : array();
+$ybh_sc_cols   = (isset($ybh_sc['collections']) && is_array($ybh_sc['collections'])) ? array_filter($ybh_sc['collections'], 'is_array') : array();
 $ybh_sc_latest = (isset($ybh_sc['latest']) && is_array($ybh_sc['latest'])) ? $ybh_sc['latest'] : array();
 
 // 四段全空：宁可不出现，也不给读者一个空壳
@@ -125,7 +125,7 @@ if (!function_exists('ybh_sc_render_head')) {
     function ybh_sc_render_head($idx, $id, $zh, $sub, $en, $plain_sub, $act_label, $act_url)
     {
         ?>
-        <div class="ybh-sc-head">
+        <div class="ybh-sc-head fx-reveal">
             <span class="ybh-sc-head-idx" aria-hidden="true"><?php echo esc_html($idx); ?></span>
             <h2 class="ybh-sc-head-title" id="<?php echo esc_attr($id); ?>">
                 <span class="ybh-sc-head-zh"><?php ybh_e($zh); ?></span>
@@ -136,7 +136,7 @@ if (!function_exists('ybh_sc_render_head')) {
             </h2>
             <?php if ('' !== $act_label && '' !== $act_url) : ?>
                 <div class="ybh-sc-head-action">
-                    <a href="<?php echo esc_url($act_url); ?>"><?php ybh_e($act_label); ?> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                    <a class="fx-lume" href="<?php echo esc_url($act_url); ?>"><?php ybh_e($act_label); ?> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
             <?php endif; ?>
         </div>
@@ -282,7 +282,7 @@ if (!function_exists('ybh_sc_render_head')) {
          * ① 分类「书目卡」：3×3 满格（断点由 CSS 决定）。
          * 排序沿用站长编排，模板**不重排**（契约 §3.3-1）。
          */ ?>
-        <section class="ybh-sc-section" data-section="categories" aria-labelledby="ybh-sc-head-categories">
+        <section class="ybh-sc-section fx-spy-target" id="ybh-sc-categories" data-section="categories" aria-labelledby="ybh-sc-head-categories">
             <?php ybh_sc_render_head('01', 'ybh-sc-head-categories', '墨境九野', '分类文存', 'ARCHIVES & REALMS', $ybh_sc_plain_sub, '浏览全部分类', $ybh_sc_all_url); ?>
             <div class="ybh-sc-grid">
                 <?php
@@ -298,6 +298,7 @@ if (!function_exists('ybh_sc_render_head')) {
                     $cat_alias = isset($ybh_sc_cat['alias']) ? (string) $ybh_sc_cat['alias'] : '';
                     $cat_latin = isset($ybh_sc_cat['latin']) ? (string) $ybh_sc_cat['latin'] : '';
                     $cat_cover = isset($ybh_sc_cat['cover']) ? (string) $ybh_sc_cat['cover'] : '';
+                    $cat_cover = ybh_journal_category_cover($cat_slug, $cat_cover);
                     $cat_count = isset($ybh_sc_cat['count']) ? (int) $ybh_sc_cat['count'] : 0;
                     $cat_bar   = isset($ybh_sc_cat['bar']) ? (float) $ybh_sc_cat['bar'] : 12.0;
                     $cat_empty = !empty($ybh_sc_cat['is_empty']);
@@ -305,12 +306,6 @@ if (!function_exists('ybh_sc_render_head')) {
                     // 副标题：站长雅称（exhibition 副标题）优先，退到分类描述
                     $cat_sub = ('' !== $cat_alias) ? $cat_alias : $cat_desc;
 
-                    /*
-                     * 编号（2026-10-18 上线修订）：定稿组合只显示等宽序号「01」，
-                     * 不再拼「/ NOVEL」英文小标 —— 多栏目录单行更长、对齐更稳
-                     * （评审截图 final-cats.png 即此形态）。$cat_latin 仍由数据层提供、
-                     * 这里保留取用但不输出，日后恢复小标改这一处即可。
-                     */
                     $cat_num = str_pad((string) ($ybh_sc_i + 1), 2, '0', STR_PAD_LEFT);
 
                     // 图片优先级：分类前 3 张 eager，仅第 1 张 high（契约 §4-2）
@@ -322,11 +317,13 @@ if (!function_exists('ybh_sc_render_head')) {
                     $cat_bar_txt = number_format($cat_bar, 1, '.', '');
                     $ybh_sc_i++;
                     ?>
-                    <article class="ybh-sc-card"
+                    <?php /* --fx-i 是错峰索引，封顶 11 格。 */ ?>
+                    <article class="ybh-sc-card fx-reveal"
+                             style="<?php echo esc_attr('--fx-i:' . min($ybh_sc_i - 1, 11)); ?>"
                              data-cat-slug="<?php echo esc_attr($cat_slug); ?>"
                              data-bar="<?php echo esc_attr($cat_bar_txt); ?>"
                              data-empty="<?php echo $cat_empty ? 'true' : 'false'; ?>">
-                        <span class="ybh-sc-card-num" aria-hidden="true"><?php echo esc_html($cat_num); ?></span>
+                        <span class="ybh-sc-card-num" aria-hidden="true"><?php echo esc_html($cat_num); ?><?php if ($cat_latin) : ?><span lang="en"> / <?php echo esc_html($cat_latin); ?></span><?php endif; ?></span>
                         <?php if ('' !== $cat_cover) : ?>
                             <?php
                             /*
@@ -361,7 +358,11 @@ if (!function_exists('ybh_sc_render_head')) {
                         <span class="ybh-sc-card-mask" aria-hidden="true"></span>
                         <div class="ybh-sc-card-body">
                             <h3 class="ybh-sc-card-title">
-                                <?php if ('' !== $cat_link) : ?><a href="<?php echo esc_url($cat_link); ?>"><?php echo esc_html($cat_name); ?></a><?php else : ?><?php echo esc_html($cat_name); ?><?php endif; ?>
+                                <?php if ('' !== $cat_link) : ?>
+                                    <a href="<?php echo esc_url($cat_link); ?>"<?php if ($cat_desc && $cat_desc !== $cat_sub) : ?> title="<?php echo esc_attr($cat_desc); ?>"<?php endif; ?>><?php echo esc_html($cat_name); ?></a>
+                                <?php else : ?>
+                                    <?php echo esc_html($cat_name); ?>
+                                <?php endif; ?>
                             </h3>
                             <?php if ('' !== $cat_sub) : ?>
                                 <p class="ybh-sc-card-sub"><?php echo esc_html($cat_sub); ?></p>
@@ -390,19 +391,23 @@ if (!function_exists('ybh_sc_render_head')) {
     <?php endif; ?>
 
     <?php if ($ybh_sc_cols) : ?>
+        <?php $has_more_collections = count($ybh_sc_cols) > 1; ?>
         <?php /*
          * ② 文集「期刊卡」。
          * 滑轨容器必须可键盘聚焦（tabindex="0" + role="group" + aria-label）：
          * ≤560px 走横向 scroll-snap，不能聚焦的话键盘用户永远看不到被裁掉的卡（设计文档 §3.2）。
          * 滑轨与吸附全部用纯 CSS 实现（无 JS）—— 站点有 pjax，纯 CSS 没有生命周期问题。
          */ ?>
-        <section class="ybh-sc-section" data-section="collections" aria-labelledby="ybh-sc-head-collections">
+        <section class="ybh-sc-section fx-spy-target" id="ybh-sc-collections" data-section="collections" aria-labelledby="ybh-sc-head-collections">
             <?php ybh_sc_render_head('02', 'ybh-sc-head-collections', '辑刊连载', '活动与文集', 'SERIALS & SPECIALS', $ybh_sc_plain_sub, '我要投稿', $ybh_sc_write_url); ?>
-            <div class="ybh-sc-snap-track" tabindex="0" role="group" aria-label="<?php echo esc_attr(ybh_t('辑刊连载')); ?>">
+            <?php if ($has_more_collections) : ?>
+                <p class="ybh-sc-swipe-hint"><span aria-hidden="true">↔</span> <?php echo esc_html(ybh_t('左右滑动查看更多辑刊')); ?></p>
+            <?php endif; ?>
+            <?php /* 整条滑轨做**一次**淡入，不逐卡做：IntersectionObserver 连横向
+                      出屏也算「未进入视口」，逐卡入场会让滑轨右侧那几张一直空着，
+                      用户不横滑就看不到——这是这个组件特有、必须避开的坑。 */ ?>
+            <div class="ybh-sc-snap-track fx-reveal<?php echo $has_more_collections ? ' has-more-collections' : ''; ?>" tabindex="0" role="group" aria-label="<?php echo esc_attr(ybh_t('辑刊连载')); ?>">
                 <?php foreach ($ybh_sc_cols as $ybh_sc_col) :
-                    if (!is_array($ybh_sc_col)) {
-                        continue;
-                    }
                     $col_name   = isset($ybh_sc_col['name']) ? (string) $ybh_sc_col['name'] : '';
                     $col_link   = isset($ybh_sc_col['link']) ? (string) $ybh_sc_col['link'] : '';
                     $col_desc   = isset($ybh_sc_col['desc']) ? (string) $ybh_sc_col['desc'] : '';
@@ -501,7 +506,7 @@ if (!function_exists('ybh_sc_render_head')) {
          * 元信息（分类 · 日期 · 阅读时间）逐项判断：**阅读时间取不到就不出现**，
          * 连分隔符也不留（契约 §4-4）。
          */ ?>
-        <section class="ybh-sc-section" data-section="latest" aria-labelledby="ybh-sc-head-latest">
+        <section class="ybh-sc-section fx-spy-target" id="ybh-sc-latest" data-section="latest" aria-labelledby="ybh-sc-head-latest">
             <?php ybh_sc_render_head('03', 'ybh-sc-head-latest', '新笺履痕', '最新', 'RECENT DISPATCHES', $ybh_sc_plain_sub, '检视全部文章', $ybh_sc_all_url); ?>
             <div class="ybh-sc-feed">
                 <?php foreach ($ybh_sc_latest as $ybh_sc_item) :

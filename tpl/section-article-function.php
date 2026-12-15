@@ -6,9 +6,9 @@ if (iro_opt("article_function")) {
         global $post;
         $post_meta_license = get_post_meta($post->ID, 'license', true);
         $license = $post_meta_license ? $post_meta_license : iro_opt("article_lincenses");
-        $license_link;
-        $license_icon;
-        $license_desc;
+        $license_link  = null;
+        $license_icon  = null;
+        $license_desc  = null;
 
         if ($license != "0") {
             if ($license == "1") {
@@ -26,11 +26,19 @@ if (iro_opt("article_function")) {
                     return "fa-creative-commons-$v";
                 }, explode("-", $variant));
             }
-            // 根据WP设置的语言填充链接
-            // 不存在该语言翻译时会默认显示英文
+            // 根据 WP 设置的语言填充 CC deed 链接。
+            // CC 只认 zh-hans / zh-hant，不接受 WP 的 zh_CN / zh_TW（否则是死链）；
+            // 其余 locale 取语言前缀，不存在该语言翻译时 CC 会回退英文。
             $locale = get_user_locale();
+            $cc_locale_map = array(
+                'zh_CN' => 'zh-hans',
+                'zh_TW' => 'zh-hant',
+                'zh_HK' => 'zh-hant',
+            );
+            $cc_locale = isset($cc_locale_map[$locale]) ? $cc_locale_map[$locale] : strtolower(strtok($locale, '_'));
+            $deed_url  = $license_link . 'deed.' . $cc_locale;
         ?>
-            <a class="post-license" href="<?= $license_link . "deed." . $locale ?>" target="_blank" rel="nofollow" title="<?= $license_desc ?>">
+            <a class="post-license" href="<?= esc_url($deed_url) ?>" target="_blank" rel="nofollow" title="<?= esc_attr($license_desc) ?>">
                 <i class="fa-brands fa-creative-commons"></i>
                 <?php
                 foreach ($license_icon as $icon_class) {

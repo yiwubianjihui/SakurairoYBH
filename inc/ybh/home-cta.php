@@ -8,13 +8,21 @@
  *       此前只存在于顶栏菜单里，而顶栏在手机上折叠成汉堡菜单 ——
  *       读者与学生作者基本看不到，更不会主动去翻。
  *
- * 做法：在首页内容最顶端（封面之下、展台与文章列表之上）渲染一排按钮卡片。
- *       桌面一行四个；平板两列；手机两列并放大点击区、主按钮（投稿）通栏。
- *       样式在 css/ybh.css 第 14 节。
+ * 首页在文章列表之前集中显示快捷入口，手机另有底部操作栏。
  *
  * 链接策略：**按 slug 现查**（get_page_by_path / get_permalink），
  *       页面被改名或换模板都不用改代码；页面不存在时退回约定的路径，
  *       真找不到就跳过该按钮 —— 绝不输出死链。
+ *
+ * 2026-12-10（首页美化 + 功能扩充）：
+ *   · 六个 label / 六条 sub / 两条 aria-label 全部过 ybh_t()。
+ *     简中输出逐字节不变（ybh_t 在 zh-Hans 分支直接返回原串，见
+ *     inc/ybh/i18n-strings.php:911），只是繁体与另外五种语言终于有词可查。
+ *   · 按钮补 `title`=副题：定稿组合把 .ybh-cta-sub 用 display:none 藏了，
+ *     悬停与读屏都拿不到那句话，现在从 title 拿。
+ *   · 装饰子元素（.fx-edge 渐变描边、.ybh-cta-icon > .fx-halo 图标光环）
+ *     与几何锁（六列 / 54px / 图标文字同行）互不干涉，见 css/ybh-home.css。
+ *   · 末尾新增 ybh_render_home_chips() 站群直达胶囊（实现见 home-fx.php）。
  */
 
 if (!defined('ABSPATH')) {
@@ -116,16 +124,16 @@ function ybh_render_home_cta()
         array(
             'url'     => ybh_write_url(),
             'icon'    => 'fa-solid fa-pen-nib',
-            'label'   => '我要投稿',
-            'sub'     => '把你的文字交给我们',
+            'label'   => ybh_t('我要投稿'),
+            'sub'     => ybh_t('把你的文字交给我们'),
             'primary' => true,
             'track'   => 'home:cta:write',
         ),
         array(
             'url'     => ybh_cta_page_url('all-articles', '/all-articles/'),
             'icon'    => 'fa-solid fa-book-open',
-            'label'   => '全部文章',
-            'sub'     => '按时序与分类浏览',
+            'label'   => ybh_t('全部文章'),
+            'sub'     => ybh_t('按时序与分类浏览'),
             'primary' => false,
             'track'   => 'home:cta:articles',
         ),
@@ -134,8 +142,8 @@ function ybh_render_home_cta()
         array(
             'url'     => add_query_arg('random_post', '1', home_url('/')),
             'icon'    => 'fa-solid fa-shuffle',
-            'label'   => '随机文章',
-            'sub'     => '让命运替你挑一篇',
+            'label'   => ybh_t('随机文章'),
+            'sub'     => ybh_t('让命运替你挑一篇'),
             'primary' => false,
             'track'   => 'home:cta:random',
         ),
@@ -144,31 +152,34 @@ function ybh_render_home_cta()
         array(
             'trigger' => 'bg-next',
             'icon'    => 'fa-solid fa-dice',
-            'label'   => '换个封面',
-            'sub'     => '首页封面随机换一张',
+            'label'   => ybh_t('换个封面'),
+            'sub'     => ybh_t('首页封面随机换一张'),
             'primary' => false,
             'track'   => 'home:cta:cover',
         ),
         array(
             'url'     => ybh_cta_page_url('join-ybh', '/join-ybh/'),
             'icon'    => 'fa-solid fa-user-plus',
-            'label'   => '加入 YBH',
-            'sub'     => '成为义务编辑会一员',
+            'label'   => ybh_t('加入 YBH'),
+            'sub'     => ybh_t('成为义务编辑会一员'),
             'primary' => false,
             'track'   => 'home:cta:join',
         ),
         array(
             'url'     => ybh_cta_post_url('tip', '/tip/'),
             'icon'    => 'fa-solid fa-heart',
-            'label'   => '请给我们钱',
-            'sub'     => '支持我们继续做下去',
+            'label'   => ybh_t('请给我们钱'),
+            'sub'     => ybh_t('支持我们继续做下去'),
             'primary' => false,
             'track'   => 'home:cta:tip',
         ),
     );
 
-    // 掉链的按钮直接剔除（宁可少一个，也不给读者一个 404）；触发器项不参与该判断
+    // 隐藏缺少目标的链接和已由后台关闭的换图入口。
     $items = array_values(array_filter($items, function ($it) {
+        if (isset($it['trigger']) && 'bg-next' === $it['trigger']) {
+            return iro_opt('cover_switch', true) && iro_opt('cover_random_graphs_switch', true);
+        }
         return !empty($it['trigger']) || !empty($it['url']);
     }));
 
@@ -176,26 +187,56 @@ function ybh_render_home_cta()
         return;
     }
     ?>
-    <section class="ybh-home-cta" aria-label="快捷入口">
+    <?php
+    /*
+     * 2026-12-10 首页美化（实现说明见 css/ybh-home.css 与 design-kit）：
+     *   · id + fx-spy-target：给吸顶章节导航当落点，滚动时用 scroll-margin-top 让开顶栏。
+     *   · 六键单排的版式是站长 2026-10-18 定的（css/ybh.css 文末「定稿组合」，
+     *     min-height 54px / 图标与文字同行 / 副题 display:none），本轮**一律不推翻**，
+     *     装饰全部走"子元素 + 伪元素"，不改几何：
+     *       - .ybh-cta-icon 包住 <i>，让 .fx-halo（图标旋转光环）有地方定位；
+     *       - .fx-edge 是渐变描边（子元素，不抢 .fx-spot 的 ::before）；
+     *       - .fx-reveal + --fx-i 做错峰淡入（定稿没有 !important 压 opacity，安全）。
+     *   · 副题虽然被 CSS 藏了，仍照常输出（关掉「定稿组合」或换版式时信息还在），
+     *     同时它进了无障碍树？—— 不会：display:none 的内容读屏也不念，
+     *     所以给按钮补 title=副题，让指针悬停与读屏都能拿到这句说明。
+     */
+    $ybh_cta_i = 0;
+    ?>
+    <section class="ybh-home-cta fx-spy-target" id="ybh-home-cta" aria-label="<?php echo esc_attr(ybh_t('快捷入口')); ?>">
         <div class="ybh-cta-inner">
             <?php foreach ($items as $it) : ?>
+                <?php
+                $ybh_cta_i++;
+                $ybh_cta_deco = '<span class="fx-edge" aria-hidden="true"></span>'
+                    . '<span class="ybh-cta-icon"><i class="' . esc_attr($it['icon']) . '" aria-hidden="true"></i>'
+                    . '<span class="fx-halo fx-halo--spin-on-hover" aria-hidden="true"></span></span>';
+                $ybh_cta_title = !empty($it['sub']) ? ' title="' . esc_attr($it['sub']) . '"' : '';
+                ?>
                 <?php if (!empty($it['trigger'])) : ?>
                     <button type="button"
-                            class="ybh-cta-btn<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
+                            class="ybh-cta-btn fx-spot fx-lume fx-reveal<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
+                            style="<?php echo esc_attr('--fx-i:' . min($ybh_cta_i, 6)); ?>"
                             data-ybh-trigger="<?php echo esc_attr($it['trigger']); ?>"<?php
+                            echo $ybh_cta_title; ?><?php
                             /* T83：UStat 点击埋点（开关关闭时返回空串，标记里不出现该属性） */
                             echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
-                        <i class="<?php echo esc_attr($it['icon']); ?>" aria-hidden="true"></i>
+                        <?php /* data-ybh-trigger 留在按钮本身：委托脚本用
+                                 e.target.closest('[data-ybh-trigger]') 找它，并给它加
+                                 .is-active/.is-failed —— 挪到子元素上反馈就加错地方了 */ ?>
+                        <?php echo $ybh_cta_deco; // 装饰片段已在上方逐项转义 ?>
                         <span class="ybh-cta-label"><?php echo esc_html($it['label']); ?></span>
                         <?php if (!empty($it['sub'])) : ?>
                             <span class="ybh-cta-sub"><?php echo esc_html($it['sub']); ?></span>
                         <?php endif; ?>
                     </button>
                 <?php else : ?>
-                    <a class="ybh-cta-btn<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
+                    <a class="ybh-cta-btn fx-spot fx-lume fx-reveal<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
+                       style="<?php echo esc_attr('--fx-i:' . min($ybh_cta_i, 6)); ?>"
                        href="<?php echo esc_url($it['url']); ?>"<?php
+                       echo $ybh_cta_title; ?><?php
                        echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
-                        <i class="<?php echo esc_attr($it['icon']); ?>" aria-hidden="true"></i>
+                        <?php echo $ybh_cta_deco; // 装饰片段已在上方逐项转义 ?>
                         <span class="ybh-cta-label"><?php echo esc_html($it['label']); ?></span>
                         <?php if (!empty($it['sub'])) : ?>
                             <span class="ybh-cta-sub"><?php echo esc_html($it['sub']); ?></span>
@@ -205,6 +246,13 @@ function ybh_render_home_cta()
             <?php endforeach; ?>
         </div>
         <?php ybh_render_cta_trigger_script(); ?>
+        <?php
+        /* 站群直达胶囊：首页此前只有顶栏能进子站，手机端顶栏还是汉堡菜单。
+           实现与地址来源见 inc/ybh/home-fx.php 的 ybh_home_site_links()。 */
+        if (function_exists('ybh_render_home_chips')) {
+            ybh_render_home_chips();
+        }
+        ?>
     </section>
     <?php
 }
@@ -267,21 +315,21 @@ function ybh_render_mobile_actions()
         array(
             'url'     => ybh_write_url(),
             'icon'    => 'fa-solid fa-pen-nib',
-            'label'   => '投稿',
+            'label'   => ybh_t('投稿'),
             'primary' => true,
             'track'   => 'home:m:write',
         ),
         array(
             'url'     => ybh_cta_page_url('all-articles', '/all-articles/'),
             'icon'    => 'fa-solid fa-book-open',
-            'label'   => '全部文章',
+            'label'   => ybh_t('全部文章'),
             'primary' => false,
             'track'   => 'home:m:articles',
         ),
         array(
             'url'     => ybh_cta_page_url('join-ybh', '/join-ybh/'),
             'icon'    => 'fa-solid fa-user-plus',
-            'label'   => '加入',
+            'label'   => ybh_t('加入'),
             'primary' => false,
             'track'   => 'home:m:join',
         ),
@@ -295,7 +343,7 @@ function ybh_render_mobile_actions()
         return;
     }
     ?>
-    <nav class="ybh-mobile-actions" aria-label="快捷操作">
+    <nav class="ybh-mobile-actions" aria-label="<?php echo esc_attr(ybh_t('快捷操作')); ?>">
         <?php foreach ($items as $it) : ?>
             <a class="ybh-ma-btn<?php echo $it['primary'] ? ' ybh-ma-btn--primary' : ''; ?>"
                href="<?php echo esc_url($it['url']); ?>"<?php

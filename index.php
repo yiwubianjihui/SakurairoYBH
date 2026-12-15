@@ -1,16 +1,10 @@
 <?php
 get_header();
 
-// T33 第 5 项：首页行动按钮（投稿 / 加入 / 全部文章 / 赞助）
-//  ① ybh_render_home_cta()        内容最顶端的一排按钮卡片（各尺寸通用）
-//  ② ybh_render_mobile_actions()  手机端常驻吸底操作条（≥861px 由 CSS 隐藏）——
-//     因为封面是整屏高，上面那排在手机上落在折线之下。
-//  两者都只在首页输出（函数内部已用 is_home()/is_front_page() 判定）。
-ybh_render_home_cta();
+// 先呈现栏目，文章流之前集中放动态、快捷入口和站群链接。
+$component_order = iro_opt('homepage_components', array()) ?: array();
+ybh_render_home_secnav();
 ybh_render_mobile_actions();
-
-// 获取组件顺序数据
-$component_order = iro_opt('homepage_components',[]) ? iro_opt('homepage_components',[]) : array();
 
 // 按顺序动态渲染组件
 foreach ($component_order as $component) {
@@ -55,14 +49,31 @@ foreach ($component_order as $component) {
 
         // 文章列表
         case 'primary':
-            // YBH：主页标签行（文章数最多的前 20 个 + 「显示更多」折叠）
+            ybh_render_home_gateway();
+            ybh_render_home_cta();
+            // YBH：主页标签行（文章数最多的前 30 个 + 「显示更多」折叠，最多取 160 个；
+            //      另带就地筛选/排序工具条，见 inc/ybh/home-tags.php 文件头）
             ybh_render_home_tag_row();
             ?>
-            <div id="primary" class="content-area">
+            <?php /* fx-spy-target：吸顶章节导航的「文章列表」落点。
+                     滚动让位是靠这个类上的 scroll-margin-top 做的
+                     （css/ybh-home.css 3 段），少了它，落点标题会被吸顶导航压住。
+                     只在 body.fx-on（首页）下有样式，归档页/搜索页的 #primary 不受影响。 */ ?>
+            <div id="primary" class="content-area fx-spy-target">
                 <main id="main" class="site-main" role="main">
                     <h1 class="main-title posts-area-title">
                         <i class="<?php echo esc_attr(iro_opt('post_area_icon', 'fa-regular fa-bookmark')); ?>" aria-hidden="true"></i>
-                        <?php echo esc_html(iro_opt('post_area_title', '文章列表')); ?>
+                        <?php
+                        // 默认文案与章节导航使用同一词条，自定义文案保留原值。
+                        $default_posts_area_title = '文章列表';
+                        $posts_area_title = (string) iro_opt('post_area_title', $default_posts_area_title);
+                        if (trim($posts_area_title) === '' || $posts_area_title === $default_posts_area_title) {
+                            $posts_area_title = function_exists('ybh_t')
+                                ? ybh_t($default_posts_area_title)
+                                : $default_posts_area_title;
+                        }
+                        echo esc_html($posts_area_title);
+                        ?>
                     </h1>
 
                     <?php if (have_posts()) : ?>
@@ -114,7 +125,10 @@ foreach ($component_order as $component) {
     }
 }
 
-if (!in_array('primary', $component_order)) : //是否需要提供虚假的首页标记，解决当文章不显示时封面丢失，兼容前端js
+if (!in_array('primary', $component_order)) :
+    ybh_render_home_gateway();
+    ybh_render_home_cta();
+    // 保留首页标记，关掉文章流时封面仍可正常初始化。
     ?>
         <main id="main" class="site-main">
             <h1 class="main-title posts-area-title" style="display:none;">

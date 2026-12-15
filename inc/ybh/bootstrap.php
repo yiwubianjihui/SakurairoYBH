@@ -78,7 +78,7 @@ define('YBH_FONT_CDN', 'https://www.yibianhui.cn/wp-content/uploads/ybh-fonts');
  */
 define('YBH_FA_CDN', 'https://cdn.bootcdn.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 
-define('YBH_VERSION', '1.3.80');
+define('YBH_VERSION', '1.3.81');
 
 /**
  * 主题自有资源的缓存标识：**用文件修改时间**，不再用 YBH_VERSION。
@@ -708,6 +708,14 @@ require_once get_template_directory() . '/inc/ybh/quick-save.php';
 require_once get_template_directory() . '/inc/ybh/home-cta.php';
 
 /**
+ * 8.10b) 首页接入共享美化组件（design kit）：
+ *        只在首页 enqueue `css/ybh-fx.css` + `js/ybh-fx.js`、给 body 加 fx-on、
+ *        输出背景层。进度条与回到顶部**不输出**（主题已有 `.scrollbar#bar`
+ *        与 `#moblieGoTop`）。背景层留了 YBH_HOME_FX_BG 开关。
+ */
+require_once get_template_directory() . '/inc/ybh/home-fx.php';
+
+/**
  * 8.11) 右下角控制台的首次访问引导气泡（T34）：
  *       控制台只有图标且默认 scale(0) 隐藏，访客（连站长）都容易忽略它。
  *       首次访问弹一次气泡并给按钮加呼吸光环，点一下即开控制台。
@@ -757,6 +765,7 @@ require_once get_template_directory() . '/inc/ybh/preload-tune.php';
  *       见 inc/ybh/home-showcase.php。
  */
 require_once get_template_directory() . '/inc/ybh/home-showcase.php';
+require_once get_template_directory() . '/inc/ybh/journal.php';
 
 /**
  * 9.7b) 首屏封面兜底 + `imgError` 提前定义

@@ -37,7 +37,7 @@ if (iro_opt('article_auto_toc', 'true') && check_title_tags($post->post_content)
 		<?php the_content('', true); ?>
 		<?php
 			wp_link_pages(array(
-				'before' => '<div class="page-links">' . esc_html__('Pages:', 'ondemand'),
+				'before' => '<div class="page-links">' . esc_html__('Pages:', 'sakurairo'),
 				'after'  => '</div>',
 			));
 		?>

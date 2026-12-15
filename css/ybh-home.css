@@ -1,0 +1,666 @@
+/* ============================================================
+   YBH · 首页专属样式（2026-12-10 首页美化 + 功能扩充）
+   ------------------------------------------------------------
+   加载方式：**内联打印**在 wp_head 优先级 20（见 inc/ybh/home-fx.php）。
+   本站的打印顺序是 组合 CSS（8/9）→ ybh.css（10）→ 本文件（20），
+   所以同级选择器天然压在后头，不必抬特异性去硬扛。
+   唯一让三分的是 css/ybh.css 文末「YBH 首页定稿组合」（2026-10-18 上线）
+   里带 `!important` 的那批几何锁 —— 那是站长拍板的版式，本轮**有意不推翻**，
+   装饰一律走"子元素 / 伪元素 / 颜色"，不动格子数、不动行高、不复活副题。
+
+   作用域：每条规则都以 `body.fx-on` 或 `html.fx-js body.fx-on` 起头。
+   `fx-on` 只在首页出现（其它页面既不加载套件，也不加这个类）。
+
+   配色：优先吃主题自己的 `--ybh-*`（深色/低端机自动跟随），
+   套件通用件用的 `--fx-*` 在下方桥接到皮肤色，避免首页出现两套蓝。
+   ============================================================ */
+
+/* ============================================================
+   1) 变量桥接：套件跟随主站皮肤色
+   ------------------------------------------------------------
+   .fx-on 默认那套 #a4cdf6 / #6387b6 是给静态子站（下载中心、生日日历）
+   用的，主站的强调色是 --theme-skin-matching（即 --ybh-accent）。
+   不桥接的话：首页按钮悬停是主站蓝，跑马灯/描边是套件蓝，一眼就花。
+   深色那一条**必须重复写**：套件里 `.fx-on.fx-dark-class.dark`（0,3,0）
+   会盖掉 `body.fx-on`（0,1,1），只写浅色的话切深色时桥接就断了。
+   ============================================================ */
+body.fx-on {
+  --fx-accent: var(--ybh-accent, #6c8cff);
+  --fx-rim-a: color-mix(in srgb, var(--ybh-accent, #6c8cff) 78%, #ffffff);
+  --fx-rim-b: rgba(252, 205, 0, 0.45);
+  --fx-gold: #fccd00;
+  /* 卡片底/描边直接沿用主题玻璃层，深浅色与 ybh-lite 都由它自己维护 */
+  --fx-home-card: var(--ybh-glass-bg);
+  --fx-home-edge: var(--ybh-glass-edge);
+}
+
+body.fx-on.fx-dark-class.dark {
+  --fx-accent: var(--ybh-accent, #6c8cff);
+  --fx-rim-a: color-mix(in srgb, var(--ybh-accent, #6c8cff) 62%, #cfe2ff);
+  --fx-rim-b: rgba(252, 205, 0, 0.32);
+}
+
+/* ============================================================
+   2) 过渡带（封面 → 内容）
+   ------------------------------------------------------------
+   位置：#content 的第一块。封面本体（layouts/imgbox.php、#centerbg、
+   IndexedDB 缓存 + cover_api 兜底）**一个字节都没动**，这条带子只是在
+   内容面板顶端做「已经进入正文」的收口。
+   装饰全靠渐变（一个弧线伪层 + 一片静态光晕），零图片、零 filter:blur 动画。
+   ============================================================ */
+body.fx-on .ybh-home-gateway {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin: 2px 0 12px;
+  padding: 16px 20px 12px;
+  border: 1px solid var(--fx-home-edge);
+  border-radius: var(--ybh-radius-lg);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fx-accent) 10%, transparent), transparent 60%),
+    var(--fx-home-card);
+  box-shadow: var(--ybh-shadow-1), inset 0 1px 0 var(--ybh-ring);
+}
+
+/* 顶端那条 2px 亮线：从左侧划进来，交代「封面到此为止」 */
+body.fx-on .ybh-gateway-arc {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  pointer-events: none;
+  transform-origin: left center;
+  background: linear-gradient(90deg, transparent, var(--fx-rim-a) 24%, var(--fx-gold) 58%, transparent);
+  opacity: 0.9;
+}
+
+/* 两片静态渐变当光晕。刻意不用 filter:blur —— 主站实测动画中的 blur(70px)
+   会把空闲帧时从 16.7ms 拖到 73ms（约 13fps）。 */
+body.fx-on .ybh-gateway-aura {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: -55%;
+  height: 190%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 62% at 10% 6%, color-mix(in srgb, var(--fx-accent) 26%, transparent), transparent 72%),
+    radial-gradient(34% 58% at 92% 0%, color-mix(in srgb, var(--fx-gold) 18%, transparent), transparent 74%);
+}
+
+body.fx-on .ybh-gateway-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 中文眉标：套件默认 0.26em 是拉丁字距，汉字排这么宽会散 */
+body.fx-on .ybh-gateway-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: none;
+}
+
+/* 跑马灯里的标题：不封顶的话一条长标题能把整条带子撑到几百像素宽 */
+body.fx-on .fx-ticker-title {
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.fx-on .ybh-gateway-cue {
+  align-self: center;
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.fx-on .ybh-gateway-arc {
+    animation: ybh-gw-draw 0.9s var(--ybh-ease, ease) both;
+  }
+}
+
+@keyframes ybh-gw-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ============================================================
+   3) 吸顶章节导航
+   ------------------------------------------------------------
+   组件本体在套件里（.fx-secnav / .fx-secnav-cursor / .fx-secnav-item），
+   这里只补首页的版心与落点偏移。
+   top 用 --fx-shell-h。桌面档它取兜底的 70px（css/ybh-fx.css:61，主站不定义
+   --ybh-shell-h），与实测 .site-header 高度一致；手机档由下面的 3-c) 覆写成
+   0 / 50 两态 —— top 与这里的 scroll-margin-top 共用同一个变量，所以两者
+   **跟着一起挪**，落点余量在两种顶栏状态下都保持 14px 以上，不需要各改一处。
+   z-index 只在本页层叠上下文里比大小：
+   #page.site.wrapper 自己就是 z-index:1 的层叠上下文（style.css:330），
+   导航在里面，够不着顶栏的 999 —— 所以**没有**新增压过顶栏的固定元素。
+   ============================================================ */
+body.fx-on .fx-secnav {
+  margin: 0 0 6px;
+}
+
+body.fx-on .fx-spy-target {
+  scroll-margin-top: calc(var(--fx-shell-h) + 66px);
+}
+
+/* 3-a) 让吸顶在手机上真的吸得住（2026-12-10 P1）
+   ------------------------------------------------------------
+   css/responsive.css:833-837 有一条**线上既有、全站生效**的移动端规则：
+     @media (max-width:860px){ #main-container{position:relative;overflow:hidden;z-index:2} }
+   祖先的 overflow:hidden 会把它变成**滚动容器**，于是 #main-container 内部
+   所有 position:sticky 都改成相对它吸顶 —— 而它自己不滚，结果就是导航跟着
+   页面一路走掉（390px 实测 navTop 1282 → 82 → −1118 → −2213，从不回到 78）。
+   做法：**不动那条规则本身**，只在首页这一支把 overflow 换成 clip。
+   overflow:clip 照样裁剪，但不建立滚动容器，sticky 因此恢复。
+   实测（probe-fixes/clip-report.json，本机 Edge，同一份注入页）：
+     · 390 / 480 / 768 / 1000 四档：clip 后 navTop 在 scrollY≥2400 全部稳定 78
+     · clip 与 hidden 的裁剪结果一致：#main-container 无内部滚动条
+       （mcScrollable=false，scrollWidth==clientWidth），文档无横向溢出（docOverflowX=0）
+     · 1000px 档本来 overflow=visible（那条媒体查询只在 ≤860 生效），sticky 正常
+   爆炸半径：body.fx-on 只在首页加（inc/ybh/home-fx.php 的 body_class），
+   所以文章页/归档页/搜索页拿到的还是原来那条 hidden，一行都没变。
+   @supports 兜底：不认识 clip 的老浏览器整条规则作废，退回现状（不吸顶），
+   不会退化成"既不裁剪也不吸顶"。 */
+@supports (overflow: clip) {
+  @media (max-width: 860px) {
+    body.fx-on #main-container {
+      overflow: clip;
+    }
+  }
+}
+
+body.fx-on .fx-secnav-item {
+  /* 用 inherit + opacity，而不是另定一个灰：主站深浅色的正文色本来就不同，
+     写死灰色必然在其中一种模式下发虚 */
+  color: inherit;
+  opacity: 0.72;
+}
+
+body.fx-on .fx-secnav-item.is-active {
+  opacity: 1;
+}
+
+@media (max-width: 720px) {
+  body.fx-on .fx-secnav {
+    padding: 4px;
+    margin: 0 -2px 6px;
+  }
+
+  body.fx-on .fx-secnav-cursor {
+    height: calc(100% - 8px);
+    top: 4px;
+  }
+
+  body.fx-on .fx-secnav-item {
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+
+  body.fx-on .fx-spy-target {
+    scroll-margin-top: calc(var(--fx-shell-h) + 56px);
+  }
+}
+
+/* 3-c) 手机档不为顶栏预留 70px（2026-12-11 修 D：吸顶导航上方那条空带）
+   ------------------------------------------------------------
+   实测（probe-fixes/shell-before.log，本机 Edge，同一份注入页）：
+     · 1440 档：.site-header 是 fixed / 高 70 / 全程可见 ⇒ 导航钉在 top:78，上方留 8px ——
+       这正是 css/ybh-fx.css:61 `--fx-shell-h: var(--ybh-shell-h, 70px)` 兜底值的设计前提，
+       **桌面这档一字不动**。
+     · ≤860 档：css/responsive.css:2-9 把 .site-header 收成高 50，js/nav.js（innerWidth<860 那条
+       分支，1484 行）在**向下滚动**时给它加 .mo-hide（→ responsive.css:75-79 的
+       translateY(-100%) 整条滑出视口），向上滚动才滑回来（js/nav.js:1504）。
+       同一条 top:78 于是变成：
+         向下读（顶栏已收起）→ 导航上方 **78px** 全是滚过去的正文，
+           elementFromPoint(中线, navTop-6) 实测命中 main#main.site-main /
+           .ybh-sc-card-body / div#content 这些内容元素，不是顶栏；
+         向上滑（顶栏滑回来，高 50）→ 死带 **28px**。
+       两种状态都不对，而"向下读"才是这条导航真正被用的时候。
+   做法：把 --fx-shell-h 还原成它的本意——「顶部被固定元素占掉多少」，
+        手机端这个量本来就是动态的，所以给两个状态：
+          · 顶栏收起 → 0，导航贴到 top:8（只剩设计意图里那 8px 呼吸位）；
+          · 顶栏可见 → 50，导航让到顶栏下面（顶栏是 z-index:999，导航在 #page 这个
+            z-index:1 的层叠上下文里只有 30，不让位就会被整条盖住）。
+        .fx-secnav 的 top 与 .fx-spy-target 的 scroll-margin-top 本来就都写成
+        calc(var(--fx-shell-h) + …)，所以**落点会跟着一起变**，不用另改一条：
+          导航占 [shell+8, shell+8+条高]，落点让位 = shell+56 / shell+66，
+          条高 34（≤720）/ 39（768~860）⇒ 两个状态下标题都还在导航下方 14~19px。
+   为什么覆写 --fx-shell-h，而不是给主站补一个 --ybh-shell-h：
+        --ybh-shell-h 是套件对**宿主**的约定（只有静态站的 shell v3 提供它，主站靠 70px 兜底），
+        在主站上定义它等于把桌面那份兜底语义也一起换了；而且它写在 css/ybh-fx.css ——
+        那是主题与 design-kit 两份副本必须逐字节一致的套件文件，动它要多同步一次 md5。
+        --fx-shell-h 是套件内部的消费变量，由主站专属的 css/ybh-home.css 覆写，
+        爆炸半径 = body.fx-on（只在首页加）× ≤860，静态站与其它页面一字不变。
+   降级：不认识 :has() 的浏览器只会少掉「顶栏收起 → 抬到 8」这一条，退回成
+        「导航恒贴 top:58」—— 顶栏可见时完全正确，顶栏收起时上方多 50px 空带（纯观感，
+        没有任何元素被遮住或读不到）。所以回退方向选的是**难看而不是坏掉**：
+        反过来把默认写成 0，无 :has() 的浏览器就会在顶栏可见时让导航整条压在
+        z-index:999 的顶栏底下（导航是 #page 层叠上下文里的 30），那是功能损伤。
+        本条移动吸顶本来就要求 overflow:clip（Chrome 90 / Safari 16），
+        :has() 是 Chrome 105 / Safari 15.4 / Firefox 121，落在同一片版本区间。 */
+@media (max-width: 860px) {
+  /* 回落值：顶栏真实高度（css/responsive.css:2-9 在 ≤860 把 .site-header 收成 50） */
+  body.fx-on {
+    --fx-shell-h: 50px;
+  }
+
+  /* js/nav.js 向下滚动时给顶栏加 .mo-hide（translateY(-100%) 整条滑走）——
+     顶栏不占屏幕了，预留量跟着归零，导航才贴回 top:8。 */
+  body.fx-on:has(.site-header.mo-hide) {
+    --fx-shell-h: 0px;
+  }
+}
+
+/* ============================================================
+   4) 快捷入口（六键单排）——只加装饰层，不碰定稿几何
+   ------------------------------------------------------------
+   定稿锁（ybh.css:7250-7271）：6 列 / min-height 54px / 图标文字同行 /
+   副题 display:none。本段的三件事都在按钮**内部**发生：
+     · .fx-edge  —— 渐变描边（子元素，不抢 .fx-spot 的 ::before）
+     · .ybh-cta-icon > .fx-halo —— 图标一圈旋转光环，只在悬停/聚焦时转
+     · .fx-lume  —— 悬停外发光（只动 box-shadow）
+   ============================================================ */
+body.fx-on .ybh-cta-btn {
+  position: relative;
+}
+
+body.fx-on .ybh-cta-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* 光环收小到 30px：默认 42px 会盖到紧邻的标签文字上 */
+body.fx-on .ybh-cta-icon .fx-halo {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+}
+
+/* 副题被藏了，标题链接的提示改由按钮 title 提供（见 home-cta.php） */
+body.fx-on .ybh-cta-btn--primary .fx-edge {
+  opacity: 1;
+}
+
+/* ============================================================
+   5) 站群直达胶囊
+   ------------------------------------------------------------
+   地址逐条取自统一顶栏菜单基线（work/2026-12-09/shell-v3/ybh-shell-menu.json），
+   与顶栏一致，不是凭空写的链接。
+   ============================================================ */
+body.fx-on .ybh-home-sites {
+  margin: 14px 0 2px;
+}
+
+body.fx-on .ybh-home-sites-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--fx-rim-a));
+}
+
+body.fx-on .fx-chips {
+  margin-top: 8px;
+  gap: 7px;
+}
+
+/* ============================================================
+   6) 标签探索器（就地筛选 + 切换排序 + 真实篇数）
+   ------------------------------------------------------------
+   工具条默认 display:none，只有 <html> 带 fx-js 时才出现 ⇒
+   **禁用 JS 时这一行的外观与改动前逐字一致**，不会留下一个打字没反应的输入框。
+   fx-js 由 inc/ybh/home-fx.php 的 <head> 内联脚本打上，跟 HTML 一起到达。
+   ============================================================ */
+body.fx-on .ybh-tag-row {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+body.fx-on .ybh-tag-tools {
+  display: none;
+}
+
+html.fx-js body.fx-on .ybh-tag-tools {
+  display: flex;
+  flex: 1 1 100%;
+  order: -1; /* 工具条整行提到标签流之上，窄屏不会被挤进标签中间 */
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+body.fx-on .ybh-tag-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 230px;
+  min-width: 120px;
+  padding: 3px 10px;
+  border: 1px solid var(--fx-home-edge);
+  border-radius: 999px;
+  background: var(--fx-home-card);
+  color: var(--fx-faint);
+}
+
+body.fx-on .ybh-tag-search:focus-within {
+  border-color: color-mix(in srgb, var(--fx-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fx-accent) 16%, transparent);
+}
+
+body.fx-on .ybh-tag-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12.5px;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+body.fx-on .ybh-tag-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+body.fx-on .ybh-tag-sort {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid var(--fx-home-edge);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity var(--ybh-dur) ease, border-color var(--ybh-dur) ease, color var(--ybh-dur) ease;
+}
+
+body.fx-on .ybh-tag-sort:hover {
+  opacity: 1;
+}
+
+body.fx-on .ybh-tag-sort[aria-pressed="true"] {
+  opacity: 1;
+  color: var(--fx-accent);
+  border-color: color-mix(in srgb, var(--fx-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--fx-accent) 12%, transparent);
+}
+
+body.fx-on .ybh-tag-count {
+  flex: none;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+/* 真实篇数上墙：原来只藏在 title 里，鼠标不悬停就完全看不到 */
+body.fx-on .ybh-tag-n {
+  margin-left: 3px;
+  font-size: 10px;
+  line-height: 1;
+  opacity: 0.52;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 搜索时让路：
+   · is-searching —— 折叠掉的 .ybh-tag-extra 一律放行，否则第 31 个之后的
+     标签永远搜不到，用户会以为这个标签不存在。特异性 (0,5,1) 盖过
+     ybh.css:728/740 那两条 nth-child 折叠规则（0,4,0），且**不依赖**媒体查询
+     是否命中；真正没匹配的仍由 .fx-hidden（!important）藏住。
+   · is-locked —— 「显示更多」此时没有意义，收掉。 */
+body.fx-on .ybh-tag-row.is-searching .ybh-tag-list > .ybh-tag {
+  display: inline-block;
+}
+
+body.fx-on .ybh-tag-more.is-locked {
+  display: none;
+}
+
+/* 空态（2026-12-10 P8）：筛到 0 条时给一句话，别只剩一片空白。
+   ⚠️ [hidden] 那条必须写：作者样式表**无条件压过** UA 的 [hidden]{display:none}
+   （不是比特异性，是比来源），只给 .ybh-tag-empty 写 display 就会把 hidden 顶穿，
+   变成「没搜索也常驻一行提示」。顺序上 [hidden] 放在后面，两者同特异性时后来者胜。 */
+body.fx-on .ybh-tag-empty {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border: 1px dashed var(--fx-home-edge);
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--fx-faint);
+  background: var(--fx-home-card);
+}
+
+body.fx-on .ybh-tag-empty[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  body.fx-on .ybh-tag-n {
+    display: none;
+  }
+
+  body.fx-on .ybh-tag-count {
+    display: none;
+  }
+}
+
+/* ============================================================
+   7) 三段式展示区
+   ------------------------------------------------------------
+   入场只做淡入，不做位移：定稿组合给 .ybh-sc-card 写了 `transform:none !important`，
+   表达的就是「目录行不该跳」。套件的 .fx-reveal 已改用独立 translate 属性，
+   不再被那条 !important 压掉 —— 所以这里反过来**主动尊重**原意图，
+   把位移关掉，只留淡入。逐卡淡入由 --fx-i 错峰（模板里封顶 11 档）。
+   ============================================================ */
+body.fx-on .ybh-sc-card.fx-reveal {
+  translate: none !important;
+}
+
+/* 目录行的悬停色带上一点皮肤色，与下载中心的行悬停同调 */
+body.fx-on .ybh-sc-card:hover {
+  background: color-mix(in srgb, var(--fx-accent) 8%, transparent) !important;
+}
+
+/* 章标题行动链接：套件 .fx-lume 的外发光在这里换成主站同款圆角与内距 */
+body.fx-on .ybh-sc-head-action a {
+  position: relative;
+}
+
+/* ============================================================
+   8) 文章列表卡片
+   ------------------------------------------------------------
+   卡片自带的入场动画（style.css:196 `opacity:0` + content-visibility，
+   配套 .ybh-reveal-fallback 兜底）已经存在，**不再叠第二套 .fx-reveal**，
+   否则两套 reveal 会互相决定谁先显形。这里只补一层悬停渐变描边。
+   ============================================================ */
+body.fx-on .post-list-thumb.fx-hover-rim > .fx-edge {
+  /* 卡片自己是 border-radius:var(--ybh-radius-lg)（ybh.css:1105），
+     .fx-edge 的 border-radius:inherit 正好接上 */
+  z-index: 3;
+}
+
+/* ============================================================
+   9) 低端机（html.ybh-lite）：常驻动画一律停掉
+   ------------------------------------------------------------
+   ybh.css:1424 已经用 `body *` 把 backdrop-filter 全关了，
+   但动画不在那条管辖区里，这里补上——与 prefers-reduced-motion 同一条路：
+   跑马灯改成手动横滑（第二份重复内容直接不显示）。
+   ============================================================ */
+html.ybh-lite body.fx-on .fx-ticker-track,
+html.ybh-lite body.fx-on .fx-dot,
+html.ybh-lite body.fx-on .fx-cue i,
+html.ybh-lite body.fx-on .fx-halo--spin-on-hover,
+html.ybh-lite body.fx-on .ybh-gateway-arc {
+  animation: none !important;
+}
+
+html.ybh-lite body.fx-on .fx-ticker {
+  overflow-x: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+html.ybh-lite body.fx-on .fx-ticker-set[aria-hidden="true"] {
+  display: none;
+}
+
+html.ybh-lite body.fx-on .fx-edge,
+html.ybh-lite body.fx-on .fx-halo {
+  display: none;
+}
+
+html.ybh-lite body.fx-on .fx-secnav {
+  background: var(--ybh-glass-bg-strong);
+}
+
+/* 横向溢出兜底：带子里任何 nowrap 撑破版心都会让 overflowX 断言红
+   （跑马灯自己有 overflow:hidden，胶囊行可换行，这里只收导航条） */
+body.fx-on .ybh-home-gateway,
+body.fx-on .ybh-home-sites {
+  max-width: 100%;
+}
+
+/* ============================================================
+   10) 移动端视觉微调（2026-12-10 站长追加：「手机端优化一下，不要大改」）
+   ------------------------------------------------------------
+   口径：**只收紧、只对齐、只摘掉触屏上永远触发不了的东西**。
+   六键 2 列 / 3 列、卡片单列、封面高度这些几何全归「定稿组合」
+   （ybh.css:7249-7271，带 !important），这里一条都不推翻，也不新增组件、
+   不新增类名（选择器全部复用上面已有的），不加字体、不加图片、不加 JS。
+
+   首屏不受影响的依据（不是"应该没事"，是结构性事实）：
+     · 本文件的块都在 #content 里，封面（#centerbg）在它上面，带子本来就落在折线之下；
+     · 没有任何 position:fixed / sticky 元素进入首屏（唯一吸顶的是 .fx-secnav，
+       它 sticky 的落点在 CTA 之后，滚到那里才出现）；
+     · 移动端吸底条 .ybh-mobile-actions 是上一轮就有的，本轮没动。
+   ============================================================ */
+
+/* 触屏上没有 hover：跟随指针的光斑（.fx-spot::before）、悬停才转的图标光环、
+   非主按钮的渐变描边（.fx-edge 默认 opacity:0，只有 :hover 才亮）永远不触发，
+   却各自占一个绘制层 —— 12 张列表卡就是 12 个白付的层。摘掉。
+   ⚠️ 主按钮（--primary）的描边是**常亮**的（见上方第 4 段），它是版式的一部分，
+      不属于"悬停装饰"，所以这里不关它 —— 关掉投稿按钮的蓝边是变丑，不是优化。
+   ⚠️ 用 (hover: none) 而不是 (max-width: 480px)：触屏平板同样命中，
+      而带鼠标的窄窗口不会误伤。verify_home.py 会把 matchMedia 的实际取值报出来。 */
+@media (hover: none) {
+  body.fx-on .fx-spot::before,
+  body.fx-on .ybh-cta-icon > .fx-halo,
+  body.fx-on .ybh-cta-btn:not(.ybh-cta-btn--primary) > .fx-edge,
+  body.fx-on .post-list-thumb.fx-hover-rim > .fx-edge {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  /* ① 过渡带：手机上带内距收到 12/14，眉标字距收紧（汉字 0.14em 在 390px 下显散），
+        跑马灯单条标题封顶 15ch —— 30ch 在窄屏会把"往右滑还有内容"变成"不知道还有内容"。 */
+  body.fx-on .ybh-home-gateway {
+    margin: 0 0 10px;
+    padding: 12px 14px 10px;
+    border-radius: 16px;
+  }
+
+  body.fx-on .ybh-gateway-inner {
+    gap: 5px;
+  }
+
+  body.fx-on .ybh-gateway-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  body.fx-on .fx-ticker-title {
+    max-width: 15ch;
+  }
+
+  /* 光晕在窄屏按水平方向收一点，否则左上的强调色团会压住第一行标题的字形 */
+  body.fx-on .ybh-gateway-aura {
+    left: -4%;
+    right: -4%;
+  }
+
+  /* ② 六键：定稿的 2 列在 390px 下每格约 170px，图标 + 4 字标题排一行刚好；
+        这里只把图标槽从 22px 收到 20px、按钮内距收到 7px，让"换个封面"这种
+        5 字标签不与图标挤在一起。min-height / 列数 / 副题一律不动。 */
+  body.fx-on .ybh-cta-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  body.fx-on .ybh-cta-icon .fx-halo {
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+  }
+
+  /* ③ 站群胶囊：一行两个在半屏下最舒服，字号收到 12.5px、间距 6px，
+        八个胶囊仍是两行，不会滚出「站群直达」标题的可视区。 */
+  body.fx-on .ybh-home-sites {
+    margin: 12px 0 2px;
+  }
+
+  body.fx-on .fx-chips {
+    margin-top: 7px;
+    gap: 6px;
+  }
+
+  body.fx-on .fx-chip {
+    font-size: 12.5px;
+    padding: 5px 10px;
+  }
+
+  /* ④ 标签工具条：搜索框吃掉剩余宽度，两个排序按钮给到 32px 触高度
+        （iOS/Android 的舒适下限），计数在 ≤480px 本来就藏了，不占位。 */
+  body.fx-on .ybh-tag-tools {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  body.fx-on .ybh-tag-sort {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+  }
+
+  body.fx-on .ybh-tag-input {
+    min-height: 32px;
+    font-size: 13px;
+  }
+
+  /* ⑤ 展示区目录行：**不动**。定稿把它写成 `padding:8px 2px!important` 的纯文字目录行
+        （ybh.css:7290），手机上已经够紧，任何加内距都是改版式；这里只留上面那条
+        触屏关悬停底色的规则（第 10 段开头的 @media (hover:none)）。 */
+}
+
+/* 超窄（iPhone SE / 老安卓，320–360px）：六键的 5 字标签会撞图标，
+   这时把图标收掉、只留文字 —— 这是收紧，不是改版：列数与行高一个没动。 */
+@media (max-width: 360px) {
+  body.fx-on .ybh-cta-icon {
+    display: none;
+  }
+
+  body.fx-on .ybh-cta-btn {
+    justify-content: center !important;
+    padding: 0 4px !important;
+  }
+
+  body.fx-on .fx-ticker-title {
+    max-width: 12ch;
+  }
+}

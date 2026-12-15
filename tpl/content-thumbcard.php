@@ -113,6 +113,21 @@ if (!function_exists('get_post_cover_html')) {
 
         // Determine post type
         $post_type = get_post_type();
+
+        /*
+         * 首页列表卡片的装饰开关（2026-12-10）。
+         * 套件样式只在首页 enqueue（inc/ybh/home-fx.php），所以在归档页/搜索页输出这些类
+         * 只会留下一堆不生效的垃圾；这里判定一次，非首页走**与改动前逐字相同**的输出路径。
+         */
+        $ybh_fx_home = function_exists('ybh_home_fx_is_home') && ybh_home_fx_is_home();
+
+        /* 时间标的「现在」（2026-12-11 修 E）：与跑马灯共用 inc/ybh/home-fx.php 的
+         * ybh_post_when()。以前这里直接调 poi_time_since()，没有未来/无效日期守卫，
+         * 于是同一篇文章列表写「3 小时前」、跑马灯留空。
+         * current_time('timestamp') 只是 time()+偏移 的算术，每篇调一次不影响性能。 */
+        $ybh_when_now = (int) current_time('timestamp');
+        $ybh_when_ts  = (int) strtotime($post->post_date);   // 只给上面的回落分支用
+
         if ($post_type == 'shuoshuo') {
             // shuoshuo 样式
             $cover_html = get_post_cover_html();
@@ -214,7 +229,12 @@ if (!function_exists('get_post_cover_html')) {
             $ai_excerpt = get_post_meta($post->ID, "ai_summon_excerpt", true);
             $excerpt = has_excerpt();
             ?>
-            <article class="post post-list-thumb" style ="<?php echo var_post_theme_color(get_the_ID()) != 'false' ? "--article-theme-highlight: " . var_post_theme_color(get_the_ID()) : ""; ?>" itemscope="" itemtype="http://schema.org/BlogPosting">
+            <article class="post post-list-thumb<?php echo $ybh_fx_home ? ' fx-hover-rim' : ''; ?>" style ="<?php echo var_post_theme_color(get_the_ID()) != 'false' ? "--article-theme-highlight: " . var_post_theme_color(get_the_ID()) : ""; ?>" itemscope="" itemtype="http://schema.org/BlogPosting">
+                <?php /* 悬停渐变描边（子元素，不抢伪元素）：只在首页挂（套件样式仅首页加载），
+                           归档/搜索页的输出与改动前逐字一致；style 属性一字未动。 */ ?>
+                <?php if ($ybh_fx_home) : ?>
+                    <span class="fx-edge" aria-hidden="true"></span>
+                <?php endif; ?>
                 <div class="post-thumb">
                     <a href="<?php the_permalink(); ?>"<?php echo $cover_var ? ' style="--ybh-cover:url(\'' . esc_url($cover_var) . '\')"' : ''; ?>>
                         <?php echo $cover_html; ?>
@@ -222,9 +242,21 @@ if (!function_exists('get_post_cover_html')) {
                 </div><!-- thumbnail-->
                 <div class="post-topbar">
                     <div class="post-date">
-                        <?php /* 第三参数 $text=true ⇒ 不输出「发布于」前缀，只留时间本身，
-                                 胶囊更短、压在封面上的遮挡更少 */ ?>
-                        <i class="fa-regular fa-clock"></i><?= esc_html(poi_time_since(strtotime($post->post_date), false, true)) ?>
+                        <?php /* 时间标口径（2026-12-11 修 E/F）：改走 inc/ybh/home-fx.php 的
+                                 ybh_post_when(..., 'list')，与首页「刚刚发出」跑马灯同一个函数、
+                                 同一套边界。它内部仍是 poi_time_since($ts, false, true)
+                                 （第三参数 $text=true ⇒ 不输出「发布于」前缀，只留时间本身，
+                                 胶囊更短、压在封面上的遮挡更少），另外多做两件事：
+                                   · post_date 在未来 → 给绝对日期 Y-m-d，不再给假的「N 小时前」；
+                                   · post_date 无效（空 / 0000-00-00 / 解析失败）→ 留空，
+                                     不再印 1970-01-01 这种荒谬日期。
+                                 30 天内正常日期与改动前逐字相同。
+                                 万一 home-fx.php 没载入（子主题单独引本模板），回落成绝对日期，
+                                 不报 fatal。 */ ?>
+                        <?php $ybh_when_txt = function_exists('ybh_post_when')
+                            ? ybh_post_when(strtotime($post->post_date), $ybh_when_now, 'list')
+                            : ($ybh_when_ts > 0 ? date('Y-m-d', $ybh_when_ts) : ''); ?>
+                        <i class="fa-regular fa-clock"></i><?= esc_html($ybh_when_txt) ?>
                         <?php if (is_sticky()) : ?>
                             &nbsp;<div class="post-top"><i class="fa-solid fa-chess-queen"></i><?php _e("Sticky", "sakurairo") ?></div>
                         <?php endif ?>

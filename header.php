@@ -198,10 +198,17 @@ header('X-Frame-Options: SAMEORIGIN');
         });
     });
 	</script>
-    <script src="<?= $core_lib_basepath . '/js/nav.js' ?>" defer></script>
+    <?php
+    $nav_src = $core_lib_basepath . '/js/nav.js';
+    if ($core_lib_basepath === get_template_directory_uri() && function_exists('ybh_asset_ver')) {
+        $nav_src = add_query_arg('ver', ybh_asset_ver('js/nav.js'), $nav_src);
+    }
+    ?>
+    <script src="<?= esc_url($nav_src) ?>" defer></script>
 </head>
 
 <body <?php body_class(); ?>>
+    <?php wp_body_open(); ?>
     <?php if (iro_opt('preload_animation', 'true')) : ?>
         <div id="preload">
             <li data-id="3" class="active">
@@ -249,7 +256,7 @@ header('X-Frame-Options: SAMEORIGIN');
         // Logo Section - Only process if logo or text is configured
         if (iro_opt('iro_logo') || !empty($nav_text_logo['text'])): ?>
             <div class="site-branding">
-                <a href="<?= esc_url(home_url('/')); ?>">
+                <a href="<?= esc_url(home_url('/')); ?>" data-no-pjax>
                     <?php if (iro_opt('iro_logo')): ?>
                         <div class="site-title-logo">
                             <img alt="<?= esc_attr(get_bloginfo('name')); ?>"
@@ -275,6 +282,12 @@ header('X-Frame-Options: SAMEORIGIN');
                         }
                         echo $ybh_title_style !== '' ? ' style="' . $ybh_title_style . '"' : '';
                         ?>>
+                            <?php if (!iro_opt('iro_logo') && strtoupper(trim($nav_text_logo['text'])) === 'YBH') : ?>
+                                <svg class="ybh-nib" width="33" height="33" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+                                    <path d="M4 27C7 13 17 6 34 3l-5 10-7 3 5-1c-5 8-10 11-19 12l15-14C14 19 8 24 2 34l-1-1z"/>
+                                    <path d="M24 26q0 4 5 5-5 0-5 5-1-5-5-5 4-1 5-5M7 1q0 5 5 5-5 0-5 5-1-5-5-5 4 0 5-5"/>
+                                </svg>
+                            <?php endif; ?>
                             <?php echo esc_html($nav_text_logo['text']); ?>
                         </div>
                     <?php endif; ?>

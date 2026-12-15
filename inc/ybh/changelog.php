@@ -47,6 +47,18 @@ function ybh_changelog_entries()
     $entries = array(
 
         array(
+            'version' => '1.3.81',
+            'date'    => '2026-12-16',
+            'title'   => '星鲸飞过书页，YBH 换上插画新封面',
+            'items'   => array(
+                array('type' => 'feat', 'scope' => '首页', 'text' => '电脑和手机各有一幅星鲸插画。点击「换个封面」可继续使用随机图库，也能随时恢复原画。'),
+                array('type' => 'feat', 'scope' => '浏览', 'text' => '九个分类配上独立插画。章节导航跟随阅读位置，标签支持就地搜索和排序。'),
+                array('type' => 'feat', 'scope' => '阅读', 'text' => '文章新增预计阅读时间和大字阅读，浏览器会记住字号偏好。'),
+                array('type' => 'feat', 'scope' => '写作', 'text' => '投稿页用不同颜色区分保存草稿和提交。拥有投稿权限的用户可以从个人资料页直接开始写作。'),
+            ),
+        ),
+
+        array(
             'version' => '1.3.80',
             'date'    => '2026-12-06',
             'title'   => '音乐 / 绘画投稿补齐：接入 REST 供 App 使用，列表卡片能一眼认出形式',
