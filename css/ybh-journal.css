@@ -282,12 +282,20 @@ body #centerbg .ybh-cover-foot .top-social li > a {
   border-radius: 50%;
   background: #0723544a;
 }
+body #centerbg .ybh-cover-foot .top-social li > a:has(img) {
+  background: #f5f9ffef;
+  box-shadow: 0 2px 8px #10285833;
+}
 body #centerbg .ybh-cover-foot .top-social li > a img {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 0;
-  filter: brightness(0) invert(1);
+  background: transparent;
+  box-shadow: none;
+  filter: none;
   animation: none;
 }
 body #centerbg .ybh-down { grid-column: 2; color: white !important; filter: drop-shadow(0 2px 4px #143470); }
@@ -354,7 +362,7 @@ body #centerbg .ybh-cover-tools [hidden], body #centerbg .ybh-cover-tools[hidden
   body #centerbg .ybh-down { display: none; }
   .ybh-cover-tools { flex-wrap: wrap; justify-content: end; max-width: 100%; }
   .ybh-constellation i:nth-child(2) { top: 9%; left: 77%; }
-  .ybh-constellation i:nth-child(1) { top: 28%; left: 10%; }
+  .ybh-constellation i:nth-child(1) { top: 28%; left: 4%; }
   .ybh-constellation i:nth-child(4) { top: 14%; left: 89%; }
   .ybh-constellation i:nth-child(5) { top: 48%; left: 79%; }
 }
