@@ -65,34 +65,34 @@
 :lang(zh):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-CN):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-Hans):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','PingFang SC','Microsoft YaHei','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang SC','Microsoft YaHei','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(zh-TW):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-Hant):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(zh-HK):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-MO):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'PingFang HK','Microsoft JhengHei','Noto Sans CJK HK','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang HK','Microsoft JhengHei','Noto Sans CJK HK','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(ja):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans CJK JP','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter','YBH Legacy Marks','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans CJK JP','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(ko):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter','YBH Legacy Marks','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 @font-face {
-  font-family: 'YBH Sans';
+  font-family: 'YBH Legacy Kai';
   src: url('https://www.yibianhui.cn/wp-content/uploads/ybh-fonts/slice/LXGWWenKai-Regular.subset.woff2') format('woff2');
   font-weight: 400;
   font-style: italic;
@@ -102,7 +102,7 @@
 }
 
 @font-face {
-  font-family: 'YBH Sans';
+  font-family: 'YBH Legacy Kai';
   src: url('https://www.yibianhui.cn/wp-content/uploads/ybh-fonts/slice/LXGWWenKai-Regular.subset.woff2') format('woff2');
   font-weight: 700;
   font-style: italic;
@@ -112,7 +112,7 @@
 }
 
 @font-face {
-  font-family: 'YBH Sans';
+  font-family: 'YBH Legacy Marks';
   src: url('https://www.yibianhui.cn/wp-content/uploads/ybh-fonts/slice/SarasaUiSC-Regular.subset.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
@@ -122,7 +122,7 @@
 }
 
 @font-face {
-  font-family: 'YBH Sans';
+  font-family: 'YBH Legacy Marks';
   src: url('https://www.yibianhui.cn/wp-content/uploads/ybh-fonts/slice/SarasaUiSC-Bold.subset.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
@@ -7436,61 +7436,52 @@ body .ybh-showcase > .stat-capsules-container {
 /* ---------- 6) 兜底：新笺履痕不出现（段位选项已关，双保险） ---------- */
 body [data-section="latest"] { display: none !important; }
 
-/* =========================================================================
-   T86 · WK 楷体：语言字形族 + 首页 4 个使用点（2026-10-21）
-   规则来源：_work/FONT-CONTRACT.md §WK 使用规则 / §首页 WK 使用点。
+/* Korean-only, non-overlapping slices. See fonts/ybh-wk-kr-0902/OFL.txt. */
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/jamo.woff2') format('woff2');unicode-range:U+1100-11FF,U+3130-318F,U+A960-A97F,U+D7B0-D7FF,U+FFA0-FFDC}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/ko-ac00.woff2') format('woff2');unicode-range:U+AC00-B7FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/ko-b800.woff2') format('woff2');unicode-range:U+B800-C3FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/ko-c400.woff2') format('woff2');unicode-range:U+C400-CFFF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/ko-d000.woff2') format('woff2');unicode-range:U+D000-D7A3}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-5000.woff2') format('woff2');unicode-range:U+3400-4FFF,U+5000-57FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-5800.woff2') format('woff2');unicode-range:U+5800-5FFF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-6000.woff2') format('woff2');unicode-range:U+6000-67FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-6800.woff2') format('woff2');unicode-range:U+6800-6FFF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-7000.woff2') format('woff2');unicode-range:U+7000-77FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-7800.woff2') format('woff2');unicode-range:U+7800-7FFF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-8000.woff2') format('woff2');unicode-range:U+8000-87FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-8800.woff2') format('woff2');unicode-range:U+8800-8FFF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-9000.woff2') format('woff2');unicode-range:U+9000-97FF}
+@font-face{font-family:'YBH WK Korean Web';font-weight:400;font-style:italic;font-display:swap;src:local('LXGWWenKaiKR-Regular'),url('../fonts/ybh-wk-kr-0902/han-9800.woff2') format('woff2');unicode-range:U+9800-9FFF,U+F900-FAFF,U+20000-2EE5F,U+2F800-2FA1F,U+30000-3347F}
 
-   · WK 四族的 @font-face 统一是 font-style:italic（直立楷体面），元素必须声明
-     italic 才会命中该面；font-synthesis:weight 关闭倾斜合成、只留粗体合成，
-     避免浏览器把直立楷体再机械斜一次。
-   · WK 四族已删拉丁区，西文由 Inter Italic 接管，所以每个栈都是「WK → Inter」。
-   · 语言分层：默认/简体 → YBH WK；繁体 → YBH WK TC；日文 → YBH WK JP；
-     韩文 → YBH WK KR；每层再用 'YBH WK' 兜底跨区汉字。
-   · 选择器全部带 body 前缀 + !important，稳定压过本文件第 1 行的旧规则
-     （旧 .ybh-kai-italic 是 font-style:normal，且族栈里没有 Inter）。
-   ========================================================================= */
+/* Preserve registered variable sources: 69/619 at 400, 500 and 700 (and intermediate
+   values). Keep the weight chosen by each component, not three duplicate downloads.
+   Set the language at the nearest lang boundary, not an arbitrary ancestor. */
+:root, [lang] {
+  --ybh-wk-face: 'YBH WK';
+  --ybh-wk-tail: 'Inter','YBH Kai','YBH Legacy Kai','YBH Sans','YBH Emoji','Noto Color Emoji','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif;
+}
+[lang]:is(:lang(zh-Hant),:lang(zh-TW),:lang(zh-HK),:lang(zh-MO)) { --ybh-wk-face: 'YBH WK TC','YBH WK'; }
+[lang]:lang(ja) { --ybh-wk-face: 'YBH WK JP','YBH WK'; }
+[lang]:lang(ko) { --ybh-wk-face: 'YBH WK Korean Web','YBH WK KR','YBH WK'; }
 
-/* ---------- 1) 基础族：默认 / 简体 ---------- */
-body .ybh-kai-italic {
-  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
+/* The old :lang() rules also target links and inline spans, overriding inheritance.
+   Keep titles serif and emphasized text italic across nested markup, never icon/code nodes. */
+body :is(.entry-title,.cat-title,.main-title,.archive-title,.post-title h3,.post-title h1,
+         .ybh-sc-head-zh,.ybh-sc-card-title,.ybh-sc-col-title,.bento-card-title,.bento-card-subtitle)
+     :where(a,span,strong,small,b,mark):not([class*="fa-"],.fa,.fas,.far,.fab,.dashicons,[class*="icon"]) {
+  font-family: 'YBH Serif','Noto Serif SC','YBH Emoji','Noto Color Emoji','TH-Tshyn',serif !important;
+}
+body :is(.ybh-kai-italic,.header-info p,[data-section="collections"] .ybh-sc-col-sub,.site-footer .footer_info,
+         .ybh-sc-head-kicker,:is(.entry-content,.entry-summary,.comment-content) :is(em,i):not([class])),
+body :is(.ybh-kai-italic,.header-info p,[data-section="collections"] .ybh-sc-col-sub,.site-footer .footer_info,
+         .ybh-sc-head-kicker,:is(.entry-content,.entry-summary,.comment-content) :is(em,i):not([class]))
+     :where(a,span,strong,small,b,mark):not([class*="fa-"],.fa,.fas,.far,.fab,.dashicons,[class*="icon"]) {
+  font-family: var(--ybh-wk-face),var(--ybh-wk-tail) !important;
   font-style: italic !important;
   font-synthesis: weight;
 }
 
-/* ---------- 2) 语言字形族（:lang 由 html/body 继承，与本文件第 1 行既有写法一致） ---------- */
-/* 2.1 繁体：TC 字形优先，'YBH WK' 兜底跨区汉字 */
-body :lang(zh-Hant) .ybh-kai-italic,
-body :lang(zh-TW) .ybh-kai-italic,
-body :lang(zh-HK) .ybh-kai-italic,
-body :lang(zh-MO) .ybh-kai-italic {
-  font-family: 'YBH WK TC', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
-}
-
-/* 2.2 日文：Klee One 字形优先 */
-body :lang(ja) .ybh-kai-italic,
-body :lang(ja-JP) .ybh-kai-italic {
-  font-family: 'YBH WK JP', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
-}
-
-/* 2.3 韩文：谚文区优先 */
-body :lang(ko) .ybh-kai-italic,
-body :lang(ko-KR) .ybh-kai-italic {
-  font-family: 'YBH WK KR', 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
-}
-
-/* ---------- 3) 首页 WK 使用点（仅契约列出的 4 处，不扩大） ---------- */
-/* 3.1 首页题记：.focusinfo > .header-info > p（只改字号/字距/行高，不改颜色，
-       亮色 var(--theme-skin) 与暗色 body.dark 的配色继续生效） */
 body .header-info p {
-  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
   font-size: 16px !important;
   letter-spacing: 0.02em;
   line-height: 1.8;
@@ -7498,9 +7489,6 @@ body .header-info p {
 
 /* 3.2 「辑刊连载」卡片副题 */
 body [data-section="collections"] .ybh-sc-col-sub {
-  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
   font-size: 13px !important;
   letter-spacing: 0.01em;
 }
@@ -7508,18 +7496,12 @@ body [data-section="collections"] .ybh-sc-col-sub {
 /* 3.3 页脚题记：footer.site-footer > .site-info > p.footer_info
        （类名已用 main-home/live-now.html 线上快照逐字核对） */
 body .site-footer .footer_info {
-  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
   font-size: 15px !important;
   opacity: 0.92;
 }
 
 /* 3.4 段首中文功能副题（模板新增 span；英文小标 .ybh-sc-head-en 的大写与字距不动） */
 body .ybh-sc-head-kicker {
-  font-family: 'YBH WK', 'Inter', 'YBH Kai', 'PingFang SC', 'Microsoft YaHei', 'YBH Emoji', 'Noto Color Emoji', 'TH-Tshyn', sans-serif !important;
-  font-style: italic !important;
-  font-synthesis: weight;
   font-size: 13px !important;
   letter-spacing: 0.02em;
   margin-top: 2px;
@@ -7630,5 +7612,139 @@ body .ybh-sc-head-kicker {
 
   body [data-section="collections"] .ybh-sc-col-title {
     font-size: 13px !important;
+  }
+}
+
+/* Top-level menu disclosures. The desktop popup sits above the scrolling nav. */
+nav .menu > .ybh-submenu-ready > .sub-menu {
+  top: 100%;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  transform: translateX(-50%);
+  transition: none;
+  z-index: 2;
+}
+
+nav .menu > .ybh-submenu-ready:not(.ybh-submenu-open) > .sub-menu {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+nav .menu > .ybh-submenu-open > .sub-menu,
+nav .menu > li:not(.ybh-submenu-ready):is(:hover, :focus-within) > .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+nav .menu > .ybh-submenu-ready > .sub-menu[popover] {
+  display: none;
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  transform: none;
+  overflow-y: auto;
+  color: inherit;
+}
+
+nav .menu > .ybh-submenu-ready > .sub-menu[popover]:popover-open {
+  display: flex;
+}
+
+.site-header > .nav-search-wrapper > nav.ybh-submenu-fallback-open {
+  overflow: visible !important;
+}
+
+nav .menu > .ybh-submenu-ready.ybh-submenu-open > .sub-menu:not([popover]) {
+  transform: translateX(-50%);
+}
+
+nav .menu > .ybh-submenu-ready > .sub-menu a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ybh-submenu-ready :is([aria-controls], .sub-menu a):focus-visible {
+  outline: 2px solid var(--ybh-accent, currentColor);
+  outline-offset: -2px;
+}
+
+.mobile-nav .ybh-submenu-ready > .sub-menu:not(.open) {
+  visibility: hidden;
+}
+
+.mobile-nav .ybh-submenu-label-trigger > .open_submenu {
+  display: none;
+}
+
+.mobile-nav .ybh-submenu-label-trigger > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-left: 0;
+  padding: 0 10px;
+}
+
+.mobile-nav .ybh-submenu-label-trigger > a::after,
+nav .menu .ybh-submenu-label-trigger > a::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.4em;
+  height: 0.4em;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+nav .menu .ybh-submenu-label-trigger > a::before {
+  order: 1;
+  margin-inline-start: 0.45em;
+  margin-top: -0.2em;
+}
+
+.mobile-nav .ybh-submenu-label-trigger > a[aria-expanded="true"]::after,
+nav .menu .ybh-submenu-label-trigger > a[aria-expanded="true"]::before {
+  transform: rotate(225deg);
+}
+
+.ybh-sc-swipe-hint {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .ybh-sc-swipe-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 7px 10px;
+    border-inline-start: 3px solid var(--ybh-accent, currentColor);
+    border-radius: 0 6px 6px 0;
+    background-color: rgba(128, 128, 128, 0.12);
+    color: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .ybh-sc-swipe-hint > span {
+    font: 700 19px/1 system-ui, sans-serif;
+  }
+
+  body .ybh-sc-snap-track {
+    scroll-padding-inline: 0;
+    padding-inline-end: 0;
+  }
+
+  body .ybh-sc-snap-track.has-more-collections {
+    padding-inline-end: 36px;
+  }
+
+  body [data-section="collections"] .ybh-sc-snap-track > .ybh-sc-col {
+    flex-basis: 100% !important;
+    max-width: 100% !important;
   }
 }

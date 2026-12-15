@@ -1043,55 +1043,123 @@ const BrowserDetect = {
 //以上仅新版导航栏，以下是通用部分
 document.addEventListener("DOMContentLoaded", () => {
 
-    //防止子菜单量子叠加
-    const menuItems = document.querySelectorAll('nav .menu > li');
-    let activeSubMenu = null;
+    let openSubmenu = null;
+    let submenuPinned = false;
 
-    menuItems.forEach(item => {
-        const subMenu = item.querySelector('.sub-menu');
+    function placeDesktopSubmenu(entry) {
+        if (!entry?.popover) return;
+        const { item, panel } = entry;
+        const anchor = item.getBoundingClientRect();
+        const gutter = 8;
+        const maxLeft = document.documentElement.clientWidth - panel.offsetWidth - gutter;
+        const centeredLeft = anchor.left + (anchor.width - panel.offsetWidth) / 2;
+        panel.style.left = Math.max(gutter, Math.min(centeredLeft, maxLeft)) + 'px';
+        panel.style.top = anchor.bottom - 1 + 'px';
+        panel.style.maxHeight = Math.max(0, window.innerHeight - anchor.bottom - gutter) + 'px';
+    }
 
-        if (!subMenu) return;
-
-        //鼠标移入时激活子菜单
-        item.addEventListener('mouseenter', () => {
-            if (activeSubMenu && activeSubMenu !== subMenu) {
-                //有且仅有一个激活
-                activeSubMenu.classList.remove('active');
+    function setOpenSubmenu(entry, pinned = false) {
+        const previous = openSubmenu;
+        openSubmenu = entry;
+        submenuPinned = pinned;
+        if (previous !== entry) {
+            if (previous) {
+                previous.item.classList.remove('ybh-submenu-open');
+                previous.panel.classList.remove('open');
+                previous.panel.inert = true;
+                previous.trigger.setAttribute('aria-expanded', 'false');
+                if (previous.popover) previous.panel.hidePopover();
+                previous.fallbackNav?.classList.remove('ybh-submenu-fallback-open');
             }
+            if (entry) {
+                entry.item.classList.add('ybh-submenu-open');
+                entry.panel.classList.add('open');
+                entry.panel.inert = false;
+                entry.trigger.setAttribute('aria-expanded', 'true');
+                entry.fallbackNav?.classList.add('ybh-submenu-fallback-open');
+                if (entry.popover) {
+                    // 下拉层不能被平板宽度下顶栏的横向滚动容器裁切。
+                    entry.panel.showPopover();
+                    placeDesktopSubmenu(entry);
+                }
+            }
+        }
+    }
 
-            //更新并激活当前子菜单
-            subMenu.classList.add('active');
-            activeSubMenu = subMenu;
+    const menuItems = document.querySelectorAll(
+        '.site-header nav .menu > li, .sakura_nav .menu > li, .mobile-nav .menu > li'
+    );
+    menuItems.forEach((item, index) => {
+        const panel = item.querySelector(':scope > .sub-menu');
+        const link = item.querySelector(':scope > a');
+        if (!panel || !link) return;
+
+        const mobile = Boolean(item.closest('.mobile-nav'));
+        const arrow = item.querySelector(':scope > .open_submenu');
+        const placeholder = !link.getAttribute('href') || link.getAttribute('href') === '#';
+        const trigger = !placeholder && mobile && arrow ? arrow : link;
+        const popover = !mobile && typeof panel.showPopover === 'function';
+        const fallbackNav = !mobile && !popover ? item.closest('nav') : null;
+        const entry = { item, panel, trigger, popover, fallbackNav };
+
+        item.classList.add('ybh-submenu-ready');
+        panel.id ||= 'ybh-submenu-' + index;
+        panel.inert = true;
+        trigger.setAttribute('aria-controls', panel.id);
+        trigger.setAttribute('aria-expanded', 'false');
+        if (popover) panel.setAttribute('popover', 'manual');
+        if (placeholder || trigger === arrow) {
+            trigger.setAttribute('role', 'button');
+            trigger.removeAttribute('aria-haspopup');
+            trigger.tabIndex = 0;
+            if (trigger === arrow) trigger.setAttribute('aria-label', link.textContent.trim());
+            item.classList.toggle('ybh-submenu-label-trigger', placeholder);
+            trigger.addEventListener('click', event => {
+                event.preventDefault();
+                setOpenSubmenu(openSubmenu === entry && submenuPinned ? null : entry, true);
+            });
+        }
+
+        trigger.addEventListener('keydown', event => {
+            if (event.key === ' ' && (placeholder || trigger === arrow)) {
+                event.preventDefault();
+                trigger.click();
+            } else if (event.key === 'Enter' && trigger === arrow) {
+                event.preventDefault();
+                trigger.click();
+            } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setOpenSubmenu(entry, true);
+                panel.querySelector('a[href]')?.focus();
+            }
         });
+        item.addEventListener('keydown', event => {
+            if (openSubmenu === entry && event.key === 'Escape') {
+                event.preventDefault();
+                setOpenSubmenu(null);
+                trigger.focus();
+            }
+        });
+        item.addEventListener('focusout', event => {
+            if (openSubmenu === entry && !item.contains(event.relatedTarget)) setOpenSubmenu(null);
+        });
+        if (!mobile) {
+            item.addEventListener('pointerenter', event => {
+                if (event.pointerType === 'mouse' && !submenuPinned &&
+                    !openSubmenu?.panel.contains(document.activeElement)) setOpenSubmenu(entry);
+            });
+            item.addEventListener('pointerleave', event => {
+                if (event.pointerType === 'mouse' && openSubmenu === entry && !submenuPinned &&
+                    !panel.contains(document.activeElement)) setOpenSubmenu(null);
+            });
+        }
     });
-    //放叠加结束
-
-    //子菜单对齐
-    const subMenus = document.querySelectorAll("nav .menu > li .sub-menu");
-
-    subMenus.forEach(subMenu => {
-        const MainMenu = subMenu.parentElement;
-
-        // 获取渲染后的宽度
-        const MainMenuWidth = MainMenu.getBoundingClientRect().width;
-        const subMenuWidth = subMenu.getBoundingClientRect().width;
-
-        // 偏移计算，确保子菜单居中
-        const offsetX = (subMenuWidth - MainMenuWidth) / 2;
-
-        // 设置初始样式
-        const BasicSubMenuStyle = `translateY(-10px) translateX(${offsetX}px)`;
-        subMenu.style.transform = BasicSubMenuStyle;
-
-        // 设置偏移量
-        MainMenu.addEventListener("mouseenter", () => {
-            subMenu.style.transform = `translateY(0) translateX(${offsetX}px)`;
-        });
-        MainMenu.addEventListener("mouseleave", () => {
-            subMenu.style.transform = BasicSubMenuStyle;
-        });
+    document.addEventListener('click', event => {
+        if (openSubmenu && !openSubmenu.item.contains(event.target)) setOpenSubmenu(null);
     });
-    //子菜单对齐结束
+    document.addEventListener('pjax:complete', () => setOpenSubmenu(null));
+    window.addEventListener('resize', () => setOpenSubmenu(null));
+    window.addEventListener('scroll', () => placeDesktopSubmenu(openSubmenu), { capture: true, passive: true });
 
     //以下是窄屏/移动端通用部分
     //移动端菜单开关
@@ -1178,6 +1246,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function closeMenu(panel, button,CloseDirect = false) {
+        if (panel === moNavMenu && openSubmenu && panel?.contains(openSubmenu.item)) {
+            setOpenSubmenu(null);
+        }
 
         if (CloseDirect){ //直接关闭，hover不需要考虑背景动画顺序
             panel.classList.remove("open");
@@ -1323,37 +1394,11 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    //二级菜单
-    document.querySelectorAll(".open_submenu").forEach(function (toggle) {
-        toggle.addEventListener("click", function (event) {
-            event.stopPropagation();
-
-            let parentLi = this.closest("li");
-            let currentSubMenu = parentLi.querySelector(".sub-menu");
-
-            //互斥
-            document.querySelectorAll(".sub-menu.open").forEach(otherSubMenu => {
-                if (otherSubMenu !== currentSubMenu) {
-                    otherSubMenu.classList.remove("open");
-                    let otherToggle = otherSubMenu.closest("li").querySelector(".open_submenu");
-                    if (otherToggle) {
-                        otherToggle.classList.remove("open");
-                    }
-                }
-            });
-
-            if (currentSubMenu) {
-                currentSubMenu.classList.toggle("open");
-                this.classList.toggle("open");
-            }
-        });
-    });
-
-    // 点击选项关闭
     document.querySelectorAll(".mobile-nav a, .mo_toc_panel a").forEach(link => {
-        link.addEventListener("click", () => {
-                closeMenu(moNavMenu, moNavButton);
-                closeMenu(moTocMenu, moTocButton);
+        link.addEventListener("click", event => {
+            if (event.defaultPrevented) return;
+            closeMenu(moNavMenu, moNavButton);
+            closeMenu(moTocMenu, moTocButton);
         });
     });
 
@@ -1406,17 +1451,6 @@ document.addEventListener("DOMContentLoaded", () => {
             moTocMenu.removeEventListener("transitionend", panelOrderAnime);
             activeAllButton();
         }
-
-        // 关闭所有展开的二级菜单
-        document.querySelectorAll(".sub-menu.open").forEach(function (subMenu) {
-            if (!subMenu.contains(event.target)) {
-                subMenu.classList.remove("open");
-                let submenuToggle = subMenu.closest("li").querySelector(".open_submenu");
-                if (submenuToggle) {
-                    submenuToggle.classList.remove("open");
-                }
-            }
-        });
     });
 
     //自动收起搜索界面
@@ -1492,13 +1526,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     moTocMenu.removeEventListener("transitionend", panelOrderAnime);
                     activeAllButton();
 
-                    // 同时关闭所有展开的二级菜单
-                    document.querySelectorAll(".mobile-nav .sub-menu.open").forEach(function (subMenu) {
-                        subMenu.classList.remove("open");
-                    });
-                    document.querySelectorAll(".mobile-nav .open_submenu.open").forEach(function (toggle) {
-                        toggle.classList.remove("open");
-                    });
+                    if (openSubmenu && moNavMenu.contains(openSubmenu.item)) setOpenSubmenu(null);
                 } else {
                     // 向上滚动
                     moHeader.classList.remove("mo-hide");
