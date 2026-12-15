@@ -3243,10 +3243,17 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
     function login_CAPTCHA()
     {
         include_once('inc/classes/Captcha.php');
-        $img = new Sakura\API\Captcha;
+        $numeric_login = current_filter() === 'login_form';
+        $img = new Sakura\API\Captcha($numeric_login);
         $test = $img->create_captcha_img();
-        echo '<p><label for="captcha" class="captcha"><img id="captchaimg" width="120" height="40" style="border-radius: 8px;" src="', $test['data'], '"><input type="text" name="yzm" id="yzm" class="input" value="" size="20" tabindex="4" placeholder="请输入验证码"><input type="hidden" name="timestamp" value="', $test['time'], '"><input type="hidden" name="id" value="', $test['id'], '">'
-            . "</label></p>";
+        $prompt = $numeric_login ? '请输入图片中的 6 位数字' : '请输入验证码';
+        $format = $numeric_login ? ' inputmode="numeric" pattern="[0-9]{6}" maxlength="6"' : '';
+        $image_size = $numeric_login ? 'width="175" height="50"' : 'width="120" height="40"';
+        echo '<p><label for="yzm" class="captcha">', esc_html($prompt),
+            '<img id="captchaimg" ', $image_size, ' style="border-radius: 8px;" alt="验证码图片" src="',
+            esc_attr($test['data']), '"><input type="text" name="yzm" id="yzm" class="input" value="" size="20" tabindex="4"',
+            $format, '><input type="hidden" name="timestamp" value="', esc_attr((string) $test['time']),
+            '"><input type="hidden" name="id" value="', esc_attr($test['id']), '"></label></p>';
     }
     add_action('login_form', 'login_CAPTCHA');
     add_action('register_form', 'login_CAPTCHA');
@@ -3257,8 +3264,8 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
      */
     function CAPTCHA_CHECK($user, $username, $password)
     {
-        // Skip captcha check if it's a passwordless login
-        if (isset($_POST['skip_captcha_check']) && $_POST['skip_captcha_check'] == '1') {
+        // 无密码流程只承认前置认证器已经确认的用户。
+        if ($user instanceof WP_User && $password === '') {
             return $user;
         }
         
@@ -3268,15 +3275,18 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
             // 网页登录表单提交时 $_POST 恒非空，下面的验证码逻辑完全不受影响。
             return $user;
         }
-        if (!(isset($_POST['yzm']) && !empty(trim($_POST['yzm'])))) {
+        $captcha = $_POST['yzm'] ?? null;
+        $timestamp = $_POST['timestamp'] ?? null;
+        $id = $_POST['id'] ?? null;
+        if (!is_string($captcha) || trim($captcha) === '') {
             return new WP_Error('prooffail', '<strong>错误</strong>：验证码为空！');
         }
-        if (!isset($_POST['timestamp']) || !isset($_POST['id']) || !preg_match('/^[\w$.\/]+$/', $_POST['id']) || !ctype_digit($_POST['timestamp'])) {
+        if (!is_string($timestamp) || !ctype_digit($timestamp) || !is_string($id)) {
             return new WP_Error('prooffail', '<strong>错误</strong>：非法数据');
         }
         include_once('inc/classes/Captcha.php');
-        $img = new Sakura\API\Captcha;
-        $check = $img->check_captcha($_POST['yzm'], $_POST['timestamp'], $_POST['id']);
+        $img = new Sakura\API\Captcha(true);
+        $check = $img->check_captcha(trim($captcha), (int) $timestamp, $id);
         if ($check['code'] == 5) {
             return $user;
         }
@@ -3292,17 +3302,8 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
             var loginForm = document.getElementById('loginform');
             if (!loginForm) return;
             
-            // Add hidden field for skipping captcha check
-            var hiddenField = document.createElement('input');
-            hiddenField.type = 'hidden';
-            hiddenField.name = 'skip_captcha_check';
-            hiddenField.id = 'skip_captcha_check';
-            hiddenField.value = '0';
-            loginForm.appendChild(hiddenField);
-            
             // Get elements once at initialization
             var passwordField = document.getElementById('user_pass');
-            var captchaImg = document.getElementById('captchaimg');
             var yzmField = document.getElementById('yzm');
             
             // Find the captcha container (the parent element that contains the captcha)
@@ -3326,15 +3327,11 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
                     if (captchaContainer) {
                         captchaContainer.style.display = 'none';
                     }
-                    
-                    hiddenField.value = '1';
                 } else {
                     // Show captcha elements
                     if (captchaContainer) {
                         captchaContainer.style.display = '';
                     }
-                    
-                    hiddenField.value = '0';
                 }
             }
             
