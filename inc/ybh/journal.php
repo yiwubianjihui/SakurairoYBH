@@ -48,8 +48,10 @@ function ybh_journal_category_cover($slug, $fallback = '')
 {
     $slugs = array('novel', 'thsis', 'modern-poems-and-lyrics', 'ancient-passage',
         'additions', 'narritive', 'huo', 'log-and-notification', 'uncategorized');
-    if (!in_array($slug, $slugs, true) || !apply_filters('ybh_journal_category_art', true, $slug)) {
+    // 当前站点第九栏是翻译作品，沿用漂流瓶插画，同时兼容早期的拾遗分类。
+    $art = 'translation' === $slug ? 'uncategorized' : $slug;
+    if (!in_array($art, $slugs, true) || !apply_filters('ybh_journal_category_art', true, $slug)) {
         return $fallback;
     }
-    return get_template_directory_uri() . '/img/journal/' . $slug . '.webp';
+    return get_template_directory_uri() . '/img/journal/' . $art . '.webp';
 }
