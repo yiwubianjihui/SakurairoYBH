@@ -18,9 +18,18 @@
 (function () {
   'use strict';
 
-  function nativeSubmit(form) {
-    var orig = HTMLFormElement.prototype.submit;
-    orig.call(form);
+  function nativeSubmit(form, submitter) {
+    var action;
+    if (submitter && submitter.form === form && submitter.name && !submitter.disabled) {
+      // Native submit() omits the clicked button from the form data.
+      action = document.createElement('input');
+      action.type = 'hidden';
+      action.name = submitter.name;
+      action.value = submitter.value;
+      form.appendChild(action);
+    }
+    try { HTMLFormElement.prototype.submit.call(form); }
+    finally { if (action) { action.remove(); } }
   }
 
   function onSubmit(e) {
@@ -30,7 +39,7 @@
     // 让主题/插件的提交拦截收不到这个事件
     e.stopImmediatePropagation();
     e.preventDefault();
-    nativeSubmit(form);
+    nativeSubmit(form, e.submitter);
   }
 
   // 捕获阶段（第三个参数 true）：比主题绑在冒泡阶段的处理器更早拿到事件
@@ -43,17 +52,39 @@
       forms[i].setAttribute('data-no-pjax', '');
       forms[i].setAttribute('data-no-ajax', '');
     }
-    // 「全选本页」：复选框用了 form="ybh-st-bulk" 关联到外部表单，不能用 form.elements 找
-    var selall = document.getElementById('ybh-st-selall');
-    if (selall && !selall.getAttribute('data-bound')) {
-      selall.setAttribute('data-bound', '1');
-      selall.addEventListener('click', function () {
-        var boxes = document.querySelectorAll('.ybh-st input[form="ybh-st-bulk"]');
-        for (var j = 0; j < boxes.length; j++) { boxes[j].checked = true; }
-      });
-    }
+    bindReviewSelection();
     bindFmtButtons();
     bindPaneNav();
+  }
+
+  function bindReviewSelection() {
+    var form = document.getElementById('ybh-st-bulk');
+    if (!form || form.dataset.selectionBound) { return; }
+    form.dataset.selectionBound = '1';
+    var fields = Array.from(form.elements);
+    var boxes = fields.filter(function (input) { return input.type === 'checkbox' && input.name === 'ids[]'; });
+    var actions = fields.filter(function (button) { return button.type === 'submit'; });
+    var selectAll = document.getElementById('ybh-st-selall');
+    var clear = document.getElementById('ybh-st-clear');
+    var status = document.getElementById('ybh-st-selection');
+    function refresh() {
+      var count = boxes.filter(function (box) { return box.checked; }).length;
+      status.textContent = status.dataset.format.replace('%d', String(count));
+      selectAll.disabled = count === boxes.length;
+      clear.disabled = !count;
+      actions.forEach(function (button) { button.disabled = !count; });
+    }
+    selectAll.addEventListener('click', function () {
+      boxes.forEach(function (box) { box.checked = true; });
+      refresh();
+    });
+    clear.addEventListener('click', function () {
+      boxes.forEach(function (box) { box.checked = false; });
+      refresh();
+    });
+    boxes.forEach(function (box) { box.addEventListener('change', refresh); });
+    selectAll.hidden = clear.hidden = status.hidden = !boxes.length;
+    refresh();
   }
 
   /*

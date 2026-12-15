@@ -184,6 +184,20 @@ function ybh_studio_route()
         $wp_query->is_404 = false;
     }
     status_header(200);
+    /*
+     * 按页禁索引。
+     *
+     * `/i18n/` 是站内翻译工作台，它的 URL 是「语言 × 文章」的组合
+     * （`?tl=ja&tab=articles&post=2105` …），约 300 篇 × 7 种语言 ≈ 2000 个入口。
+     * 爬虫一旦发现这个空间就会成片抓取 —— 2026-10-30 实测 meta-externalagent
+     * 单日请求 23 万次，直接把 Cloudflare Workers 的免费配额（10 万/天）打爆，
+     * 全站跟着报超限。
+     *
+     * 用响应头而不是只靠 robots.txt：robots 只是"建议"，X-Robots-Tag 是响应事实，
+     * 两者叠加才能真正劝退。翻译页对搜索没有价值（同一篇内容的语言变体），
+     * 禁掉不影响收录。
+     */
+    header('X-Robots-Tag: noindex, nofollow', true);
     if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
     if (!defined('DONOTCACHEOBJECT')) { define('DONOTCACHEOBJECT', true); }
     nocache_headers();
@@ -193,9 +207,6 @@ function ybh_studio_route()
      * `/i18n/[object HTMLInputElement]` → 404）。这段脚本在捕获阶段拦下提交，
      * 改走浏览器原生 POST。必须在 get_header() 之前 enqueue 才会进 <head>。
      */
-    wp_enqueue_script('ybh-studio', get_template_directory_uri() . '/js/ybh-studio.js',
-        array(), defined('YBH_VERSION') ? YBH_VERSION : null, true);
-
     /*
      * T68b：AJAX 片段端点 —— `?partial=pane` 只输出右栏 HTML（词条详情 + 提案）。
      * 前端（js/ybh-studio.js）拦截左栏词条点击，fetch 这个片段就地替换，
@@ -209,6 +220,10 @@ function ybh_studio_route()
         exit;
     }
 
+    $studio_dir = get_template_directory();
+    $studio_uri = get_template_directory_uri();
+    wp_enqueue_style('ybh-studio', $studio_uri . '/css/ybh-studio.css', array(), filemtime($studio_dir . '/css/ybh-studio.css'));
+    wp_enqueue_script('ybh-studio', $studio_uri . '/js/ybh-studio.js', array(), filemtime($studio_dir . '/js/ybh-studio.js'), true);
     get_header();
     echo '<main id="main" class="site-main ybh-st-main" role="main">' . ybh_studio_render() . '</main>';
     get_footer();
@@ -241,6 +256,7 @@ function ybh_studio_render()
     // Crowdin 式左右分栏：左边选词条，右边看它的全部提案与输入框。选中项走 `?unit=`（服务端渲染，无需 JS）
     $unit = isset($_GET['unit']) ? preg_replace('~[^a-f0-9]~i', '', (string) wp_unslash($_GET['unit'])) : '';
     $is_admin = current_user_can('manage_options');
+    if ($tab === 'review' && !$is_admin) { $tab = 'strings'; }
     $can_propose = is_user_logged_in() && current_user_can('edit_posts');
     $me = is_user_logged_in() ? (string) wp_get_current_user()->display_name : '';
 
@@ -277,7 +293,7 @@ function ybh_studio_render()
           <span class="ybh-st__logo">YBH</span>
           <div>
             <h1>翻译工作室</h1>
-            <p>界面文案与文章都可以在这里提提案，管理员批准后**立刻对全站生效**。</p>
+            <p>界面文案与文章都可以在这里提提案，管理员批准后<strong>立刻对全站生效</strong>。</p>
           </div>
         </div>
         <div class="ybh-st__head-right">
@@ -321,8 +337,9 @@ function ybh_studio_render()
         if ($is_admin) { $tabs['review'] = array('待审', count($pending)); }
         foreach ($tabs as $k => $v) {
             printf(
-                '<a class="ybh-st__tab%s" href="%s">%s%s</a>',
+                '<a class="ybh-st__tab%s"%s href="%s">%s%s</a>',
                 $tab === $k ? ' is-on' : '',
+                $tab === $k ? ' aria-current="page"' : '',
                 esc_url(ybh_studio_url(array('tl' => $lang, 'tab' => $k, 'f' => $filter, 'q' => $q))),
                 esc_html($v[0]),
                 $v[1] ? ' <b>' . (int) $v[1] . '</b>' : ''
@@ -369,7 +386,7 @@ function ybh_studio_render()
       <?php elseif ($tab === 'mine') : ?>
         <?php echo ybh_studio_view_list($mine, '你还没有提过提案。'); ?>
       <?php else : ?>
-        <?php echo ybh_studio_view_review($pending, $lang); ?>
+        <?php echo ybh_studio_view_review($pending, $lang, $page); ?>
       <?php endif; ?>
 
     </div>
@@ -514,7 +531,7 @@ function ybh_studio_view_strings($entries, $approved, $auto, $by_mid, $lang, $fi
     ob_start();
     ?>
     <form class="ybh-st__toolbar" method="get" action="<?php echo esc_url(home_url('/' . YBH_STUDIO_SLUG . '/')); ?>">
-      <input type="hidden" name="lang" value="<?php echo esc_attr($lang); ?>" />
+      <input type="hidden" name="tl" value="<?php echo esc_attr($lang); ?>" />
       <input type="hidden" name="tab" value="strings" />
       <span class="ybh-st__chips">
         <?php
@@ -625,7 +642,7 @@ function ybh_studio_string_pane($sel, $lang, $can_propose, $is_admin)
           </div>
 
           <h3 class="ybh-st__h3">全部提案 <span><?php echo count($ps); ?> 条</span>
-            <em class="ybh-st__rule">规则：票数最高者生效；票数相同取**时间更晚**的一条</em></h3>
+            <em class="ybh-st__rule">规则：票数最高者生效；票数相同取<strong>时间更晚</strong>的一条</em></h3>
           <?php if (!$ps) : ?>
             <p class="ybh-st__empty">还没有人提提案 —— 你可以在下面第一个提交。</p>
           <?php else : ?>
@@ -798,13 +815,13 @@ function ybh_studio_view_articles($lang, $by_obj, $can_propose, $page, $q)
     ob_start();
     ?>
     <form class="ybh-st__toolbar" method="get" action="<?php echo esc_url(home_url('/' . YBH_STUDIO_SLUG . '/')); ?>">
-      <input type="hidden" name="lang" value="<?php echo esc_attr($lang); ?>" />
+      <input type="hidden" name="tl" value="<?php echo esc_attr($lang); ?>" />
       <input type="hidden" name="tab" value="articles" />
       <input class="ybh-st__search" type="search" name="q" value="<?php echo esc_attr($q); ?>" placeholder="搜索文章标题…" />
       <button class="ybh-st__btn" type="submit">搜索</button>
       <span class="ybh-st__count">共 <?php echo (int) $query->found_posts; ?> 篇 · <?php echo (int) max(1, $query->max_num_pages); ?> 页</span>
     </form>
-    <p class="ybh-st__hint">文章**默认显示原文**；这里的提案被批准后，读者在文章页切换语言即可看到，并会**署上提案者**的名字（译者）。</p>
+    <p class="ybh-st__hint">文章<strong>默认显示原文</strong>；这里的提案被批准后，读者在文章页切换语言即可看到，并会<strong>署上提案者</strong>的名字（译者）。</p>
     <div class="ybh-st__rows">
       <?php if (!$query->posts) : ?>
         <p class="ybh-st__empty">没有匹配的文章。</p>
@@ -931,7 +948,7 @@ function ybh_studio_view_article($post_id, $lang, $can_propose, $is_admin = fals
           <b><?php echo (int) $done; ?>/<?php echo (int) count($segments); ?> · <?php echo (int) $pct; ?>%</b></div>
         <div class="ybh-st__bar"><span style="width:<?php echo (int) $pct; ?>%"></span></div>
       </div>
-      <p class="ybh-st__hint">每段批准后先存着；**全部段落都批准**时才会拼成整篇译文对外生效。列表、图片、脚注等结构永远保持原样。</p>
+      <p class="ybh-st__hint">每段批准后先存着；<strong>全部段落都批准</strong>时才会拼成整篇译文对外生效。列表、图片、脚注等结构永远保持原样。</p>
       <p class="ybh-st__langs">
         <?php foreach (ybh_languages() as $ybh_c => $ybh_i) :
             $ybh_on = ($ybh_c === $lang);
@@ -1056,8 +1073,13 @@ function ybh_studio_view_list($items, $empty)
 }
 
 /** 视图：待审（管理员，支持批量） */
-function ybh_studio_view_review($pending, $lang)
+function ybh_studio_view_review($pending, $lang, $page = 1)
 {
+    $total = count($pending);
+    $per_page = 30;
+    $last_page = max(1, (int) ceil($total / $per_page));
+    $page = max(1, min($page, $last_page));
+    $pending = array_slice($pending, ($page - 1) * $per_page, $per_page);
     ob_start();
     ?>
     <?php
@@ -1075,12 +1097,14 @@ function ybh_studio_view_review($pending, $lang)
       <?php wp_nonce_field('ybh_studio', '_ybh_nonce'); ?>
     </form>
     <div class="ybh-st__toolbar">
-      <span class="ybh-st__count">待审 <?php echo count($pending); ?> 条</span>
-      <button class="ybh-st__btn" type="button" id="ybh-st-selall">全选本页</button>
+      <span class="ybh-st__count">待审 <?php echo (int) $total; ?> 条</span>
+      <span class="fx-studio-selection" id="ybh-st-selection" role="status" data-format="<?php echo esc_attr(ybh_t('已选 %d 条')); ?>" hidden></span>
+      <button class="ybh-st__btn" type="button" id="ybh-st-selall" hidden>全选本页</button>
+      <button class="ybh-st__btn" type="button" id="ybh-st-clear" hidden><?php ybh_e('清除选择'); ?></button>
       <button class="ybh-st__btn ok" type="submit" form="ybh-st-bulk" name="review_action" value="approve">批量批准</button>
       <button class="ybh-st__btn no" type="submit" form="ybh-st-bulk" name="review_action" value="reject">批量驳回</button>
     </div>
-    <p class="ybh-st__hint">批准后**立刻对全站生效**：界面文案写入正式译文并重建语言包；文章写入标题/正文并把提案者署名为译者。可随时撤销。</p>
+    <p class="ybh-st__hint">批准后<strong>立刻对全站生效</strong>：界面文案写入正式译文并重建语言包；文章写入标题/正文并把提案者署名为译者。可随时撤销。</p>
     <div class="ybh-st__rows">
       <?php if (!$pending) : ?><p class="ybh-st__empty">没有待审提案。</p><?php endif; ?>
       <?php foreach ($pending as $p) : ?>
@@ -1113,6 +1137,16 @@ function ybh_studio_view_review($pending, $lang)
           </article>
         <?php endforeach; ?>
       </div>
+      <?php if ($last_page > 1) : ?>
+        <nav class="ybh-st__pager fx-studio-review-pages">
+          <?php foreach (array(-1 => '上一页', 1 => '下一页') as $step => $label) : ?>
+            <?php if ($page + $step >= 1 && $page + $step <= $last_page) : ?>
+              <a class="ybh-st__btn" href="<?php echo esc_url(ybh_studio_url(array('tl' => $lang, 'tab' => 'review', 'p' => $page + $step))); ?>"><?php ybh_e($label); ?></a>
+            <?php endif; ?>
+          <?php endforeach; ?>
+          <span aria-current="page"><?php echo (int) $page; ?> / <?php echo (int) $last_page; ?></span>
+        </nav>
+      <?php endif; ?>
     <?php
     return (string) ob_get_clean();
 }
