@@ -4,7 +4,7 @@
     "en": "Writing Studio",
     "ja": "執筆室",
     "fr": "Studio d'écriture",
-    "ru": "Мастерская",
+    "ru": "Мастерская письма",
     "es": "Estudio de escritura"
   },
   "写作": {
@@ -108,7 +108,7 @@
     "en": "Unsaved changes",
     "ja": "未保存の変更があります",
     "fr": "Modifications non enregistrées",
-    "ru": "Есть несохранённые изменения",
+    "ru": "Несохранённые изменения",
     "es": "Hay cambios sin guardar"
   },
   "保存草稿": {
@@ -162,7 +162,7 @@
   "改稿草稿": {
     "zh-Hant": "改稿草稿",
     "en": "Revision draft",
-    "ja": "修正下書き",
+    "ja": "修正の下書き",
     "fr": "Brouillon de révision",
     "ru": "Черновик правки",
     "es": "Borrador de revisión"
@@ -170,17 +170,17 @@
   "改稿待审": {
     "zh-Hant": "改稿待審",
     "en": "Revision pending review",
-    "ja": "修正審査待ち",
-    "fr": "Révision en attente de validation",
+    "ja": "修正の審査待ち",
+    "fr": "Révision à valider",
     "ru": "Правка на проверке",
-    "es": "Revisión pendiente de aprobación"
+    "es": "Revisión por aprobar"
   },
   "改稿已退回": {
     "zh-Hant": "改稿已退回",
     "en": "Revision returned",
     "ja": "修正が差し戻されました",
     "fr": "Révision renvoyée",
-    "ru": "Правка возвращена на доработку",
+    "ru": "Правка возвращена",
     "es": "Revisión devuelta"
   },
   "已通过": {
@@ -211,7 +211,7 @@
     "zh-Hant": "原文仍在線",
     "en": "Original is still live",
     "ja": "元の記事は公開中です",
-    "fr": "L'original est toujours en ligne",
+    "fr": "L'original reste en ligne",
     "ru": "Оригинал всё ещё опубликован",
     "es": "El original sigue publicado"
   },
@@ -283,7 +283,7 @@
     "zh-Hant": "沒有待審的改稿",
     "en": "No revisions pending review",
     "ja": "審査待ちの修正はありません",
-    "fr": "Aucune révision en attente de validation",
+    "fr": "Aucune révision à valider",
     "ru": "Нет правок на проверке",
     "es": "No hay revisiones pendientes"
   },
@@ -340,7 +340,7 @@
     "en": "Allow trackbacks",
     "ja": "トラックバックを許可",
     "fr": "Autoriser les rétroliens",
-    "ru": "Разрешить обратные ссылки",
+    "ru": "Разрешить трекбэки и пингбэки",
     "es": "Permitir trackbacks"
   },
   "特色图片": {
@@ -523,7 +523,7 @@
     "zh-Hant": "音樂投稿",
     "en": "Music submission",
     "ja": "音楽投稿",
-    "fr": "Soumission musicale",
+    "fr": "Soumission de musique",
     "ru": "Музыкальная заявка",
     "es": "Envío de música"
   },
@@ -571,25 +571,25 @@
     "zh-Hant": "收起設定",
     "en": "Hide settings",
     "ja": "設定を隠す",
-    "fr": "Masquer",
-    "ru": "Скрыть",
-    "es": "Ocultar"
+    "fr": "Masquer les réglages",
+    "ru": "Скрыть настройки",
+    "es": "Ocultar ajustes"
   },
   "收起选项栏": {
     "zh-Hant": "收起選項欄",
-    "en": "Hide settings",
-    "ja": "設定を隠す",
-    "fr": "Masquer",
-    "ru": "Скрыть",
-    "es": "Ocultar"
+    "en": "Hide options bar",
+    "ja": "オプションバーを隠す",
+    "fr": "Masquer la barre d'options",
+    "ru": "Скрыть панель параметров",
+    "es": "Ocultar barra de opciones"
   },
   "作者与发布设置": {
     "zh-Hant": "作者與發佈設定",
-    "en": "Author and publishing",
+    "en": "Author and publishing settings",
     "ja": "著者と公開設定",
-    "fr": "Auteur et publication",
-    "ru": "Автор и публикация",
-    "es": "Autor y publicación"
+    "fr": "Réglages de l'auteur et de la publication",
+    "ru": "Настройки автора и публикации",
+    "es": "Ajustes de autor y publicación"
   },
   "文章封面": {
     "zh-Hant": "文章封面",
@@ -617,42 +617,186 @@
   },
   "已提交审核，等待站长处理": {
     "zh-Hant": "已提交審核，等待站長處理",
-    "en": "Submitted for review",
-    "ja": "審査待ちです",
-    "fr": "Envoyé pour validation",
-    "ru": "Отправлено на проверку",
-    "es": "Enviado a revisión"
+    "en": "Submitted for review. Waiting for the site owner.",
+    "ja": "審査に提出しました。管理者の対応をお待ちください。",
+    "fr": "Soumis à validation. En attente du responsable du site.",
+    "ru": "Отправлено на проверку. Ожидает решения администратора сайта.",
+    "es": "Enviado a revisión. En espera del administrador del sitio."
   },
   "返回我的文章": {
     "zh-Hant": "回到我的文章",
     "en": "Back to my posts",
     "ja": "自分の記事に戻る",
-    "fr": "Mes articles",
-    "ru": "Мои статьи",
-    "es": "Mis artículos"
+    "fr": "Retour à mes articles",
+    "ru": "Вернуться к моим статьям",
+    "es": "Volver a mis entradas"
   },
   "阅读改稿": {
     "zh-Hant": "閱讀改稿",
     "en": "Read revision",
     "ja": "修正稿を読む",
     "fr": "Lire la révision",
-    "ru": "Читать правки",
+    "ru": "Читать правку",
     "es": "Leer revisión"
   },
   "没有待审的改稿。": {
     "zh-Hant": "沒有待審的改稿。",
     "en": "No revisions pending review.",
     "ja": "審査待ちの修正稿はありません。",
-    "fr": "Aucune révision en attente.",
+    "fr": "Aucune révision à valider.",
     "ru": "Нет правок на проверке.",
     "es": "No hay revisiones pendientes."
   },
   "通过并更新原文": {
     "zh-Hant": "通過並更新原文",
-    "en": "Approve and update original",
-    "ja": "承認して原文を更新",
-    "fr": "Valider et publier",
-    "ru": "Одобрить и обновить",
-    "es": "Aprobar y actualizar"
+    "en": "Approve and update the original",
+    "ja": "承認して元の記事を更新",
+    "fr": "Approuver et mettre à jour l'original",
+    "ru": "Одобрить и обновить оригинал",
+    "es": "Aprobar y actualizar el original"
+  },
+  "章节导航": {
+    "zh-Hant": "章節導覽",
+    "en": "Jump to section",
+    "ja": "章へ移動",
+    "fr": "Aller à la section",
+    "ru": "К разделу",
+    "es": "Ir a la sección"
+  },
+  "添加小标题后可跳转": {
+    "zh-Hant": "加入小標題後可跳轉",
+    "en": "Add headings to navigate",
+    "ja": "見出しを追加すると移動できます",
+    "fr": "Ajoutez des titres pour naviguer",
+    "ru": "Добавьте заголовки для навигации",
+    "es": "Añade encabezados para navegar"
+  },
+  "导出文本": {
+    "zh-Hant": "匯出文字",
+    "en": "Export text",
+    "ja": "テキスト出力",
+    "fr": "Exporter le texte",
+    "ru": "Скачать текст",
+    "es": "Exportar texto"
+  },
+  "无标题": {
+    "zh-Hant": "無標題",
+    "en": "Untitled",
+    "ja": "無題",
+    "fr": "Sans titre",
+    "ru": "Без названия",
+    "es": "Sin título"
+  },
+  "字": {
+    "zh-Hant": "字",
+    "en": "characters",
+    "ja": "文字",
+    "fr": "caractères",
+    "ru": "симв.",
+    "es": "caracteres"
+  },
+  "分钟": {
+    "zh-Hant": "分鐘",
+    "en": "min",
+    "ja": "分",
+    "fr": "min",
+    "ru": "мин",
+    "es": "min"
+  },
+  "已发布": {
+    "zh-Hant": "已發佈",
+    "en": "Published",
+    "ja": "公開済み",
+    "fr": "Publié",
+    "ru": "Опубликовано",
+    "es": "Publicado"
+  },
+  "已保存为草稿": {
+    "zh-Hant": "已儲存為草稿",
+    "en": "Draft saved",
+    "ja": "下書きを保存しました",
+    "fr": "Brouillon enregistré",
+    "ru": "Черновик сохранён",
+    "es": "Borrador guardado"
+  },
+  "已更新并发布": {
+    "zh-Hant": "已更新並發佈",
+    "en": "Published article updated",
+    "ja": "公開記事を更新しました",
+    "fr": "Article mis à jour",
+    "ru": "Статья обновлена",
+    "es": "Entrada actualizada"
+  },
+  "已安排定时发布": {
+    "zh-Hant": "已排程發佈",
+    "en": "Publication scheduled",
+    "ja": "公開を予約しました",
+    "fr": "Publication programmée",
+    "ru": "Публикация запланирована",
+    "es": "Publicación programada"
+  },
+  "我的文章": {
+    "zh-Hant": "我的文章",
+    "en": "My articles",
+    "ja": "自分の記事",
+    "fr": "Mes articles",
+    "ru": "Мои статьи",
+    "es": "Mis entradas"
+  },
+  "这篇文章已发布。保存修改会立即更新原文。": {
+    "zh-Hant": "這篇文章已發佈。儲存修改會立即更新原文。",
+    "en": "This article is live. Saving updates it immediately.",
+    "ja": "この記事は公開中です。保存するとすぐに反映されます。",
+    "fr": "Cet article est en ligne. Les modifications enregistrées sont immédiatement visibles.",
+    "ru": "Статья опубликована. Сохранённые изменения сразу видны читателям.",
+    "es": "Esta entrada está publicada. Al guardar se actualizará de inmediato."
+  },
+  "网络连接异常，请先导出文本。": {
+    "zh-Hant": "網路連線異常，請先匯出文字。",
+    "en": "Connection lost. Export your text first.",
+    "ja": "接続できません。先にテキストを保存してください。",
+    "fr": "Connexion perdue. Exportez votre texte.",
+    "ru": "Нет соединения. Сначала скачайте текст.",
+    "es": "Sin conexión. Exporta primero el texto."
+  },
+  "正在排版…": {
+    "zh-Hant": "正在排版…",
+    "en": "Preparing preview…",
+    "ja": "プレビューを作成中…",
+    "fr": "Mise en page…",
+    "ru": "Подготовка…",
+    "es": "Preparando vista previa…"
+  },
+  "已载入本地副本，尚未保存。": {
+    "zh-Hant": "已載入本機副本，尚未儲存。",
+    "en": "Local copy restored. Not saved yet.",
+    "ja": "ローカルコピーを復元しました。未保存です。",
+    "fr": "Copie locale restaurée. Non enregistrée.",
+    "ru": "Локальная копия восстановлена. Ещё не сохранено.",
+    "es": "Copia local restaurada. Aún sin guardar."
+  },
+  "发现本地副本": {
+    "zh-Hant": "發現本機副本",
+    "en": "Local copy found",
+    "ja": "ローカルコピーがあります",
+    "fr": "Copie locale trouvée",
+    "ru": "Найдена локальная копия",
+    "es": "Copia local encontrada"
+  },
+  "线上版本已变化，恢复后请核对": {
+    "zh-Hant": "線上版本已變更，復原後請核對",
+    "en": "Online version changed. Check after restoring.",
+    "ja": "オンライン版が更新されました。復元後に確認してください。",
+    "fr": "Version en ligne modifiée. Vérifiez après restauration.",
+    "ru": "Версия на сайте изменилась. Проверьте после восстановления.",
+    "es": "La versión en línea ha cambiado. Revisa al restaurar."
+  },
+  "已保存在本机": {
+    "zh-Hant": "已儲存在本機",
+    "en": "Saved on this device",
+    "ja": "この端末に保存済み",
+    "fr": "Enregistré sur cet appareil",
+    "ru": "Сохранено на устройстве",
+    "es": "Guardado en este dispositivo"
   }
 }

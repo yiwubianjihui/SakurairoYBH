@@ -1,0 +1,29 @@
+/* Feedback is a single form, with a clear distinction between text and optional context. */
+.ybh-fb-main{--ink:#182f53;--paper:#fffefb;--line:#d4dfeb;--wash:#f0f5fa;--muted:#496078;padding:16px}
+.dark .ybh-fb-main{--ink:#edf3ff;--paper:#18273a;--line:#38506b;--wash:#21344b;--muted:#bbcde2}
+.ybh-fb-main .ybh-fb{box-sizing:border-box;width:min(100%,780px);margin:24px auto 70px;background:var(--paper);color:var(--ink);padding:0;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 26px 56px -30px #102d5940}
+.ybh-fb-main .ybh-fb__cover{padding:clamp(24px,5vw,42px);background:linear-gradient(110deg,#081f48f2 10%,#103663b8 57%,#11316052),url('../img/ybh-sky-whale.webp') center 47%/cover}
+.ybh-fb-main .ybh-fb__title{color:white;font:700 clamp(26px,4vw,36px)/1.4 var(--journal-serif,serif);margin:0 0 10px}
+.ybh-fb-main .ybh-fb__title:before{content:"✦";color:#ffe19e;font-size:.7em;margin-right:.65em}
+.ybh-fb-main .ybh-fb__desc{margin:0;color:#fff;max-width:32em;opacity:1;line-height:1.8}
+.ybh-fb-main .ybh-fb__form{display:grid;grid-template-columns:1fr 1.5fr;gap:20px;padding:clamp(18px,4vw,36px)}
+.ybh-fb-main .ybh-fb__form>*{min-width:0;grid-column:1/-1}
+.ybh-fb-main .ybh-fb__row{margin:0}
+.ybh-fb-main .ybh-fb__row:has(:is(select,#ybh-fb-contact)){grid-column:auto}
+.ybh-fb-main .ybh-fb__row label{font-weight:600;opacity:1;margin-bottom:7px}
+.ybh-fb-main .ybh-fb__row :is(input,select,textarea){width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:16px;line-height:1.65;padding:10px 12px;border-radius:6px}
+.ybh-fb-main .ybh-fb__row :is(select,input){height:46px}
+.ybh-fb-main #ybh-fb-length{display:block;text-align:right;color:var(--muted);font:13px/1.6 system-ui;font-variant-numeric:tabular-nums}
+.ybh-fb-main .ybh-fb__source{display:flex;gap:10px;align-items:center;color:var(--muted);background:var(--wash);padding:12px 15px;font-size:14px;border-radius:7px;line-height:1.6;cursor:pointer}
+.ybh-fb-main .ybh-fb__source input{width:18px;height:18px;flex-shrink:0;accent-color:#23578d}
+.ybh-fb-main .ybh-fb__source code{display:block;overflow-wrap:anywhere;white-space:normal;color:inherit;padding:0;background:none}
+.ybh-fb-main .ybh-fb__btn{border:0;min-height:46px;background:#143560;color:#fff;border-radius:6px;font-weight:600;justify-self:end;padding:10px 32px;cursor:pointer}
+.ybh-fb-main .ybh-fb__btn:hover{background:#234f89}
+.ybh-fb-main .ybh-fb__btn:disabled{opacity:.6;cursor:wait}
+.ybh-fb-main .ybh-fb__msg{margin:24px 24px 0;font-size:15px;color:var(--ink);border-inline-start:4px solid #3d8966}
+.ybh-fb-main .ybh-fb__msg.err{border-color:#d67855}
+@media(max-width:620px){
+ .ybh-fb-main{padding:4px}
+ .ybh-fb-main .ybh-fb__form{grid-template-columns:minmax(0,1fr);gap:15px}
+ .ybh-fb-main .ybh-fb__btn{width:100%}
+}

@@ -72,7 +72,7 @@ add_action('manage_ybh_feedback_posts_custom_column', function ($col, $post_id) 
         echo esc_html((string) get_post_meta($post_id, '_ybh_fb_contact', true));
     } elseif ($col === 'ybh_fb_page') {
         $u = (string) get_post_meta($post_id, '_ybh_fb_page', true);
-        echo $u !== '' ? '<a href="' . esc_url($u) . '" target="_blank" rel="noopener">' . esc_html(wp_basename((string) parse_url($u, PHP_URL_PATH) ?: $u)) . '</a>' : '—';
+        echo $u !== '' ? '<a href="' . esc_url($u) . '" target="_blank" rel="noopener">' . esc_html((string) wp_parse_url($u, PHP_URL_HOST) . (string) wp_parse_url($u, PHP_URL_PATH)) . '</a>' : '—';
     }
 }, 10, 2);
 
@@ -107,10 +107,27 @@ function ybh_feedback_route()
     if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
     nocache_headers();
 
+    remove_action('wp_footer', 'ybh_console_hint', 100);
+    wp_enqueue_style('ybh-feedback', get_template_directory_uri() . '/css/ybh-feedback.css',
+        array(), ybh_asset_ver('css/ybh-feedback.css'));
     get_header();
     echo '<main id="main" class="site-main ybh-fb-main" role="main">' . ybh_feedback_render() . '</main>';
     get_footer();
     exit;
+}
+
+// A feedback page needs a location, never the visitor's query string or fragment.
+function ybh_feedback_source($url)
+{
+    if (!is_string($url) || $url === '') return '';
+    $parts = wp_parse_url($url);
+    $host = strtolower($parts['host'] ?? '');
+    if (!preg_match('/^(?:[a-z0-9-]+\.)*yibianhui\.cn$/D', $host)) return '';
+    $path = $parts['path'] ?? '/';
+    if (strlen($path) > 280 || preg_match('~(?:^|/)(?:v3-[a-z0-9]{16,}|wp-admin|wp-login\.php|wp-json)(?:/|$)~i', $path)) {
+        $path = '/';
+    }
+    return esc_url_raw('https://' . $host . $path, array('https'));
 }
 
 /** 表单页（含提交结果提示） */
@@ -127,18 +144,20 @@ function ybh_feedback_render()
     );
     $notice = '';
     if ($msg !== '' && isset($msg_map[$msg])) {
-        $notice = '<p class="ybh-fb__msg ' . ($msg_map[$msg][1] ? 'ok' : 'err') . '">' . esc_html($msg_map[$msg][0]) . '</p>';
+        $notice = '<p role="status" class="ybh-fb__msg ' . ($msg_map[$msg][1] ? 'ok' : 'err') . '">' . esc_html($msg_map[$msg][0]) . '</p>';
     }
 
     // 带上"从哪来"：站内链接进来的（?from=…）预填来源页
-    $from = isset($_GET['from']) ? esc_url_raw(wp_unslash((string) $_GET['from'])) : '';
+    $from = ybh_feedback_source(wp_unslash($_GET['from'] ?? ''));
     $me = wp_get_current_user();
 
     ob_start();
     ?>
     <div class="ybh-fb">
+      <header class="ybh-fb__cover">
       <h1 class="ybh-fb__title"><?php echo esc_html(ybh_t('反馈')); ?></h1>
       <p class="ybh-fb__desc"><?php echo esc_html(ybh_t('发现问题、想纠错、或有想法，都写在这里。不需要登录；留联系方式的话我们能回复你。')); ?></p>
+      </header>
       <?php echo $notice; ?>
       <form class="ybh-fb__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <input type="hidden" name="action" value="ybh_feedback_send" />
@@ -164,13 +183,16 @@ function ybh_feedback_render()
 
         <div class="ybh-fb__row">
           <label for="ybh-fb-body"><?php echo esc_html(ybh_t('内容')); ?></label>
-          <textarea id="ybh-fb-body" name="ybh_fb_body" rows="7" maxlength="5000" required
+          <textarea aria-describedby="ybh-fb-length" id="ybh-fb-body" name="ybh_fb_body" rows="7" maxlength="5000" required
                     placeholder="<?php echo esc_attr(ybh_t('越具体越好：哪个页面、什么操作、期望什么')); ?>"></textarea>
+          <small id="ybh-fb-length">0 / 5000</small>
         </div>
 
         <?php if ($from !== '') : ?>
-          <p class="ybh-fb__hint"><?php echo esc_html(ybh_t('将附上来源页面')); ?>：<code><?php echo esc_html($from); ?></code></p>
-          <input type="hidden" name="ybh_fb_page" value="<?php echo esc_attr($from); ?>" />
+          <label class="ybh-fb__source">
+            <input type="checkbox" name="ybh_fb_page" value="<?php echo esc_attr($from); ?>" checked />
+            <span><?php ybh_e('将附上来源页面'); ?><code><?php echo esc_html($from); ?></code></span>
+          </label>
         <?php endif; ?>
 
         <button type="submit" class="ybh-fb__btn"><?php echo esc_html(ybh_t('提交反馈')); ?></button>
@@ -185,9 +207,21 @@ function ybh_feedback_render()
         (function () {
           var f = document.querySelector('.ybh-fb__form');
           if (!f) { return; }
+          var body = f.elements.ybh_fb_body;
+          var count = f.querySelector('#ybh-fb-length');
+          var submit = f.querySelector('button[type=submit]');
+          function measure() {
+            count.textContent = body.value.length + ' / ' + body.maxLength;
+          }
+          body.addEventListener('input', measure);
+          window.addEventListener('pageshow', function(){ submit.disabled=false; measure(); });
+          measure();
           f.addEventListener('submit', function (e) {
             e.stopImmediatePropagation();
             e.preventDefault();
+            if (submit.disabled) return;
+            if (!body.value.trim()) {body.value='';body.reportValidity();body.focus();return;}
+            submit.disabled=true;
             HTMLFormElement.prototype.submit.call(f);
           }, true);
         })();
@@ -222,7 +256,7 @@ function ybh_feedback_handle()
     $body = trim(wp_strip_all_tags(wp_unslash((string) ($_POST['ybh_fb_body'] ?? ''))));
     $contact = trim(wp_strip_all_tags(wp_unslash((string) ($_POST['ybh_fb_contact'] ?? ''))));
     $kind = sanitize_key(wp_unslash((string) ($_POST['ybh_fb_kind'] ?? 'other')));
-    $page = esc_url_raw(wp_unslash((string) ($_POST['ybh_fb_page'] ?? '')));
+    $page = ybh_feedback_source(wp_unslash($_POST['ybh_fb_page'] ?? ''));
     if (!isset(ybh_feedback_kinds()[$kind])) { $kind = 'other'; }
 
     if ($body === '') {
@@ -253,7 +287,8 @@ function ybh_feedback_handle()
         'post_status'  => 'pending',           // 未处理
         'post_author'  => $uid,
     ), true);
-    if (is_wp_error($id)) {
+    if (is_wp_error($id) || !$id) {
+        delete_transient($lock);
         wp_safe_redirect(add_query_arg('ybh_fb', 'fail', $back));
         exit;
     }
@@ -300,7 +335,11 @@ function ybh_feedback_icon_button()
         return '';
     }
     $label = function_exists('ybh_t') ? ybh_t('反馈') : '反馈';
-    return '<a class="ybh-topbtn ybh-feedback-btn" href="' . esc_url(ybh_feedback_url()) . '"'
+    $url = ybh_feedback_url();
+    if (function_exists('ybh_front_editor_is_active') && ybh_front_editor_is_active()) {
+        $url = add_query_arg('from', rawurlencode(ybh_front_editor_url()), $url);
+    }
+    return '<a class="ybh-topbtn ybh-feedback-btn" href="' . esc_url($url) . '"'
         . ' title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '">'
         . '<i class="fa-solid fa-comment-dots" aria-hidden="true"></i>'
         . '<span class="screen-reader-text">' . esc_html($label) . '</span>'

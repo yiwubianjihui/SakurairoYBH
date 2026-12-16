@@ -163,12 +163,12 @@ function ybh_front_editor_shortcode($atts = array())
                 . '<a class="ybh-fe__btn ghost" href="' . esc_url(ybh_profile_tab_url('posts')) . '">' . esc_html(ybh_t('我的文章')) . '</a></p></div>';
         }
         if (ybh_proof_live($post)) {
-            $notice = ybh_proof_author($post) ? '审核通过前，读者仍可阅读原文。' : '本篇已发布，保存修改或按 Ctrl+S 会立即更新线上文章。';
+            $notice = ybh_t(ybh_proof_author($post) ? '审核通过前，读者仍可阅读原文。' : '这篇文章已发布。保存修改会立即更新原文。');
         }
     }
     $proof = ybh_proof_author($post) ? ybh_proof_read($post_id) : array();
     if ($proof && ($proof['author']!==get_current_user_id() || $proof['state']==='approved')) $proof=array();
-    if ($proof) $notice .= ' '.ybh_proof_label($proof['state']).' '.($proof['reason']??'');
+    if ($proof && 'returned' === $proof['state']) $notice .= ' '.ybh_t('退回原因').' · '.($proof['reason']??'');
     $can_publish = current_user_can('publish_posts');
     $title = $proof['title'] ?? ($post ? $post->post_title : '');
     $content = $proof['content'] ?? ($post ? $post->post_content : '');
@@ -224,9 +224,11 @@ function ybh_front_editor_shortcode($atts = array())
         </div>
       </header>
 
-      <?php if ('' !== $notice) : ?>
-        <p class="ybh-fe__notice"><?php echo wp_kses_post($notice); ?></p>
-      <?php endif; ?>
+      <section id="studio-receipt" hidden>
+        <strong></strong><span></span>
+        <a href="<?php echo esc_url(ybh_profile_tab_url('posts')); ?>"><?php ybh_e('我的文章'); ?> ↗</a>
+      </section>
+      <p id="studio-live" class="ybh-fe__notice" <?php if (!$notice) echo 'hidden'; ?>><?php echo esc_html($notice); ?></p>
 
       <?php
       /*
@@ -299,9 +301,16 @@ function ybh_front_editor_shortcode($atts = array())
             <div class="ybh-fe__editor" id="ybh-fe-editor"
                  data-post="<?php echo (int) ($post ? $post->ID : 0); ?>"
                  data-lang="<?php echo esc_attr($ybh_lang); ?>">
+              <div class="studio-manuscript">
+                <select id="studio-outline" aria-label="<?php echo esc_attr(ybh_t('章节导航')); ?>" disabled>
+                  <option><?php ybh_e('章节导航'); ?></option>
+                </select>
+                <span class="ybh-fe__hint ybh-fe__count" id="ybh-fe-count"></span>
+                <button type="button" id="studio-export"><?php ybh_e('导出文本'); ?> ↓</button>
+              </div>
               <?php wp_editor($content, YBH_FE_EDITOR_ID, $ybh_editor_settings); ?>
             </div>
-            <p class="ybh-fe__hint ybh-fe__count" id="ybh-fe-count" aria-live="polite"></p>
+            <small id="studio-local" hidden></small>
           </div>
 
         </div>

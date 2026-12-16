@@ -125,9 +125,9 @@ function ybh_studio_fields($post,$proof){
         foreach(get_users(array('capability'=>'edit_posts','orderby'=>'display_name','fields'=>array('ID','display_name'))) as $u) {
             echo '<option value="'.(int)$u->ID.'" '.selected($current,$u->ID,false).'>'.esc_html($u->display_name).'</option>';
         } ?></select></label>
-    <label>发布时间 · <?php echo esc_html(wp_timezone_string()); ?><input type="datetime-local" id="studio-date" value="<?php echo $post && $post->post_date_gmt!=='0000-00-00 00:00:00' ? esc_attr(str_replace(' ','T',substr($post->post_date,0,16))) : ''; ?>"></label>
-    <label><input type="checkbox" id="studio-comments" <?php checked('open',$post?$post->comment_status:get_default_comment_status('post')); ?>> 允许评论</label>
-    <label><input type="checkbox" id="studio-pings" <?php checked('open',$post?$post->ping_status:get_default_comment_status('post','pingback')); ?>> 允许引用通告</label>
+    <label> <?php ybh_e('发布时间'); ?> · <?php echo esc_html(wp_timezone_string()); ?><input type="datetime-local" id="studio-date" value="<?php echo $post && $post->post_date_gmt!=='0000-00-00 00:00:00' ? esc_attr(str_replace(' ','T',substr($post->post_date,0,16))) : ''; ?>"></label>
+    <label><input type="checkbox" id="studio-comments" <?php checked('open',$post?$post->comment_status:get_default_comment_status('post')); ?>> <?php ybh_e('允许评论'); ?></label>
+    <label><input type="checkbox" id="studio-pings" <?php checked('open',$post?$post->ping_status:get_default_comment_status('post','pingback')); ?>> <?php ybh_e('允许引用通告'); ?></label>
     </details><details class="studio-more" id="studio-history" <?php if(!$id)echo 'hidden'; ?>><summary><?php ybh_e('版本历史'); ?></summary>
     <p>可载入最近 25 个版本的标题和正文，手动保存后生效。</p><div></div></details>
     <?php
