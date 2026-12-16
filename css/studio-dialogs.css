@@ -1,0 +1,537 @@
+.ybh-fr-hitbox[hidden],
+.ybh-fn-ed[hidden],
+.ybh-math-ed[hidden],
+.ybh-ruby-ed[hidden] {
+  display: none !important;
+}
+
+/* ---------------- 脚注浮层 ---------------- */
+.ybh-fn-ed {
+  position: fixed;
+  inset: 0;
+  z-index: 100200;
+  font-size: 13px;
+  color: #1d2327;
+}
+
+.ybh-fn-ed__box {
+  position: fixed;
+  width: 380px;
+  max-width: calc(100vw - 16px);
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 8px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+}
+
+.ybh-fn-ed__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f6f7f7;
+  border-bottom: 1px solid #dcdcde;
+}
+
+.ybh-fn-ed__head strong {
+  font-size: 13px;
+}
+
+.ybh-fn-ed__num {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #e7eef8;
+  color: #2271b1;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ybh-fn-ed__x {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #646970;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ybh-fn-ed__x:hover {
+  background: #eaeaea;
+  color: #1d2327;
+}
+
+.ybh-fn-ed__tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px 0;
+}
+
+.ybh-fn-ed__tools button {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #dcdcde;
+  border-radius: 4px;
+  background: #fff;
+  color: #1d2327;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ybh-fn-ed__tools button:hover {
+  border-color: #2271b1;
+  color: #2271b1;
+}
+
+.ybh-fn-ed__sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 3px;
+  background: #dcdcde;
+}
+
+.ybh-fn-ed__edit {
+  min-height: 92px;
+  max-height: 220px;
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid #8c8f94;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow: auto;
+  outline: none;
+}
+
+.ybh-fn-ed__edit:focus {
+  border-color: #2271b1;
+  box-shadow: 0 0 0 1px #2271b1;
+}
+
+.ybh-fn-ed__edit:empty::before {
+  content: "写脚注内容……";
+  color: #8c8f94;
+  pointer-events: none;
+}
+
+.ybh-fn-ed__edit a {
+  color: #2271b1;
+}
+
+.ybh-fn-ed__foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 12px;
+}
+
+.ybh-fn-ed__hint {
+  flex: 1 1 auto;
+  color: #646970;
+  font-size: 11px;
+}
+
+.ybh-fn-ed__btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #2271b1;
+  border-radius: 4px;
+  background: #f6f7f7;
+  color: #2271b1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ybh-fn-ed__btn:hover {
+  background: #f0f0f1;
+}
+
+.ybh-fn-ed__btn.is-primary {
+  background: #2271b1;
+  border-color: #2271b1;
+  color: #fff;
+}
+
+.ybh-fn-ed__btn.is-primary:hover {
+  background: #135e96;
+}
+
+.ybh-fn-ed__btn.is-danger {
+  border-color: #d63638;
+  color: #d63638;
+}
+
+.ybh-fn-ed__btn.is-danger:hover {
+  background: #fcf0f1;
+}
+
+/* ---------------- 公式编辑器 ---------------- */
+.ybh-math-ed,
+.ybh-ruby-ed {
+  position: fixed;
+  inset: 0;
+  z-index: 100210;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  color: #1d2327;
+}
+
+.ybh-math-ed__box {
+  display: flex;
+  flex-direction: column;
+  width: min(980px, 100%);
+  max-height: calc(100vh - 40px);
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.ybh-math-ed__head,
+.ybh-ruby-ed__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #f6f7f7;
+  border-bottom: 1px solid #dcdcde;
+}
+
+.ybh-math-ed__head strong,
+.ybh-ruby-ed__head strong {
+  font-size: 14px;
+}
+
+.ybh-math-ed__sub {
+  color: #646970;
+  font-size: 12px;
+}
+
+.ybh-math-ed__x,
+.ybh-ruby-ed__x {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #646970;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ybh-math-ed__x:hover,
+.ybh-ruby-ed__x:hover {
+  background: #eaeaea;
+  color: #1d2327;
+}
+
+.ybh-math-ed__body {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.ybh-math-ed__palette {
+  flex: 0 0 286px;
+  padding: 12px;
+  border-right: 1px solid #dcdcde;
+  background: #f9f9f9;
+  overflow: auto;
+}
+
+.ybh-math-ed__group + .ybh-math-ed__group {
+  margin-top: 12px;
+}
+
+.ybh-math-ed__group h4 {
+  margin: 0 0 6px;
+  color: #50575e;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.ybh-math-ed__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ybh-math-ed__chip {
+  min-height: 32px;
+  padding: 4px 5px;
+  border: 1px solid #dcdcde;
+  border-radius: 5px;
+  background: #fff;
+  color: #1d2327;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ybh-math-ed__chip:hover {
+  border-color: #2271b1;
+  background: #f0f6fc;
+  color: #2271b1;
+}
+
+.ybh-math-ed__main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px 16px;
+}
+
+.ybh-math-ed__label {
+  margin-bottom: 4px;
+  color: #50575e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ybh-math-ed__tex {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1px solid #8c8f94;
+  border-radius: 5px;
+  font: 13px/1.6 Consolas, Monaco, "Courier New", monospace;
+  resize: vertical;
+}
+
+.ybh-math-ed__tex:focus {
+  border-color: #2271b1;
+  box-shadow: 0 0 0 1px #2271b1;
+  outline: 2px solid transparent;
+}
+
+.ybh-math-ed__preview {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px dashed #c3c4c7;
+  border-radius: 6px;
+  background: #fbfbfc;
+  font-size: 22px;
+  text-align: center;
+  overflow: auto;
+}
+
+.ybh-math-ed__preview mjx-container {
+  font-size: 1.15em !important;
+}
+
+.ybh-math-ed__hint {
+  margin: 8px 0 0;
+  color: #646970;
+  font-size: 11px;
+}
+
+.ybh-math-ed__foot,
+.ybh-ruby-ed__foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 12px;
+  border-top: 1px solid #f0f0f1;
+}
+
+.ybh-math-ed__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #50575e;
+  font-size: 12px;
+}
+
+.ybh-math-ed__status,
+.ybh-ruby-ed__status {
+  flex: 1 1 auto;
+  color: #996800;
+  font-size: 11px;
+}
+
+.ybh-math-ed__btn,
+.ybh-ruby-ed__btn {
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid #2271b1;
+  border-radius: 4px;
+  background: #f6f7f7;
+  color: #2271b1;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ybh-math-ed__btn:hover,
+.ybh-ruby-ed__btn:hover {
+  background: #f0f0f1;
+}
+
+.ybh-math-ed__btn.is-primary,
+.ybh-ruby-ed__btn.is-primary {
+  background: #2271b1;
+  border-color: #2271b1;
+  color: #fff;
+}
+
+.ybh-math-ed__btn.is-primary:hover,
+.ybh-ruby-ed__btn.is-primary:hover {
+  background: #135e96;
+}
+
+.ybh-math-ed__btn.is-danger,
+.ybh-ruby-ed__btn.is-danger {
+  border-color: #d63638;
+  color: #d63638;
+}
+
+.ybh-math-ed__btn.is-danger:hover,
+.ybh-ruby-ed__btn.is-danger:hover {
+  background: #fcf0f1;
+}
+
+/* ---------------- 注音编辑器 ---------------- */
+.ybh-ruby-ed__box {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.ybh-ruby-ed__body {
+  padding: 14px 16px 8px;
+}
+
+.ybh-ruby-ed__row {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ybh-ruby-ed__row span {
+  color: #50575e;
+  font-size: 12px;
+  text-align: right;
+}
+
+.ybh-ruby-ed__row input {
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid #8c8f94;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.ybh-ruby-ed__row input:focus {
+  border-color: #2271b1;
+  box-shadow: 0 0 0 1px #2271b1;
+  outline: 2px solid transparent;
+}
+
+.ybh-ruby-ed__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 10px 62px;
+  color: #50575e;
+  font-size: 12px;
+}
+
+.ybh-ruby-ed__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 74px;
+  padding: 12px;
+  border: 1px dashed #c3c4c7;
+  border-radius: 6px;
+  background: #fbfbfc;
+  font-size: 26px;
+  line-height: 2;
+  text-align: center;
+  overflow: auto;
+}
+
+.ybh-ruby-ed__preview ruby rt {
+  font-size: 0.5em;
+  color: #646970;
+}
+
+.ybh-ruby-ed__empty {
+  color: #8c8f94;
+  font-size: 12px;
+}
+
+.ybh-ruby-ed__hint {
+  margin: 8px 0 0;
+  color: #646970;
+  font-size: 11px;
+}
+
+.ybh-ruby-ed__foot .ybh-ruby-ed__btn[hidden] {
+  display: none;
+}
+
+@media screen and (max-width: 782px) {
+  .ybh-math-ed,
+  .ybh-ruby-ed {
+    padding: 8px;
+  }
+
+  .ybh-math-ed__box {
+    max-height: calc(100vh - 16px);
+  }
+
+  .ybh-math-ed__body {
+    flex-direction: column;
+  }
+
+  .ybh-math-ed__palette {
+    flex: 0 0 auto;
+    max-height: 190px;
+    border-right: 0;
+    border-bottom: 1px solid #dcdcde;
+  }
+
+  .ybh-math-ed__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .ybh-math-ed__preview {
+    min-height: 120px;
+  }
+
+  .ybh-fn-ed__box {
+    width: calc(100vw - 16px);
+  }
+}

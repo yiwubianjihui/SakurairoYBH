@@ -679,6 +679,11 @@
    * 插件注册
    * ======================================================================== */
 
+  if (window.YBH_FE) {
+    window.ybhTypesetStudio=function(el){
+      ensureMathJax(function(ok){ if(ok)window.MathJax.typesetPromise([el]).catch(function(){}); });
+    };
+  }
   tinymce.PluginManager.add('ybh_admin_tools', function (editor) {
     addBtn(editor, 'ybh_math', {
       icon: 'dashicon dashicons-calculator',

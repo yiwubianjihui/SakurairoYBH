@@ -78,7 +78,7 @@ define('YBH_FONT_CDN', 'https://www.yibianhui.cn/wp-content/uploads/ybh-fonts');
  */
 define('YBH_FA_CDN', 'https://cdn.bootcdn.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 
-define('YBH_VERSION', '1.3.81');
+define('YBH_VERSION', '1.4.0');
 
 /**
  * 主题自有资源的缓存标识：**用文件修改时间**，不再用 YBH_VERSION。
@@ -699,6 +699,8 @@ require_once get_template_directory() . '/inc/ybh/typography.php';
  * 8.9) 经典编辑器「就地保存」AJAX 端点（T33）：Ctrl+S 就地保存、不离开编辑器。
  *      前端在 js/ybh-post-editor.js，工具栏与入队逻辑在 inc/ybh/editor.php。
  */
+require_once get_template_directory() . '/inc/ybh/proofs.php';
+require_once get_template_directory() . '/inc/ybh/studio.php';
 require_once get_template_directory() . '/inc/ybh/quick-save.php';
 
 /**

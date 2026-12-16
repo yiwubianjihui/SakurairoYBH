@@ -162,18 +162,16 @@ function ybh_front_editor_shortcode($atts = array())
                 . '<p><a class="ybh-fe__btn primary" href="' . esc_url(ybh_front_editor_url()) . '">写新文章</a> '
                 . '<a class="ybh-fe__btn ghost" href="' . esc_url(ybh_profile_tab_url('posts')) . '">' . esc_html(ybh_t('我的文章')) . '</a></p></div>';
         }
-        if ('publish' === $post->post_status) {
-            if (!current_user_can('publish_posts')) {
-                $notice = '这是一篇已发布的文章：保存后会退回待审核，审核通过前前台暂时看不到它。';
-            } else {
-                $notice = '这是已发布文章：点「保存草稿」会把它退回草稿（前台下线）；只想更新内容请点「发布」。';
-            }
+        if (ybh_proof_live($post)) {
+            $notice = ybh_proof_author($post) ? '审核通过前，读者仍可阅读原文。' : '本篇已发布，保存修改或按 Ctrl+S 会立即更新线上文章。';
         }
     }
-
+    $proof = ybh_proof_author($post) ? ybh_proof_read($post_id) : array();
+    if ($proof && ($proof['author']!==get_current_user_id() || $proof['state']==='approved')) $proof=array();
+    if ($proof) $notice .= ' '.ybh_proof_label($proof['state']).' '.($proof['reason']??'');
     $can_publish = current_user_can('publish_posts');
-    $title   = $post ? $post->post_title : '';
-    $content = $post ? $post->post_content : '';
+    $title = $proof['title'] ?? ($post ? $post->post_title : '');
+    $content = $proof['content'] ?? ($post ? $post->post_content : '');
     $excerpt = $post ? $post->post_excerpt : '';
 
     // 投稿形式：文字 / 音乐 / 绘画（自定义 meta，不用 WP post format）
@@ -190,6 +188,9 @@ function ybh_front_editor_shortcode($atts = array())
     $ybh_drawing_id = function_exists('ybh_submission_drawing_id')
         ? ybh_submission_drawing_id($ybh_post_id_for_media)
         : 0;
+    if ($proof) {
+        $ybh_sub_format=$proof['format']; $ybh_audio_id=$proof['audio']; $ybh_drawing_id=$proof['drawing'];
+    }
     $ybh_audio_url = $ybh_audio_id ? (string) wp_get_attachment_url($ybh_audio_id) : '';
     $ybh_drawing_url = $ybh_drawing_id ? (string) wp_get_attachment_image_url($ybh_drawing_id, 'large') : '';
     $ybh_audio_name = $ybh_audio_id ? trim((string) get_the_title($ybh_audio_id)) : '';
@@ -204,12 +205,14 @@ function ybh_front_editor_shortcode($atts = array())
 
     ob_start();
     ?>
-    <div class="ybh-fe" data-post="<?php echo (int) ($post ? $post->ID : 0); ?>">
+    <div class="ybh-fe star-studio" data-version="<?php echo esc_attr(ybh_proof_version($post)); ?>" data-state="<?php echo esc_attr($post?$post->post_status:'draft'); ?>" data-proof="<?php echo esc_attr($proof['state']??''); ?>" data-post="<?php echo (int) ($post ? $post->ID : 0); ?>">
 
       <header class="ybh-fe__bar">
         <h1 class="ybh-fe__heading"><i class="fa-solid fa-feather-pointed" aria-hidden="true"></i><?php echo esc_html(ybh_t($post ? '编辑文章' : '写文章')); ?></h1>
         <span class="ybh-fe__status" id="ybh-fe-status" role="status" aria-live="polite">载入编辑器……</span>
         <div class="ybh-fe__acts">
+          <button type="button" class="ybh-fe__btn ghost" id="studio-focus" aria-pressed="false">专注</button>
+          <button type="button" class="ybh-fe__btn ghost" id="studio-preview" aria-pressed="false"><?php ybh_e('预览'); ?></button>
           <a class="ybh-fe__btn ghost" id="ybh-fe-view" <?php echo ($post && 'publish' === $post->post_status) ? 'href="' . esc_url(get_permalink($post)) . '"' : 'href="#" hidden'; ?> target="_blank" rel="noopener"><?php ybh_e('看看这篇'); ?></a>
           <a class="ybh-fe__btn ghost" href="<?php echo esc_url(ybh_profile_tab_url('posts')); ?>"><?php ybh_e('我的文章'); ?></a>
           <button type="button" class="ybh-fe__side-toggle" id="ybh-fe-side-toggle" aria-expanded="true" aria-controls="ybh-fe-side"><?php echo esc_html(ybh_t('收起选项栏')); ?></button>
@@ -255,6 +258,9 @@ function ybh_front_editor_shortcode($atts = array())
           ? ($post ? admin_url('post.php?post=' . (int) $post->ID . '&action=edit') : admin_url('post-new.php'))
           : '';
       ?>
+      <?php if ($proof && isset($proof['tags'])) $ybh_tags_now=$proof['tags']; if(isset($proof['lang'])) $ybh_lang=$proof['lang']; ?>
+      <div class="studio-restore" hidden><span></span><button type="button"><?php ybh_e('恢复本地副本'); ?></button><button type="button"><?php ybh_e('忽略'); ?></button></div>
+      <section id="studio-reader" hidden><nav><button type="button" aria-pressed="true"><?php ybh_e('电脑预览'); ?></button><button type="button" aria-pressed="false"><?php ybh_e('手机预览'); ?></button></nav><article><img alt="" hidden><h1></h1><small></small><div class="studio-media"></div><div class="entry-content" aria-live="polite"></div></article></section>
       <div class="ybh-fe__cols" id="ybh-fe-cols">
         <div class="ybh-fe__main">
 
@@ -322,7 +328,7 @@ function ybh_front_editor_shortcode($atts = array())
               <div class="ybh-fe__media-head">
                 <span class="ybh-fe__media-icon" aria-hidden="true">🎵</span>
                 <div>
-                  <strong>音乐投稿</strong>
+                  <strong><?php ybh_e('音乐投稿'); ?></strong>
                   <span class="ybh-fe__media-name" id="ybh-fe-audio-name"><?php echo esc_html($ybh_audio_name); ?></span>
                 </div>
               </div>
@@ -342,7 +348,7 @@ function ybh_front_editor_shortcode($atts = array())
               <div class="ybh-fe__media-head">
                 <span class="ybh-fe__media-icon" aria-hidden="true">🎨</span>
                 <div>
-                  <strong>绘画投稿</strong>
+                  <strong><?php ybh_e('绘画投稿'); ?></strong>
                   <span class="ybh-fe__media-name" id="ybh-fe-drawing-name"><?php echo esc_html($ybh_drawing_name); ?></span>
                 </div>
               </div>
@@ -409,10 +415,11 @@ function ybh_front_editor_shortcode($atts = array())
           <p class="ybh-fe__hint"><?php ybh_e('分类由编辑在审核时指定；你可以先用标签标注主题。'); ?></p>
           <?php endif; ?>
 
+          <?php ybh_studio_fields($post,$proof); ?>
           <?php if ('' !== $ybh_admin_link) : ?>
           <div class="ybh-fe__field ybh-fe__field--admin">
             <label><?php echo esc_html(ybh_t('更多（后台）')); ?></label>
-            <p class="ybh-fe__hint"><?php echo esc_html(ybh_t('封面图、作者、讨论等设置需要到后台。')); ?></p>
+            <p class="ybh-fe__hint"><?php echo esc_html(ybh_t('更多站点管理功能可在后台使用。')); ?></p>
             <a class="ybh-fe__btn ghost" data-no-pjax href="<?php echo esc_url($ybh_admin_link); ?>">
               <?php echo esc_html(ybh_t('切换到后台编辑器（TinyMCE）')); ?>
             </a>
@@ -468,8 +475,9 @@ function ybh_front_editor_route()
     }
 
     get_header();
+    $panel = isset($_GET['review']) ? ybh_review_panel() : do_shortcode('[ybh_editor]');
     echo '<main id="main" class="site-main ybh-fe-main" role="main">'
-        . do_shortcode('[ybh_editor]')
+        . $panel
         . '</main>';
     get_footer();
     exit;

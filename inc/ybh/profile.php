@@ -1014,6 +1014,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
         <!-- 我的文章 -->
         <section class="ybh-pf-card">
           <h2 class="ybh-pf-title"><i class="fa-solid fa-pen-nib"></i> <?php ybh_e('我的文章'); ?></h2>
+          <?php if(ybh_review_allowed()): ?><a class="ybh-pf-btn" data-no-pjax href="<?php echo esc_url(ybh_review_url()); ?>">改稿审核 →</a><?php endif; ?>
           <?php echo ybh_profile_submissions_html($uid); ?>
         </section>
 
@@ -1134,7 +1135,12 @@ function ybh_profile_submissions_html(int $uid): string
 
         if ($isPub) {
             $link = '<a href="' . esc_url((string) get_permalink($p)) . '">' . esc_html($title) . '</a>';
-            $act  = '';
+            $proof=ybh_proof_read($p->ID);
+            if ($proof && (int)$proof['author']===(int)$uid) {
+                $st[0].=' · '.ybh_proof_label($proof['state']);
+                if(!empty($proof['reason']))$link.='<small>'.esc_html('　退回原因 · '.$proof['reason']).'</small>';
+            }
+            $act=current_user_can('edit_post',$p->ID)?'<a class="ybh-pf-sub-act" data-no-pjax href="'.esc_url(ybh_front_editor_url($p->ID)).'">编辑</a>':'';
         } else {
             // 未发布：给「继续编辑」，直接落到编辑器（草稿不给链接等于看不见）
             // T68：**所有用户统一走前台编辑器** `/write/?post=ID`（管理员在编辑器下方

@@ -85,6 +85,11 @@ function ybh_front_editor_enqueue()
      *   · wp_enqueue_media()    媒体库弹层（wp_add_media 按钮要用）。
      * 两者都只在写作页加载，访客不受影响。
      */
+    if (!current_user_can('edit_posts')) return false;
+    $uri=get_template_directory_uri();
+    wp_enqueue_style('ybh-writing-room',$uri.'/css/ybh-writing-room.css',array(),ybh_asset_ver('css/ybh-writing-room.css'));
+    if (isset($_GET['review'])) return true;
+    wp_enqueue_style('ybh-studio-dialogs',$uri.'/css/studio-dialogs.css',array(),ybh_asset_ver('css/studio-dialogs.css'));
     wp_enqueue_editor();
     if (current_user_can('upload_files')) {
         wp_enqueue_media();
@@ -131,9 +136,13 @@ function ybh_front_editor_enqueue()
         true
     );
 
+    wp_localize_script('ybh-frontend-editor-v2','YBH_EditorData',array(
+        'mathChunk'=>$theme_uri.'/js/4247.js','mathFontURL'=>$theme_uri.'/fonts/mathjax/woff-v2',
+    ));
     $post_id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
 
     wp_localize_script('ybh-frontend-editor-v2', 'YBH_FE', array(
+        'labels'      => ybh_writing_labels(),
         'ajaxUrl'     => admin_url('admin-ajax.php'),
         'saveAction'  => 'ybh_front_save',
         'saveNonce'   => wp_create_nonce('ybh_front_save'),
@@ -141,6 +150,7 @@ function ybh_front_editor_enqueue()
         'restTags'    => esc_url_raw(rest_url('wp/v2/tags')),
         'postId'      => $post_id,
         'userId'      => get_current_user_id(),
+        'authorName'  => $post_id && current_user_can('edit_post',$post_id) ? get_the_author_meta('display_name', get_post_field('post_author',$post_id)) : wp_get_current_user()->display_name,
         'canUpload'   => current_user_can('upload_files'),
         // 没有编辑他人文章能力的账号，媒体库里只列自己的文件，避免选中后用不了
         'canEditOthersMedia' => current_user_can('edit_others_posts'),
@@ -149,7 +159,7 @@ function ybh_front_editor_enqueue()
         'uploadNonce'  => wp_create_nonce('ybh_wangeditor_upload'),
         'i18n'        => array(
             'placeholder' => '在这里写正文……',
-            'ready'       => '就绪：写好后点「保存草稿」或「提交审核」',
+            'ready'       => '已就绪',
         ),
     ));
 
@@ -169,15 +179,8 @@ add_filter('mce_buttons', function ($buttons, $editor_id = '') {
         return $buttons;
     }
     return array(
-        'formatselect',
-        'bold', 'italic', 'underline', 'strikethrough', 'ybh_code',
-        'ybh_sup', 'ybh_sub', 'ybh_ruby',
-        'forecolor', '|',
-        'bullist', 'numlist', 'blockquote', '|',
-        'alignleft', 'aligncenter', 'alignright', '|',
-        'link', 'unlink', 'wp_add_media', 'table', '|',
-        'ybh_footnote', 'ybh_indent', 'wp_more',
-        'fullscreen', 'wp_adv',
+        'undo','redo','|','formatselect','bold','italic','underline','forecolor','|',
+        'bullist','numlist','blockquote','link','wp_add_media',
     );
 }, 1000, 2);
 
@@ -186,18 +189,17 @@ add_filter('mce_buttons_2', function ($buttons, $editor_id = '') {
         return $buttons;
     }
     return array(
-        'pastetext', 'removeformat', 'ybh_findreplace', 'ybh_source', 'ybh_math',
-        '|', 'alignjustify', 'hr', 'charmap', '|',
-        'outdent', 'indent', 'undo', 'redo',
+        'alignleft','aligncenter','alignright','alignjustify','ybh_indent','outdent','indent','|',
+        'strikethrough','ybh_code','ybh_sup','ybh_sub',
     );
 }, 1000, 2);
 
-/* 第三、四行不用：按钮堆砌反而难找 */
+/* 第三、四组分开显示，窄屏可以横向滚动 */
 add_filter('mce_buttons_3', function ($buttons, $editor_id = '') {
-    return ybh_fe_mce_is_editor($editor_id) ? array() : $buttons;
+    return ybh_fe_mce_is_editor($editor_id) ? array('ybh_math','ybh_ruby','ybh_footnote','table','wp_add_media','link','unlink','hr','charmap','wp_more') : $buttons;
 }, 1000, 2);
 add_filter('mce_buttons_4', function ($buttons, $editor_id = '') {
-    return ybh_fe_mce_is_editor($editor_id) ? array() : $buttons;
+    return ybh_fe_mce_is_editor($editor_id) ? array('pastetext','removeformat','ybh_findreplace','ybh_source','fullscreen') : $buttons;
 }, 1000, 2);
 
 /* ---------------------------------------------------------------------------
@@ -226,6 +228,7 @@ add_filter('mce_external_plugins', function ($plugins, $editor_id = '') {
         get_template_directory_uri() . '/vendor/tinymce-table/plugin.min.js'
     );
 
+    $plugins['ybh_admin_tools'] = get_template_directory_uri().'/js/ybh-editor-admin.js?ver='.ybh_asset_ver('js/ybh-editor-admin.js');
     $plugins['ybh_fe_extra'] = add_query_arg(
         'ver',
         function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-editor-mce-extra.js') : YBH_VERSION,

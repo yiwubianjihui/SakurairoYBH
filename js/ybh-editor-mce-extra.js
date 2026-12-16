@@ -83,95 +83,6 @@
     }
   }
 
-  function openRubyDialog(editor) {
-    var base = selectedText(editor);
-
-    function insert(baseText, rtText) {
-      baseText = String(baseText || '').trim();
-      rtText = String(rtText || '').trim();
-      if (!baseText || !rtText) {
-        window.alert('汉字和读音都要填。');
-        return;
-      }
-      editor.insertContent(
-        '<ruby>' + editor.dom.encode(baseText) +
-        '<rt>' + editor.dom.encode(rtText) + '</rt></ruby>'
-      );
-      editor.nodeChanged();
-    }
-
-    // TinyMCE 5+
-    if (editor.ui && editor.ui.registry && editor.windowManager && tinymce.majorVersion >= 5) {
-      editor.windowManager.open({
-        title: '注音',
-        body: {
-          type: 'panel',
-          items: [
-            { type: 'input', name: 'base', label: '汉字', value: base },
-            { type: 'input', name: 'rt', label: '读音（假名 / 拼音）' }
-          ]
-        },
-        buttons: [
-          { type: 'cancel', text: '取消' },
-          { type: 'submit', text: '插入', primary: true }
-        ],
-        onSubmit: function (api) {
-          var data = api.getData();
-          insert(data.base, data.rt);
-          api.close();
-        }
-      });
-      return;
-    }
-
-    // TinyMCE 4（WordPress 当前内核）
-    if (editor.windowManager) {
-      editor.windowManager.open({
-        title: '注音',
-        body: [
-          { type: 'textbox', name: 'base', label: '汉字', value: base },
-          { type: 'textbox', name: 'rt', label: '读音（假名 / 拼音）' }
-        ],
-        onsubmit: function (e) {
-          insert(e.data.base, e.data.rt);
-        }
-      });
-      return;
-    }
-
-    // 最后兜底：原生 prompt
-    var b = window.prompt('要注音的汉字：', base);
-    if (b === null) { return; }
-    var r = window.prompt('读音（假名 / 拼音）：', '');
-    if (r === null) { return; }
-    insert(b, r);
-  }
-
-  /** 插入 \( \) 并把光标放到两个定界符中间 */
-  function insertMath(editor) {
-    var win = editor.getWin();
-    editor.insertContent('&#92;(&#92;)');
-
-    try {
-      var sel = win.getSelection ? win.getSelection() : null;
-      if (sel && typeof sel.modify === 'function') {
-        sel.modify('move', 'backward', 'character');
-        sel.modify('move', 'backward', 'character');
-      } else {
-        // 兜底：把选区收到插入点前两个字符
-        var rng = editor.selection.getRng();
-        if (rng.startContainer && rng.startContainer.nodeType === 3) {
-          var off = Math.max(0, rng.startOffset - 2);
-          rng.setStart(rng.startContainer, off);
-          rng.collapse(true);
-          editor.selection.setRng(rng);
-        }
-      }
-    } catch (e) { /* 光标位置只是便利，插不进去也不影响内容 */ }
-
-    editor.nodeChanged();
-  }
-
   tinymce.PluginManager.add('ybh_fe_extra', function (editor) {
     /* TinyMCE 4 在插件加载阶段还没有 editor.formatter（实测 v4.9.11：
        `editor.formatter` 为 undefined），所以格式化器要等 init 再注册。 */
@@ -215,18 +126,6 @@
       state: function () {
         try { return !!editor.formatter.match('ybh_inline_code'); } catch (e) { return false; }
       }
-    });
-
-    addButton(editor, 'ybh_ruby', {
-      text: '注音',
-      tooltip: '给选中的汉字加读音（<ruby>）',
-      action: function () { openRubyDialog(editor); }
-    });
-
-    addButton(editor, 'ybh_math', {
-      text: '公式',
-      tooltip: '插入行内公式定界符 \\( \\)，在中间写 LaTeX',
-      action: function () { insertMath(editor); }
     });
 
     addButton(editor, 'ybh_source', {

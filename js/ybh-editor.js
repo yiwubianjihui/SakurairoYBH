@@ -46,7 +46,7 @@
   var CHIP_ACTIVE = 'is-active';
   var CHIP_EDITING = 'is-editing';
   var PLACEHOLDER = '脚注内容';
-  var IS_ADMIN = !!window.YBH_EditorData && !window.YBH_FE;
+  var USE_FOOTNOTE_DIALOG = !!window.YBH_EditorData;
   var INDENT_LEVELS = [1, 2, 3, 4];
   var INDENT_CLASSES = ['ybh-indent', 'ybh-indent-1', 'ybh-indent-2', 'ybh-indent-3', 'ybh-indent-4'];
   var BLOCK_SEL = 'p,blockquote,h2,h3,h4,h5,h6';
@@ -386,7 +386,7 @@
     }
 
     function openFootnoteEditor(chip, isNew, fallback) {
-      if (!IS_ADMIN || !chip) { return; }
+      if (!USE_FOOTNOTE_DIALOG || !chip) { return; }
       var ui = buildFnUI();
 
       // 已经开着另一条：先保存当前，避免切过去时丢掉编辑
@@ -473,7 +473,7 @@
       var chip = e.target ? editor.dom.getParent(e.target, 'span.' + CHIP) : null;
       if (!chip) { return; }
 
-      if (IS_ADMIN) {
+      if (USE_FOOTNOTE_DIALOG) {
         if (fnUI && fnUI.chip === chip && !fnUI.wrap.hidden) { return; }
         if (e.preventDefault) { e.preventDefault(); }
         openFootnoteEditor(chip, false, '');
@@ -515,7 +515,7 @@
       editor.nodeChanged();
 
       if (!chip) { return; }
-      if (IS_ADMIN) {
+      if (USE_FOOTNOTE_DIALOG) {
         openFootnoteEditor(chip, true, selected);
         return;
       }
@@ -702,7 +702,7 @@
 
     addBtn('ybh_footnote', {
       icon: 'dashicon dashicons-format-aside',
-      tooltip: IS_ADMIN
+      tooltip: USE_FOOTNOTE_DIALOG
         ? '插入 / 编辑脚注（点击正文里的编号可精确编辑）'
         : '插入脚注（正文处显示上标编号，文末自动生成注释列表）',
       action: insertFootnote

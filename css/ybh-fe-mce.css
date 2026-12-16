@@ -153,3 +153,18 @@ body.mce-content-body.ybh-fe-dark ::selection {
   background: rgba(108, 140, 255, 0.35);
   color: #fff;
 }
+
+body#tinymce.ybh-fe-mce {
+  margin: 0;
+  padding: 20px 3px 52px;
+  font-size: 18px;
+  line-height: 2;
+  color: #24374f;
+  overflow-wrap:anywhere;
+  background: transparent;
+  caret-color: #bd8434;
+}
+body#tinymce.ybh-fe-dark { color:#e6edfb }
+body#tinymce.ybh-fe-mce p { line-height:2; margin:0 0 .7em }
+body#tinymce.ybh-fe-mce.ybh-fe-empty::before { top:21px;left:4px;color:#8292a6 }
+@media(max-width:530px){body#tinymce.ybh-fe-mce{font-size:17px}}

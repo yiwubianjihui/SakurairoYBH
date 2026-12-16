@@ -188,6 +188,9 @@ function ybh_front_save_handler()
         }
     }
 
+    $existing = $post_id ? get_post($post_id) : null;
+    if ($post_id && !$existing) wp_send_json_error(array('message'=>'文章不存在。'),404);
+    ybh_studio_save_fields($existing,$data,$want);
     $created = false;
 
     if ($post_id <= 0) {
@@ -221,7 +224,7 @@ function ybh_front_save_handler()
 
         $data['post_type']   = 'post';
         $data['post_status'] = $want;
-        $data['post_author'] = get_current_user_id();
+        $data['post_author'] = $data['post_author'] ?? get_current_user_id();
 
         $new = wp_insert_post($data, true);
         if (is_wp_error($new)) {
@@ -242,15 +245,6 @@ function ybh_front_save_handler()
             wp_send_json_error(array('message' => '你当前没有编辑这篇文章的权限'), 403);
         }
 
-        /*
-         * 已发布的文章 + 没有发布权 ⇒ 改动后退回「待审核」。
-         * ⚠️ 不能顺着前端传的 `draft` 走：那会把一篇已发布文章直接下线成草稿
-         * （前台立刻 404），这不是"改个错别字"的作者想要的。
-         */
-        if ('publish' === $post->post_status && !$can_publish) {
-            $want = 'pending';
-        }
-
         $data['ID'] = $post_id;
         if ($want !== $post->post_status) {
             $data['post_status'] = $want;
@@ -266,6 +260,7 @@ function ybh_front_save_handler()
         ybh_submission_apply($post_id, $sub_format, $sub_audio_id, $sub_drawing_id);
     }
 
+    if (isset($_POST['cover']) && current_user_can('upload_files')) ybh_studio_set_cover($post_id,absint($_POST['cover']));
     $fresh = get_post($post_id);
     $status = $fresh ? $fresh->post_status : $want;
 
@@ -297,7 +292,7 @@ function ybh_front_save_handler()
             wp_set_post_tags($post_id, $names, false);
         }
     }
-    if (isset($_POST['ybh_cats'])) {
+    if (isset($_POST['ybh_cats']) && current_user_can('manage_categories')) {
         $tax = get_taxonomy('category');
         if ($tax && current_user_can($tax->cap->assign_terms)) {
             $ids = array_values(array_filter(array_map('intval', (array) $_POST['ybh_cats'])));
@@ -349,6 +344,7 @@ function ybh_front_save_handler()
     } else {
         $message = $created ? '已保存为草稿' : '已保存';
     }
+    if ($status === 'future') $message = '已安排定时发布';
     if ($clean_removed > 0) {
         $message = '已清理 ' . $clean_removed . ' 处多余空行';
     }
@@ -361,6 +357,7 @@ function ybh_front_save_handler()
         'editUrl'  => function_exists('ybh_front_editor_url') ? ybh_front_editor_url($post_id) : '',
         'viewUrl'  => ('publish' === $status) ? (string) get_permalink($post_id) : '',
         'created'  => $created,
+        'version'  => ybh_proof_version(get_post($post_id)),
         // 多余空行检查结果（编辑器据此决定要不要显示「一键清理」）
         'blank_count' => (int) $blank['count'],
         'blank_kept'  => (int) $blank['kept'],

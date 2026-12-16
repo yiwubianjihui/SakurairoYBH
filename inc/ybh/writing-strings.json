@@ -1,0 +1,658 @@
+{
+  "写作室": {
+    "zh-Hant": "寫作室",
+    "en": "Writing Studio",
+    "ja": "執筆室",
+    "fr": "Studio d'écriture",
+    "ru": "Мастерская",
+    "es": "Estudio de escritura"
+  },
+  "写作": {
+    "zh-Hant": "寫作",
+    "en": "Writing",
+    "ja": "執筆",
+    "fr": "Écriture",
+    "ru": "Писать",
+    "es": "Escritura"
+  },
+  "预览": {
+    "zh-Hant": "預覽",
+    "en": "Preview",
+    "ja": "プレビュー",
+    "fr": "Aperçu",
+    "ru": "Предпросмотр",
+    "es": "Vista previa"
+  },
+  "返回写作": {
+    "zh-Hant": "返回寫作",
+    "en": "Back to writing",
+    "ja": "執筆に戻る",
+    "fr": "Retour à l'écriture",
+    "ru": "Вернуться к написанию",
+    "es": "Volver a escribir"
+  },
+  "电脑预览": {
+    "zh-Hant": "電腦預覽",
+    "en": "Desktop preview",
+    "ja": "PCプレビュー",
+    "fr": "Aperçu ordinateur",
+    "ru": "Предпросмотр на ПК",
+    "es": "Vista previa de escritorio"
+  },
+  "手机预览": {
+    "zh-Hant": "手機預覽",
+    "en": "Mobile preview",
+    "ja": "スマホプレビュー",
+    "fr": "Aperçu mobile",
+    "ru": "Предпросмотр на телефоне",
+    "es": "Vista previa móvil"
+  },
+  "专注模式": {
+    "zh-Hant": "專注模式",
+    "en": "Focus mode",
+    "ja": "集中モード",
+    "fr": "Mode concentration",
+    "ru": "Режим фокусировки",
+    "es": "Modo concentración"
+  },
+  "退出专注": {
+    "zh-Hant": "退出專注",
+    "en": "Exit focus",
+    "ja": "集中を終了",
+    "fr": "Quitter la concentration",
+    "ru": "Выйти из фокусировки",
+    "es": "Salir de concentración"
+  },
+  "文章设置": {
+    "zh-Hant": "文章設定",
+    "en": "Post settings",
+    "ja": "記事設定",
+    "fr": "Réglages de l'article",
+    "ru": "Настройки статьи",
+    "es": "Ajustes de la entrada"
+  },
+  "插入": {
+    "zh-Hant": "插入",
+    "en": "Insert",
+    "ja": "挿入",
+    "fr": "Insérer",
+    "ru": "Вставить",
+    "es": "Insertar"
+  },
+  "排版": {
+    "zh-Hant": "排版",
+    "en": "Formatting",
+    "ja": "レイアウト",
+    "fr": "Mise en page",
+    "ru": "Форматирование",
+    "es": "Formato"
+  },
+  "工具": {
+    "zh-Hant": "工具",
+    "en": "Tools",
+    "ja": "ツール",
+    "fr": "Outils",
+    "ru": "Инструменты",
+    "es": "Herramientas"
+  },
+  "已保存": {
+    "zh-Hant": "已儲存",
+    "en": "Saved",
+    "ja": "保存済み",
+    "fr": "Enregistré",
+    "ru": "Сохранено",
+    "es": "Guardado"
+  },
+  "有未保存的修改": {
+    "zh-Hant": "有未儲存的修改",
+    "en": "Unsaved changes",
+    "ja": "未保存の変更があります",
+    "fr": "Modifications non enregistrées",
+    "ru": "Есть несохранённые изменения",
+    "es": "Hay cambios sin guardar"
+  },
+  "保存草稿": {
+    "zh-Hant": "儲存草稿",
+    "en": "Save draft",
+    "ja": "下書きを保存",
+    "fr": "Enregistrer le brouillon",
+    "ru": "Сохранить черновик",
+    "es": "Guardar borrador"
+  },
+  "保存修改": {
+    "zh-Hant": "儲存修改",
+    "en": "Save changes",
+    "ja": "変更を保存",
+    "fr": "Enregistrer les modifications",
+    "ru": "Сохранить изменения",
+    "es": "Guardar cambios"
+  },
+  "发布": {
+    "zh-Hant": "發佈",
+    "en": "Publish",
+    "ja": "公開",
+    "fr": "Publier",
+    "ru": "Опубликовать",
+    "es": "Publicar"
+  },
+  "更新文章": {
+    "zh-Hant": "更新文章",
+    "en": "Update post",
+    "ja": "記事を更新",
+    "fr": "Mettre à jour l'article",
+    "ru": "Обновить статью",
+    "es": "Actualizar entrada"
+  },
+  "提交审核": {
+    "zh-Hant": "提交審核",
+    "en": "Submit for review",
+    "ja": "審査に提出",
+    "fr": "Soumettre à validation",
+    "ru": "Отправить на проверку",
+    "es": "Enviar a revisión"
+  },
+  "待审核": {
+    "zh-Hant": "待審核",
+    "en": "Pending review",
+    "ja": "審査待ち",
+    "fr": "En attente de validation",
+    "ru": "Ожидает проверки",
+    "es": "Pendiente de revisión"
+  },
+  "改稿草稿": {
+    "zh-Hant": "改稿草稿",
+    "en": "Revision draft",
+    "ja": "修正下書き",
+    "fr": "Brouillon de révision",
+    "ru": "Черновик правки",
+    "es": "Borrador de revisión"
+  },
+  "改稿待审": {
+    "zh-Hant": "改稿待審",
+    "en": "Revision pending review",
+    "ja": "修正審査待ち",
+    "fr": "Révision en attente de validation",
+    "ru": "Правка на проверке",
+    "es": "Revisión pendiente de aprobación"
+  },
+  "改稿已退回": {
+    "zh-Hant": "改稿已退回",
+    "en": "Revision returned",
+    "ja": "修正が差し戻されました",
+    "fr": "Révision renvoyée",
+    "ru": "Правка возвращена на доработку",
+    "es": "Revisión devuelta"
+  },
+  "已通过": {
+    "zh-Hant": "已通過",
+    "en": "Approved",
+    "ja": "承認済み",
+    "fr": "Approuvé",
+    "ru": "Одобрено",
+    "es": "Aprobado"
+  },
+  "改稿审核": {
+    "zh-Hant": "改稿審核",
+    "en": "Revision review",
+    "ja": "修正審査",
+    "fr": "Validation des révisions",
+    "ru": "Проверка правок",
+    "es": "Revisión de cambios"
+  },
+  "我的改稿": {
+    "zh-Hant": "我的改稿",
+    "en": "My revisions",
+    "ja": "自分の修正",
+    "fr": "Mes révisions",
+    "ru": "Мои правки",
+    "es": "Mis revisiones"
+  },
+  "原文仍在线": {
+    "zh-Hant": "原文仍在線",
+    "en": "Original is still live",
+    "ja": "元の記事は公開中です",
+    "fr": "L'original est toujours en ligne",
+    "ru": "Оригинал всё ещё опубликован",
+    "es": "El original sigue publicado"
+  },
+  "查看原文": {
+    "zh-Hant": "查看原文",
+    "en": "View original",
+    "ja": "元の記事を見る",
+    "fr": "Voir l'original",
+    "ru": "Открыть оригинал",
+    "es": "Ver original"
+  },
+  "查看改稿": {
+    "zh-Hant": "查看改稿",
+    "en": "View revision",
+    "ja": "修正を見る",
+    "fr": "Voir la révision",
+    "ru": "Посмотреть правку",
+    "es": "Ver revisión"
+  },
+  "通过并更新": {
+    "zh-Hant": "通過並更新",
+    "en": "Approve and update",
+    "ja": "承認して更新",
+    "fr": "Approuver et mettre à jour",
+    "ru": "Одобрить и обновить",
+    "es": "Aprobar y actualizar"
+  },
+  "退回修改": {
+    "zh-Hant": "退回修改",
+    "en": "Return for changes",
+    "ja": "差し戻す",
+    "fr": "Renvoyer pour correction",
+    "ru": "Вернуть на доработку",
+    "es": "Devolver para corrección"
+  },
+  "退回原因": {
+    "zh-Hant": "退回原因",
+    "en": "Reason for return",
+    "ja": "差し戻し理由",
+    "fr": "Motif du renvoi",
+    "ru": "Причина возврата",
+    "es": "Motivo de la devolución"
+  },
+  "提交改稿": {
+    "zh-Hant": "提交改稿",
+    "en": "Submit revision",
+    "ja": "修正を提出",
+    "fr": "Soumettre la révision",
+    "ru": "Отправить правку",
+    "es": "Enviar revisión"
+  },
+  "保存改稿": {
+    "zh-Hant": "儲存改稿",
+    "en": "Save revision",
+    "ja": "修正を保存",
+    "fr": "Enregistrer la révision",
+    "ru": "Сохранить правку",
+    "es": "Guardar revisión"
+  },
+  "审核队列": {
+    "zh-Hant": "審核佇列",
+    "en": "Review queue",
+    "ja": "審査キュー",
+    "fr": "File de validation",
+    "ru": "Очередь проверки",
+    "es": "Cola de revisión"
+  },
+  "没有待审的改稿": {
+    "zh-Hant": "沒有待審的改稿",
+    "en": "No revisions pending review",
+    "ja": "審査待ちの修正はありません",
+    "fr": "Aucune révision en attente de validation",
+    "ru": "Нет правок на проверке",
+    "es": "No hay revisiones pendientes"
+  },
+  "正文": {
+    "zh-Hant": "正文",
+    "en": "Body",
+    "ja": "本文",
+    "fr": "Corps",
+    "ru": "Текст",
+    "es": "Cuerpo"
+  },
+  "标题": {
+    "zh-Hant": "標題",
+    "en": "Title",
+    "ja": "タイトル",
+    "fr": "Titre",
+    "ru": "Заголовок",
+    "es": "Título"
+  },
+  "作者": {
+    "zh-Hant": "作者",
+    "en": "Author",
+    "ja": "著者",
+    "fr": "Auteur",
+    "ru": "Автор",
+    "es": "Autor"
+  },
+  "发布时间": {
+    "zh-Hant": "發佈時間",
+    "en": "Publish time",
+    "ja": "公開日時",
+    "fr": "Date de publication",
+    "ru": "Дата публикации",
+    "es": "Fecha de publicación"
+  },
+  "定时发布": {
+    "zh-Hant": "定時發佈",
+    "en": "Schedule",
+    "ja": "予約投稿",
+    "fr": "Publication programmée",
+    "ru": "Отложенная публикация",
+    "es": "Publicación programada"
+  },
+  "允许评论": {
+    "zh-Hant": "允許留言",
+    "en": "Allow comments",
+    "ja": "コメントを許可",
+    "fr": "Autoriser les commentaires",
+    "ru": "Разрешить комментарии",
+    "es": "Permitir comentarios"
+  },
+  "允许引用通告": {
+    "zh-Hant": "允許引用通告",
+    "en": "Allow trackbacks",
+    "ja": "トラックバックを許可",
+    "fr": "Autoriser les rétroliens",
+    "ru": "Разрешить обратные ссылки",
+    "es": "Permitir trackbacks"
+  },
+  "特色图片": {
+    "zh-Hant": "特色圖片",
+    "en": "Featured image",
+    "ja": "アイキャッチ画像",
+    "fr": "Image mise en avant",
+    "ru": "Изображение записи",
+    "es": "Imagen destacada"
+  },
+  "选择封面": {
+    "zh-Hant": "選擇封面",
+    "en": "Choose cover",
+    "ja": "カバーを選択",
+    "fr": "Choisir la couverture",
+    "ru": "Выбрать обложку",
+    "es": "Elegir portada"
+  },
+  "移除封面": {
+    "zh-Hant": "移除封面",
+    "en": "Remove cover",
+    "ja": "カバーを削除",
+    "fr": "Retirer la couverture",
+    "ru": "Удалить обложку",
+    "es": "Quitar portada"
+  },
+  "版本历史": {
+    "zh-Hant": "版本歷史",
+    "en": "Version history",
+    "ja": "バージョン履歴",
+    "fr": "Historique des versions",
+    "ru": "История версий",
+    "es": "Historial de versiones"
+  },
+  "载入此版本": {
+    "zh-Hant": "載入此版本",
+    "en": "Load this version",
+    "ja": "このバージョンを読み込む",
+    "fr": "Charger cette version",
+    "ru": "Загрузить эту версию",
+    "es": "Cargar esta versión"
+  },
+  "恢复本地副本": {
+    "zh-Hant": "恢復本機副本",
+    "en": "Restore local copy",
+    "ja": "ローカルコピーを復元",
+    "fr": "Restaurer la copie locale",
+    "ru": "Восстановить локальную копию",
+    "es": "Restaurar copia local"
+  },
+  "忽略": {
+    "zh-Hant": "忽略",
+    "en": "Ignore",
+    "ja": "無視",
+    "fr": "Ignorer",
+    "ru": "Игнорировать",
+    "es": "Ignorar"
+  },
+  "本地副本": {
+    "zh-Hant": "本機副本",
+    "en": "Local copy",
+    "ja": "ローカルコピー",
+    "fr": "Copie locale",
+    "ru": "Локальная копия",
+    "es": "Copia local"
+  },
+  "当前文章已被修改，请重新加载后核对。": {
+    "zh-Hant": "目前文章已被修改，請重新載入後核對。",
+    "en": "This post has been changed. Reload and check.",
+    "ja": "現在の記事は変更されています。再読み込みして確認してください。",
+    "fr": "L'article a été modifié. Rechargez-le pour vérifier.",
+    "ru": "Статья изменена. Перезагрузите страницу и проверьте.",
+    "es": "La entrada ha sido modificada. Recarga y verifica."
+  },
+  "审核通过前，读者仍可阅读原文。": {
+    "zh-Hant": "審核通過前，讀者仍可閱讀原文。",
+    "en": "Until approved, readers can still read the original.",
+    "ja": "承認前でも、読者は元の記事を読めます。",
+    "fr": "Avant validation, les lecteurs peuvent toujours lire l'original.",
+    "ru": "До одобрения читатели по-прежнему могут читать оригинал.",
+    "es": "Hasta su aprobación, los lectores aún pueden leer el original."
+  },
+  "登录已过期，请重新登录。": {
+    "zh-Hant": "登入已過期，請重新登入。",
+    "en": "Your session has expired. Please sign in again.",
+    "ja": "ログインの有効期限が切れました。再度ログインしてください。",
+    "fr": "La session a expiré. Veuillez vous reconnecter.",
+    "ru": "Сеанс истёк. Войдите снова.",
+    "es": "La sesión ha caducado. Inicia sesión de nuevo."
+  },
+  "公式": {
+    "zh-Hant": "公式",
+    "en": "Formula",
+    "ja": "数式",
+    "fr": "Formule",
+    "ru": "Формула",
+    "es": "Fórmula"
+  },
+  "注音": {
+    "zh-Hant": "注音",
+    "en": "Phonetic guide",
+    "ja": "ルビ",
+    "fr": "Guide de prononciation",
+    "ru": "Фонетическая подсказка",
+    "es": "Guía de pronunciación"
+  },
+  "脚注": {
+    "zh-Hant": "腳註",
+    "en": "Footnote",
+    "ja": "脚注",
+    "fr": "Note de bas de page",
+    "ru": "Сноска",
+    "es": "Nota al pie"
+  },
+  "查找替换": {
+    "zh-Hant": "尋找取代",
+    "en": "Find and replace",
+    "ja": "検索と置換",
+    "fr": "Rechercher et remplacer",
+    "ru": "Найти и заменить",
+    "es": "Buscar y reemplazar"
+  },
+  "版本对比": {
+    "zh-Hant": "版本對比",
+    "en": "Compare versions",
+    "ja": "バージョン比較",
+    "fr": "Comparer les versions",
+    "ru": "Сравнить версии",
+    "es": "Comparar versiones"
+  },
+  "查看历史版本": {
+    "zh-Hant": "查看歷史版本",
+    "en": "View version history",
+    "ja": "過去のバージョンを見る",
+    "fr": "Voir l'historique des versions",
+    "ru": "Посмотреть историю версий",
+    "es": "Ver historial de versiones"
+  },
+  "文章已更新": {
+    "zh-Hant": "文章已更新",
+    "en": "Post updated",
+    "ja": "記事を更新しました",
+    "fr": "Article mis à jour",
+    "ru": "Статья обновлена",
+    "es": "Entrada actualizada"
+  },
+  "选择图片": {
+    "zh-Hant": "選擇圖片",
+    "en": "Choose image",
+    "ja": "画像を選択",
+    "fr": "Choisir une image",
+    "ru": "Выбрать изображение",
+    "es": "Elegir imagen"
+  },
+  "重新提交": {
+    "zh-Hant": "重新提交",
+    "en": "Resubmit",
+    "ja": "再提出",
+    "fr": "Soumettre à nouveau",
+    "ru": "Отправить повторно",
+    "es": "Reenviar"
+  },
+  "封面图": {
+    "zh-Hant": "封面圖",
+    "en": "Cover image",
+    "ja": "カバー画像",
+    "fr": "Image de couverture",
+    "ru": "Обложка",
+    "es": "Imagen de portada"
+  },
+  "讨论设置": {
+    "zh-Hant": "討論設定",
+    "en": "Discussion settings",
+    "ja": "ディスカッション設定",
+    "fr": "Réglages de discussion",
+    "ru": "Настройки обсуждения",
+    "es": "Ajustes de discusión"
+  },
+  "音乐投稿": {
+    "zh-Hant": "音樂投稿",
+    "en": "Music submission",
+    "ja": "音楽投稿",
+    "fr": "Soumission musicale",
+    "ru": "Музыкальная заявка",
+    "es": "Envío de música"
+  },
+  "绘画投稿": {
+    "zh-Hant": "繪畫投稿",
+    "en": "Art submission",
+    "ja": "イラスト投稿",
+    "fr": "Soumission d'illustration",
+    "ru": "Заявка с рисунком",
+    "es": "Envío de ilustración"
+  },
+  "文字投稿": {
+    "zh-Hant": "文字投稿",
+    "en": "Text submission",
+    "ja": "文章投稿",
+    "fr": "Soumission de texte",
+    "ru": "Текстовая заявка",
+    "es": "Envío de texto"
+  },
+  "常用": {
+    "zh-Hant": "常用",
+    "en": "Essentials",
+    "ja": "基本",
+    "fr": "Essentiels",
+    "ru": "Основные",
+    "es": "Básico"
+  },
+  "段落": {
+    "zh-Hant": "段落",
+    "en": "Paragraph",
+    "ja": "段落",
+    "fr": "Paragraphe",
+    "ru": "Абзац",
+    "es": "Párrafo"
+  },
+  "完成": {
+    "zh-Hant": "完成",
+    "en": "Done",
+    "ja": "完了",
+    "fr": "Terminé",
+    "ru": "Готово",
+    "es": "Listo"
+  },
+  "收起设置": {
+    "zh-Hant": "收起設定",
+    "en": "Hide settings",
+    "ja": "設定を隠す",
+    "fr": "Masquer",
+    "ru": "Скрыть",
+    "es": "Ocultar"
+  },
+  "收起选项栏": {
+    "zh-Hant": "收起選項欄",
+    "en": "Hide settings",
+    "ja": "設定を隠す",
+    "fr": "Masquer",
+    "ru": "Скрыть",
+    "es": "Ocultar"
+  },
+  "作者与发布设置": {
+    "zh-Hant": "作者與發佈設定",
+    "en": "Author and publishing",
+    "ja": "著者と公開設定",
+    "fr": "Auteur et publication",
+    "ru": "Автор и публикация",
+    "es": "Autor y publicación"
+  },
+  "文章封面": {
+    "zh-Hant": "文章封面",
+    "en": "Post cover",
+    "ja": "カバー画像",
+    "fr": "Couverture",
+    "ru": "Обложка",
+    "es": "Portada"
+  },
+  "已就绪": {
+    "zh-Hant": "已就緒",
+    "en": "Ready",
+    "ja": "準備完了",
+    "fr": "Prêt",
+    "ru": "Готово",
+    "es": "Listo"
+  },
+  "正在保存……": {
+    "zh-Hant": "正在儲存……",
+    "en": "Saving…",
+    "ja": "保存中…",
+    "fr": "Enregistrement…",
+    "ru": "Сохранение…",
+    "es": "Guardando…"
+  },
+  "已提交审核，等待站长处理": {
+    "zh-Hant": "已提交審核，等待站長處理",
+    "en": "Submitted for review",
+    "ja": "審査待ちです",
+    "fr": "Envoyé pour validation",
+    "ru": "Отправлено на проверку",
+    "es": "Enviado a revisión"
+  },
+  "返回我的文章": {
+    "zh-Hant": "回到我的文章",
+    "en": "Back to my posts",
+    "ja": "自分の記事に戻る",
+    "fr": "Mes articles",
+    "ru": "Мои статьи",
+    "es": "Mis artículos"
+  },
+  "阅读改稿": {
+    "zh-Hant": "閱讀改稿",
+    "en": "Read revision",
+    "ja": "修正稿を読む",
+    "fr": "Lire la révision",
+    "ru": "Читать правки",
+    "es": "Leer revisión"
+  },
+  "没有待审的改稿。": {
+    "zh-Hant": "沒有待審的改稿。",
+    "en": "No revisions pending review.",
+    "ja": "審査待ちの修正稿はありません。",
+    "fr": "Aucune révision en attente.",
+    "ru": "Нет правок на проверке.",
+    "es": "No hay revisiones pendientes."
+  },
+  "通过并更新原文": {
+    "zh-Hant": "通過並更新原文",
+    "en": "Approve and update original",
+    "ja": "承認して原文を更新",
+    "fr": "Valider et publier",
+    "ru": "Одобрить и обновить",
+    "es": "Aprobar y actualizar"
+  }
+}
