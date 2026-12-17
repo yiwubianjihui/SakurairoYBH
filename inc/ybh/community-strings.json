@@ -710,5 +710,29 @@
     "fr": "Échec de l’envoi. Réessayez plus tard.",
     "ru": "Не удалось отправить сообщение. Повторите попытку позже.",
     "es": "No se pudo enviar el mensaje. Inténtalo más tarde."
+  },
+  "你的反馈有了新回复。": {
+    "zh-Hant": "你的意見有了新回覆。",
+    "en": "You have a new reply to your feedback.",
+    "ja": "フィードバックに新しい返信があります。",
+    "fr": "Vous avez reçu une réponse à votre retour.",
+    "ru": "На ваш отзыв поступил новый ответ.",
+    "es": "Has recibido una respuesta a tus comentarios."
+  },
+  "暂无反馈记录。": {
+    "zh-Hant": "暫無意見記錄。",
+    "en": "No feedback yet.",
+    "ja": "フィードバックはまだありません。",
+    "fr": "Aucun retour pour le moment.",
+    "ru": "Пока нет отзывов.",
+    "es": "Aún no hay comentarios."
+  },
+  "全部反馈": {
+    "zh-Hant": "全部意見",
+    "en": "All feedback",
+    "ja": "すべてのフィードバック",
+    "fr": "Tous mes retours",
+    "ru": "Все мои отзывы",
+    "es": "Todos mis comentarios"
   }
 }

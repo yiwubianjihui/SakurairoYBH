@@ -29,6 +29,7 @@ body.dark .ybh-inbox,html[data-theme=dark] .ybh-inbox{--paper:#102442;--ink:#ffe
 @media(max-width:600px){.ybh-inbox .yi-row{grid-template-columns:9px minmax(0,1fr);row-gap:4px}.ybh-inbox time{grid-column:2}.ybh-inbox .yi-header{padding:10px 12px;gap:2px}}
 .ybh-inbox .yi-write{color:#ffe19e;text-decoration:none}
 .ybh-inbox .yi-feedback{padding:16px 22px;border-top:1px solid var(--line)}
+.ybh-inbox .yi-feedback:target{scroll-margin-top:100px;box-shadow:inset 3px 0 #c39a58}
 .yi-feedback strong{float:right;color:var(--accent)}
 .yi-feedback small{color:var(--fine)}
 .yi-feedback>div{background:var(--tint);border-inline-start:3px solid #c39a58;padding:12px}

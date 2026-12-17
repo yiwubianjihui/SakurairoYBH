@@ -15,7 +15,7 @@
   function copyItem(raw) {
     if (!validObject(raw)) return null;
     const {id,kind,title,excerpt,href,read,createdAt} = raw;
-    if (typeof id !== 'string' || !id || !['comment','reply','review'].includes(kind) ||
+    if (typeof id !== 'string' || !id || !['comment','reply','review','feedback'].includes(kind) ||
         typeof title !== 'string' || !title || typeof excerpt !== 'string' ||
         typeof href !== 'string' || !/^\/(?!\/)/.test(href) || /[\\\x00-\x1f\x7f-\x9f]/.test(href) ||
         typeof read !== 'boolean' || !validTime(createdAt)) return null;

@@ -45,9 +45,43 @@ function ybh_inbox_emit($uid, $kind, $post, $event, $comment_id = 0) {
     // Concurrent deliveries are also covered by the unique key.
     $ok = $wpdb->insert($table,array('recipient'=>$uid, 'event_key'=>$key, 'kind'=>$kind,
         'post_id'=>$post->ID, 'comment_id'=>$comment_id, 'created_at'=>current_time('mysql',true)));
-    if ($ok && !$comment_id) do_action('ybh_review_delivery',$uid,$kind,$post);
+    if ($ok && in_array($kind,array('return','approve','scheduled','proof_returned','proof_approved'),true)) {
+        do_action('ybh_review_delivery',$uid,$kind,$post);
+    }
     return (bool)$ok;
 }
+
+// Feedback messages contain only a ticket number. Load replies exclusively on the owner's page.
+function ybh_feedback_visible_to($post,$uid) {
+    return $uid>0 && $post instanceof WP_Post && $post->post_type==='ybh_feedback'
+        && in_array($post->post_status,array('pending','draft','private','publish'),true)
+        && (int)$post->post_author===$uid && (int)get_post_meta($post->ID,'_ybh_fb_owner',true)===$uid;
+}
+function ybh_inbox_feedback_reply($id) {
+    global $wpdb;
+    $post=get_post($id);
+    $uid=(int)get_post_meta($id,'_ybh_fb_owner',true);
+    $reply=(string)get_post_meta($id,'_ybh_fb_answer',true);
+    if (!ybh_feedback_visible_to($post,$uid) || $reply==='') {
+        ybh_inbox_remove('post_id',$id);
+        return;
+    }
+    if ($uid===get_current_user_id()) return;
+    if (ybh_inbox_emit($uid,'feedback',$post,'feedback:'.hash('sha256',$reply))) {
+        // Keep only the newest alert. The id bound protects a later concurrent reply.
+        $last=(int)$wpdb->insert_id;
+        $table=ybh_inbox_table();
+        $wpdb->query($wpdb->prepare("DELETE FROM $table WHERE post_id=%d AND kind='feedback' AND id<%d",$id,$last));
+    }
+}
+add_action('trashed_post',function($id){
+    if (get_post_type($id)==='ybh_feedback') ybh_inbox_remove('post_id',$id);
+});
+add_action('deleted_post_meta',function($meta_ids,$id,$key){
+    if (in_array($key,array('_ybh_fb_owner','_ybh_fb_answer'),true) && get_post_type($id)==='ybh_feedback') {
+        ybh_inbox_remove('post_id',$id);
+    }
+},10,3);
 
 function ybh_inbox_comment($id,$comment=null) {
     $c = get_comment($id);
@@ -112,6 +146,15 @@ function ybh_inbox_text($kind) {
 
 function ybh_inbox_item($row,$uid) {
     $post = get_post((int)$row->post_id);
+    if ($row->kind==='feedback') {
+        $ok=ybh_feedback_visible_to($post,$uid) && (string)get_post_meta($post->ID,'_ybh_fb_answer',true)!=='';
+        $url=ybh_profile_tab_url('feedback');
+        if ($ok) $url=add_query_arg('fb_item',$post->ID,$url).'#ybh-feedback-'.$post->ID;
+        return array('id'=>(string)$row->id,'kind'=>'feedback','title'=>ybh_t('你的反馈有了新回复。'),
+            'excerpt'=>$ok ? ybh_t('我的反馈').' #'.$post->ID : ybh_t('内容已不可用'),
+            'href'=>wp_make_link_relative($url),'read'=>(bool)$row->seen,
+            'createdAt'=>mysql2date('c',$row->created_at.' UTC',false));
+    }
     $url = ybh_profile_tab_url('posts');
     $available = $post && $post->post_type==='post' && $post->post_status!=='trash';
     if ($row->comment_id) {
