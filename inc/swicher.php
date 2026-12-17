@@ -120,7 +120,7 @@ function font_end_js_control()
         $lightGallery = str_replace(PHP_EOL, '', iro_opt('lightgallery_option'));
         $iro_opt['lightGallery'] = json_decode($lightGallery, true);
     }
-    if (iro_opt('aplayer_server') != 'off') {
+    if (!ybh_listening_tracks() && iro_opt('aplayer_server','off') != 'off') {
         $iro_opt['float_player_on'] = true;
         if (!empty(iro_opt('custom_music_api'))) {
             $iro_opt['meting_api_url'] = iro_opt('custom_music_api'); //使用外部api/歌单

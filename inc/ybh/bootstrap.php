@@ -78,7 +78,7 @@ define('YBH_FONT_CDN', 'https://www.yibianhui.cn/wp-content/uploads/ybh-fonts');
  */
 define('YBH_FA_CDN', 'https://cdn.bootcdn.net/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 
-define('YBH_VERSION', '1.4.1');
+define('YBH_VERSION', '1.4.2');
 
 /**
  * 主题自有资源的缓存标识：**用文件修改时间**，不再用 YBH_VERSION。
@@ -701,6 +701,14 @@ require_once get_template_directory() . '/inc/ybh/typography.php';
  */
 require_once get_template_directory() . '/inc/ybh/proofs.php';
 require_once get_template_directory() . '/inc/ybh/studio.php';
+require_once get_template_directory() . '/inc/ybh/inbox.php';
+require_once get_template_directory() . '/inc/ybh/mail-template.php';
+require_once get_template_directory() . '/inc/ybh/listening.php';
+add_action('login_enqueue_scripts',function(){
+    wp_enqueue_style('ybh-access',get_template_directory_uri().'/css/ybh-access.css',array(),ybh_asset_ver('css/ybh-access.css'));
+},99);
+add_filter('login_headerurl',function(){return home_url('/');});
+add_filter('login_headertext',function(){return get_bloginfo('name');});
 require_once get_template_directory() . '/inc/ybh/quick-save.php';
 
 /**
@@ -1502,6 +1510,7 @@ require_once get_template_directory() . '/inc/ybh/mathjax.php';
  * 游客可提交（nonce + Honeypot + 10 分钟一条的频率限制），内容只进后台不上前台。
  */
 require_once get_template_directory() . '/inc/ybh/feedback.php';
+require_once get_template_directory() . '/inc/ybh/feedback-history.php';
 
 /**
  * 中文斜体用霞鹜文楷（T71）：渲染层给含中文的斜体片段加 class="ybh-kai-italic"，

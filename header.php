@@ -233,6 +233,7 @@ header('X-Frame-Options: SAMEORIGIN');
             <i class="fa-solid fa-bars"></i>
         </div>
         <div class="mobile-nav">
+        <?php echo ybh_inbox_trigger(true); ?>
 
         <?php if($show_search) : ?>
         <div class="mo-menu-search">
@@ -367,7 +368,7 @@ header('X-Frame-Options: SAMEORIGIN');
 
                 <?php
                 /* T69 的右上角工具区（语言 + 反馈），T74b 起并入遮罩内作为第 2 组。 */
-                $ybh_top_btns = '';
+                $ybh_top_btns = ybh_inbox_trigger();
                 if (function_exists('ybh_lang_pill_button')) {
                     $ybh_top_btns .= ybh_lang_pill_button();
                 }

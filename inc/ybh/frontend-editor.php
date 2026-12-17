@@ -166,6 +166,8 @@ function ybh_front_editor_shortcode($atts = array())
             $notice = ybh_t(ybh_proof_author($post) ? '审核通过前，读者仍可阅读原文。' : '这篇文章已发布。保存修改会立即更新原文。');
         }
     }
+    $reason=ybh_submission_reason($post);
+    if ($reason!=='') $notice=ybh_t('退回原因').' · '.$reason;
     $proof = ybh_proof_author($post) ? ybh_proof_read($post_id) : array();
     if ($proof && ($proof['author']!==get_current_user_id() || $proof['state']==='approved')) $proof=array();
     if ($proof && 'returned' === $proof['state']) $notice .= ' '.ybh_t('退回原因').' · '.($proof['reason']??'');

@@ -52,7 +52,18 @@ add_action('init', function () {
         'menu_icon'           => 'dashicons-feedback',
         'menu_position'       => 26,
         'supports'            => array('title', 'editor', 'meta'),
-        'capability_type'     => 'post',
+        // Submission is handled separately. Only editorial staff may read the full record.
+        'map_meta_cap'        => false,
+        'capabilities'        => array(
+            'read_post'          => 'edit_others_posts',
+            'edit_post'          => 'edit_others_posts',
+            'edit_posts'         => 'edit_others_posts',
+            'edit_others_posts'  => 'edit_others_posts',
+            'publish_posts'      => 'edit_others_posts',
+            'read_private_posts' => 'edit_others_posts',
+            'delete_post'        => 'delete_others_posts',
+            'delete_posts'       => 'delete_others_posts',
+        ),
     ));
 });
 
@@ -135,7 +146,7 @@ function ybh_feedback_render()
 {
     $msg = isset($_GET['ybh_fb']) ? sanitize_key(wp_unslash((string) $_GET['ybh_fb'])) : '';
     $msg_map = array(
-        'ok'        => array('反馈已收到，谢谢！站长会尽快看到它。', true),
+        'ok'        => array('感谢反馈，我们已收到。', true),
         'rate'      => array('你刚提交过一条，请稍等几分钟再发下一条。', false),
         'empty'     => array('内容不能为空。', false),
         'nonce'     => array('页面已过期，请刷新后重试。', false),
@@ -144,7 +155,7 @@ function ybh_feedback_render()
     );
     $notice = '';
     if ($msg !== '' && isset($msg_map[$msg])) {
-        $notice = '<p role="status" class="ybh-fb__msg ' . ($msg_map[$msg][1] ? 'ok' : 'err') . '">' . esc_html($msg_map[$msg][0]) . '</p>';
+        $notice = '<p role="status" class="ybh-fb__msg ' . ($msg_map[$msg][1] ? 'ok' : 'err') . '">' . esc_html(ybh_t($msg_map[$msg][0])) . '</p>';
     }
 
     // 带上"从哪来"：站内链接进来的（?from=…）预填来源页
@@ -169,7 +180,7 @@ function ybh_feedback_render()
           <label for="ybh-fb-kind"><?php echo esc_html(ybh_t('类型')); ?></label>
           <select id="ybh-fb-kind" name="ybh_fb_kind">
             <?php foreach (ybh_feedback_kinds() as $k => $label) : ?>
-              <option value="<?php echo esc_attr($k); ?>"><?php echo esc_html($label); ?></option>
+              <option value="<?php echo esc_attr($k); ?>"><?php echo esc_html(ybh_t($label)); ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -197,6 +208,9 @@ function ybh_feedback_render()
 
         <button type="submit" class="ybh-fb__btn"><?php echo esc_html(ybh_t('提交反馈')); ?></button>
       </form>
+      <?php if ($me->exists()): ?>
+        <p><a data-no-pjax href="<?php echo esc_url(ybh_profile_tab_url('feedback')); ?>"><?php ybh_e('我的反馈'); ?> →</a></p>
+      <?php endif; ?>
       <?php
       /*
        * pjax 对表单提交的劫持（翻译工作室踩过：地址被拼成 [object HTMLInputElement]）。
@@ -210,11 +224,12 @@ function ybh_feedback_render()
           var body = f.elements.ybh_fb_body;
           var count = f.querySelector('#ybh-fb-length');
           var submit = f.querySelector('button[type=submit]');
+          var original = submit.textContent;
           function measure() {
             count.textContent = body.value.length + ' / ' + body.maxLength;
           }
           body.addEventListener('input', measure);
-          window.addEventListener('pageshow', function(){ submit.disabled=false; measure(); });
+          window.addEventListener('pageshow', function(){ submit.disabled=false; submit.textContent=original; measure(); });
           measure();
           f.addEventListener('submit', function (e) {
             e.stopImmediatePropagation();
@@ -222,6 +237,7 @@ function ybh_feedback_render()
             if (submit.disabled) return;
             if (!body.value.trim()) {body.value='';body.reportValidity();body.focus();return;}
             submit.disabled=true;
+            submit.textContent=<?php echo wp_json_encode(ybh_t('发送中…')); ?>;
             HTMLFormElement.prototype.submit.call(f);
           }, true);
         })();
@@ -291,6 +307,10 @@ function ybh_feedback_handle()
         delete_transient($lock);
         wp_safe_redirect(add_query_arg('ybh_fb', 'fail', $back));
         exit;
+    }
+    if ($uid) {
+        update_post_meta($id,'_ybh_fb_owner',$uid);
+        update_post_meta($id,'_ybh_fb_summary',wp_slash($title));
     }
     update_post_meta($id, '_ybh_fb_kind', $kind);
     update_post_meta($id, '_ybh_fb_contact', $contact);

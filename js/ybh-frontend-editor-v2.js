@@ -158,6 +158,7 @@
       if(saved) note.textContent=label(cfg.canPublish ? '这篇文章已发布。保存修改会立即更新原文。' : '审核通过前，读者仍可阅读原文。');
       note.hidden=!!proof && proof!=='returned';
     }
+    if(saved && state==='pending' && !proof) note.hidden=true;
     if(saved)byId('studio-local').hidden=true;
   }
 
@@ -350,6 +351,7 @@
     if (blankBtn) { blankBtn.addEventListener('click', function () { save('keep', true); }); }
     if (btnSubmit) {
       btnSubmit.addEventListener('click', function () {
+        if (btnSubmit.disabled) { return; }
         save(btnSubmit.getAttribute('data-status') || 'pending');
       });
     }
@@ -362,7 +364,7 @@
         markDirty(true);
         applyLang(langEl.value);
         setStatus(langEl.value
-          ? ('已切换为 ' + langEl.options[langEl.selectedIndex].text + '（保存后生效）')
+          ? label('已切换为 %s（保存后生效）').replace('%s',function(){return langEl.options[langEl.selectedIndex].text;})
           : '已切回跟随站点（保存后生效）', 'warn');
       });
     }
@@ -550,8 +552,8 @@
     Object.entries(Object.assign({action:'ybh_studio', post_id:postId, nonce:cfg.saveNonce},fields))
       .forEach(function(e){body.append(e[0],e[1]);});
     return fetch(cfg.ajaxUrl, {method:'POST',body:body,credentials:'same-origin'})
-      .then(function(r){if(!r.ok)throw Error('请求失败，请检查登录状态。');return r.json();})
-      .then(function(r){if(!r.success)throw Error('无法读取稿件。');return r.data;});
+      .then(function(r){if(!r.ok)throw Error(label('请求失败，请检查登录状态。'));return r.json();})
+      .then(function(r){if(!r.success)throw Error(label('无法读取稿件。'));return r.data;});
   }
   var extraFields = {cover:'studio-cover', author_id:'studio-author', publish_at:'studio-date',
     comment_status:'studio-comments', ping_status:'studio-pings', rebase:'studio-rebase'};
@@ -685,14 +687,14 @@
     var historyBox=byId('studio-history');
     if(historyBox)historyBox.ontoggle=async function(){
       if(!historyBox.open)return;
-      var box=historyBox.querySelector('div');box.textContent='载入中…';
+      var box=historyBox.querySelector('div');box.textContent=label('载入中…');
       try{
-        var items=await requestStudio({history:'1'});box.textContent=items.length?'':'尚无历史版本';
+        var items=await requestStudio({history:'1'});box.textContent=items.length?'':label('尚无历史版本');
         items.forEach(function(item){
           var b=document.createElement('button');b.type='button';b.className='ybh-fe__btn';
           b.textContent=item.time+' · '+item.title;
           b.onclick=function(){
-            if(!window.confirm('载入此版本的标题和正文？保存前不会影响线上文章。'))return;
+            if(!window.confirm(label('载入此版本的标题和正文？保存前不会影响线上文章。')))return;
             cacheDraft();titleEl.value=item.title;ed.undoManager.transact(function(){ed.setContent(item.content);});
             markDirty(true);setStatus('已载入历史版本，尚未保存。','warn');
           };box.append(b);
@@ -788,6 +790,14 @@
 
     var sentRevision = revision;
 
+    // Block a second publish/submit click while we await its receipt. A draft
+    // save still allows a subsequent submit to be queued with the new post ID.
+    if (!ordinary && btnSubmit) { btnSubmit.disabled = true; }
+    function finishRequest() {
+      busy = false;
+      if (!ordinary && btnSubmit) { btnSubmit.disabled = false; }
+    }
+
     fetch(cfg.ajaxUrl, {
       method: 'POST',
       credentials: 'same-origin',
@@ -797,12 +807,12 @@
         var json = null;
         try { json = JSON.parse(t); } catch (e) { json = null; }
         if (!json) {
-          throw new Error(r.ok ? '服务器返回了无法识别的内容' : ('保存失败（HTTP ' + r.status + '）'));
+          throw new Error(r.ok ? label('服务器返回了无法识别的内容') : label('保存失败（HTTP %d）').replace('%d', String(r.status)));
         }
         return json;
       });
     }).then(function (res) {
-      busy = false;
+      finishRequest();
       if (!res || !res.success) {
         queuedSave=null;
         setStatus((res && res.data && res.data.message) || '保存失败，请重试。', 'err');
@@ -850,7 +860,7 @@
         // Preserve edits under the newly assigned post ID before leaving this page.
         markDirty(true);
         cacheDraft();
-        setStatus(confirmed + '；保存期间又有新改动，尚未保存，请再保存一次。', 'warn');
+        setStatus(label(confirmed) + ' · ' + label('保存期间又有新改动，尚未保存，请再保存一次。'), 'warn');
         return;
       }
       markDirty(false);
@@ -862,11 +872,11 @@
         showBlankNotice(0);
       }
     }).catch(function (err) {
-      busy = false;queuedSave=null;
+      finishRequest();queuedSave=null;
       markDirty(true);
       var reason = err && err.name === 'TypeError' ? '网络连接异常' : ((err && err.message) || '请求异常');
       if(err?.name==='TypeError'){setStatus('网络连接异常，请先导出文本。','err');return;}
-      setStatus(reason + '，未能确认保存结果。请勿刷新，先复制本页内容备份，连接恢复后查看「我的文章」再决定是否重试。', 'err');
+      setStatus(label(reason) + ' · ' + label('未能确认保存结果。请勿刷新，先复制本页内容备份，连接恢复后查看「我的文章」再决定是否重试。'), 'err');
     });
   }
 
@@ -946,13 +956,13 @@
       tags.forEach(function (t, idx) {
         var chip = document.createElement('span');
         chip.className = 'ybh-fe__tag';
-        var label = document.createElement('span');
-        label.textContent = t;
-        chip.appendChild(label);
+        var tagLabel = document.createElement('span');
+        tagLabel.textContent = t;
+        chip.appendChild(tagLabel);
         var x = document.createElement('button');
         x.type = 'button';
         x.textContent = '×';
-        x.setAttribute('aria-label', '移除标签 ' + t);
+        x.setAttribute('aria-label', label('移除标签 %s').replace('%s',function(){return t;}));
         x.addEventListener('click', function () { tags.splice(idx, 1); sync(); });
         chip.appendChild(x);
         box.insertBefore(chip, vis);

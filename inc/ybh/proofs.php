@@ -115,11 +115,15 @@ function ybh_proof_review($id, $token, $decision, $reason) {
     $next['token'] = wp_generate_uuid4();
     $next['updated'] = current_time('mysql');
     $next['reviewer'] = get_current_user_id();
+    if ((int)$p['author'] === get_current_user_id()) return ybh_proof_error('不能审核自己的改稿。',403);
     if ('return' === $decision) {
+        $reason = mb_substr(sanitize_textarea_field($reason),0,1000);
         if (trim($reason) === '') return ybh_proof_error('请填写退回原因。',400);
         $next['state'] = 'returned';
-        $next['reason'] = sanitize_textarea_field($reason);
-        return update_post_meta($id,YBH_PROOF_KEY,wp_slash($next),$p) ? true : ybh_proof_error('稿件已更改。');
+        $next['reason'] = $reason;
+        if (!update_post_meta($id,YBH_PROOF_KEY,wp_slash($next),$p)) return ybh_proof_error('稿件已更改。');
+        do_action('ybh_proof_decided',$post,$next);
+        return true;
     }
     if ('approve' !== $decision || $p['base'] !== ybh_article_version($post) || (int)$post->post_author !== $p['author']) {
         return ybh_proof_error('原文有变化，请退回作者核对后再提交。');
@@ -142,7 +146,8 @@ function ybh_proof_review($id, $token, $decision, $reason) {
     if (isset($p['cover'])) ybh_studio_set_cover($id,$p['cover']);
     $receipt = array_intersect_key($next, array_flip(array('updated','token','reviewer','author')));
     $receipt['state'] = 'approved';
-    update_post_meta($id, YBH_PROOF_KEY, $receipt, $next);
+    if (!update_post_meta($id, YBH_PROOF_KEY, $receipt, $next)) return ybh_proof_error('原文已更新，请刷新后核对审核记录。');
+    do_action('ybh_proof_decided',get_post($id),$receipt);
     do_action('ybh_front_saved',$id,get_post($id),false);
     return true;
 }
@@ -212,7 +217,7 @@ function ybh_review_url() {
     return add_query_arg('review',1,ybh_front_editor_url());
 }
 add_action('admin_menu',function(){
-    if (ybh_review_allowed()) add_submenu_page('edit.php','改稿审核','改稿审核','edit_others_posts','ybh-proofs',function(){
+    if (ybh_review_allowed()) add_submenu_page('edit.php','审核队列','审核队列','edit_others_posts','ybh-proofs',function(){
         echo '<div class="wrap"><h1>'.esc_html(ybh_t('改稿审核')).'</h1><a href="'.esc_url(ybh_review_url()).'">进入审核队列</a></div>';
     });
 });
@@ -235,18 +240,80 @@ add_action('admin_post_ybh_review',function(){
     wp_safe_redirect(add_query_arg('done',1,ybh_review_url()));exit;
 });
 
+function ybh_submission_return($id,$version,$reason) {
+    $post=get_post($id);
+    if (!$post || $post->post_type!=='post' || $post->post_status!=='pending' || !ybh_review_allowed($id)
+        || (int)$post->post_author===get_current_user_id()) return ybh_proof_error('当前稿件不能退回。',403);
+    $reason=mb_substr(sanitize_textarea_field($reason),0,1000);
+    if (trim($reason)==='') return ybh_proof_error('请填写退回原因。',400);
+    if (!hash_equals(ybh_article_version($post),$version)) return ybh_proof_error('稿件已更新，请刷新后重新核对。');
+    $result=wp_update_post(array('ID'=>$id,'post_status'=>'draft'),true);
+    if (is_wp_error($result)) return $result;
+    update_post_meta($id,'_ybh_submission_return',wp_slash(array('author'=>(int)$post->post_author,'reason'=>$reason)));
+    return true;
+}
+
+function ybh_submission_reason($post) {
+    if (!$post || $post->post_status!=='draft' || !current_user_can('edit_post',$post->ID)) return '';
+    $note=get_post_meta($post->ID,'_ybh_submission_return',true);
+    return is_array($note) && ($note['author']??0)==(int)$post->post_author ? (string)$note['reason'] : '';
+}
+add_action('transition_post_status',function($to,$from,$post){
+    if ($post->post_type==='post' && $from==='draft' && $to!=='draft') delete_post_meta($post->ID,'_ybh_submission_return');
+},10,3);
+add_action('admin_post_ybh_return_submission',function(){
+    $id=absint($_POST['article']??0);
+    check_admin_referer('ybh_return_submission_'.$id);
+    $result=ybh_submission_return($id,sanitize_text_field(wp_unslash($_POST['version']??'')),
+        wp_unslash($_POST['reason']??''));
+    if (is_wp_error($result)) wp_die(esc_html($result->get_error_message()),'审核队列',array('response'=>409,'back_link'=>true));
+    wp_safe_redirect(add_query_arg('done',1,ybh_review_url()));exit;
+});
+
+function ybh_first_reviews() {
+    if (!ybh_review_allowed()) return;
+    $page=min(100000,max(1,(int)($_GET['review_page']??1)));
+    $pending=get_posts(array('post_type'=>'post','post_status'=>'pending','numberposts'=>11,'offset'=>10*($page-1),'orderby'=>'date','order'=>'ASC'));
+    if (!$pending && $page===1) return;
+    echo '<h2>'.esc_html(ybh_t('待审核')).'</h2>';
+    foreach (array_slice($pending,0,10) as $post) {
+        $id=$post->ID;
+        if (!ybh_review_allowed($id)) continue; ?>
+        <article>
+        <small><?php echo esc_html('#'.$id.' · '.get_the_author_meta('display_name',$post->post_author)); ?></small>
+        <h2><?php echo esc_html($post->post_title ?: ybh_t('无标题')); ?></h2>
+        <p><?php echo esc_html(wp_html_excerpt(wp_strip_all_tags($post->post_content),180,'…')); ?></p>
+        <a class="ybh-fe__btn primary" data-no-pjax href="<?php echo esc_url(ybh_front_editor_url($id)); ?>"><?php ybh_e('阅读全文并审核'); ?> →</a>
+        <?php if ((int)$post->post_author!==get_current_user_id()): ?>
+        <details><summary><?php ybh_e('退回修改'); ?></summary>
+        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php wp_nonce_field('ybh_return_submission_'.$id); ?>
+        <input type="hidden" name="action" value="ybh_return_submission">
+        <input type="hidden" name="article" value="<?php echo (int)$id; ?>">
+        <input type="hidden" name="version" value="<?php echo esc_attr(ybh_article_version($post)); ?>">
+        <label><?php ybh_e('退回原因'); ?><textarea name="reason" rows="3" maxlength="1000" required></textarea></label>
+        <button class="ybh-fe__btn" type="submit"><?php ybh_e('退回修改'); ?></button>
+        </form></details><?php endif; ?>
+        </article>
+    <?php }
+    if ($page>1) echo '<a href="'.esc_url(add_query_arg('review_page',$page-1,ybh_review_url())).'">'.esc_html(ybh_t('上一页')).'</a> ';
+    if (count($pending)>10) echo '<a href="'.esc_url(add_query_arg('review_page',$page+1,ybh_review_url())).'">'.esc_html(ybh_t('下一页')).'</a>';
+}
+
 function ybh_review_panel() {
     if(!ybh_review_allowed()) return '<div class="ybh-fe-gate">当前账号没有审核权限。</div>';
     require_once ABSPATH.'wp-admin/includes/misc.php';
     $posts=get_posts(array('post_type'=>'post','post_status'=>'publish','meta_key'=>YBH_PROOF_KEY,'numberposts'=>-1));
     $total=0;
     ob_start(); ?>
-    <div class="ybh-fe studio-review"><header><small>YBH &nbsp; / &nbsp; EDITORIAL</small><h1><?php ybh_e('改稿审核'); ?></h1>
+    <div class="ybh-fe studio-review"><header><small>YBH &nbsp; / &nbsp; EDITORIAL</small><h1><?php ybh_e('审核队列'); ?></h1>
     <a href="<?php echo esc_url(ybh_profile_tab_url('posts')); ?>"><?php ybh_e('返回我的文章'); ?></a></header>
     <?php if(isset($_GET['done'])) echo '<p role="status">已处理，作者可在「我的文章」查看结果。</p>';
+    ybh_first_reviews();
+    echo '<h2>'.esc_html(ybh_t('改稿审核')).'</h2>';
     foreach($posts as $post):
         $id=$post->ID; $p=ybh_proof_read($id);
-        if(($p['state']??'')!=='pending' || !ybh_review_allowed($id))continue;
+        if(($p['state']??'')!=='pending' || !ybh_review_allowed($id) || (int)$p['author']===get_current_user_id())continue;
         $total++;
         $stale=$p['base']!==ybh_article_version($post);
         ?>

@@ -4,7 +4,13 @@ defined('ABSPATH') || exit;
 function ybh_writing_strings() {
     static $items;
     if (!isset($items)) {
-        $items = json_decode(file_get_contents(__DIR__.'/writing-strings.json'), true) ?: array();
+        $items = array();
+        foreach (array('writing-strings.json','community-strings.json') as $file) {
+            $path = __DIR__.'/'.$file;
+            if (!is_readable($path)) continue;
+            $entries = json_decode(file_get_contents($path), true);
+            if (is_array($entries)) $items += $entries;
+        }
     }
     return $items;
 }
@@ -76,7 +82,7 @@ function ybh_studio_save_fields($post, &$data, &$want) {
         $item=ybh_proof_save($post,$input,$want);
         if(is_wp_error($item))wp_send_json_error(array('message'=>$item->get_error_message()),409);
         wp_send_json_success(array('id'=>$id,'status'=>'publish','proof'=>$item['state'],'version'=>ybh_proof_version($post),
-            'message'=>ybh_proof_label($item['state']).'，原文仍在线。','viewUrl'=>get_permalink($post),
+            'message'=>ybh_t(ybh_proof_label($item['state'])).' · '.ybh_t('原文仍在线'),'viewUrl'=>get_permalink($post),
             'cleaned'=>$clean['removed'],'html'=>$clean['removed']?$item['content']:'','blank_count'=>ybh_blank_scan($item['content'])['count']));
     }
     if($post && in_array($post->post_status,array('publish','future','private'),true) && !current_user_can('publish_posts'))

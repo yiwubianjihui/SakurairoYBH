@@ -9,15 +9,17 @@ class Captcha
     private $captchaText;
     private $captchaResult;
     private bool $numericLogin;
+    private bool $accountMath;
 
     /**
      * CAPTCHA constructor.
      */
-    public function __construct(bool $numericLogin = false)
+    public function __construct(bool $numericLogin = false, bool $accountMath = false)
     {
         $this->captchaText = '';
         $this->captchaResult = '';
         $this->numericLogin = $numericLogin;
+        $this->accountMath = !$numericLogin && $accountMath;
     }
 
     /**
@@ -33,8 +35,8 @@ class Captcha
             return;
         }
 
-        $n1 = mt_rand(10, 99);
-        $n2 = mt_rand(10, 99);
+        $n1 = $this->accountMath ? random_int(1,20) : mt_rand(10,99);
+        $n2 = $this->accountMath ? random_int(1,20) : mt_rand(10,99);
         if (mt_rand(0, 1)) {
             //加法
             $this->captchaText = "{$n1}+{$n2}=?";
@@ -88,7 +90,7 @@ class Captcha
           'curves' => (int)(8 + 6 * $level),
           'quality' => (int)(100 - 40 * $level)
         );
-        if ($this->numericLogin) {
+        if ($this->numericLogin || $this->accountMath) {
             $conf = array(
                 'noise' => (int) (240 + 140 * $level),
                 'curves' => (int) (3 + 2 * $level),
@@ -121,12 +123,29 @@ class Captcha
                 $y = 37 + mt_rand(-3, 3);
                 $size = 24;
                 $angle = mt_rand(-7, 7);
+            } elseif ($this->accountMath) {
+                $color = imagecolorallocate($image, 19, 48, 84);
+                $x = (int)((210-count($chars)*26)/2) + $i*26;
+                $y = 40 + mt_rand(-2, 2);
+                $size = 23;
+                $angle = ctype_digit($char) ? mt_rand(-6,6) : 0;
             } else {
                 // 加减符号不倾斜，并加大字体。
                 $size = ($i === 2) ? 30 : 20;
                 $angle = ($i === 2) ? 0 : mt_rand(-25, 25);
             }
-            imagettftext($image, $size, $angle, $x, $y, $color, $font, $char);
+            // FreeType on Windows may not resolve a theme installed under a Unicode path.
+            $drawn = function_exists('imagettftext') && is_readable($font)
+                && false !== @imagettftext($image, $size, $angle, $x, $y, $color, $font, $char);
+            if (!$drawn) {
+                $glyph = imagecreatetruecolor(10, 16);
+                $bg = imagecolorallocate($glyph, 255, 255, 255);
+                imagefill($glyph, 0, 0, $bg);
+                imagecolortransparent($glyph, $bg);
+                imagestring($glyph, 5, 0, 0, $char, $color);
+                imagecopyresized($image, $glyph, $x, max(5, $y-27), 0, 0, 19, 31, 10, 16);
+                unset($glyph);
+            }
         }
         
         //添加噪点
@@ -137,7 +156,7 @@ class Captcha
         
         // 添加贝塞尔曲线
         for ($i = 0; $i < $conf['curves']; $i++) {
-            $color = $this->numericLogin
+            $color = ($this->numericLogin || $this->accountMath)
                 ? imagecolorallocate($image, 161, 169, 178)
                 : imagecolorallocate($image, mt_rand(50, 150), mt_rand(50, 150), mt_rand(50, 150));
             
@@ -159,14 +178,14 @@ class Captcha
             }
         }
         //启用高斯模糊，进一步降低清晰度
-        if (!$this->numericLogin) {
+        if (!$this->numericLogin && !$this->accountMath) {
             imagefilter($image, IMG_FILTER_GAUSSIAN_BLUR);
         }
         
         $timestamp = time();
-        if ($this->numericLogin) {
+        if ($this->numericLogin || $this->accountMath) {
             $nonce = bin2hex(random_bytes(16));
-            $answer = $this->login_answer($this->captchaResult, $timestamp, $nonce);
+            $answer = $this->login_answer((string)$this->captchaResult, $timestamp, $nonce);
             $id = $nonce . '.' . password_hash($answer, PASSWORD_DEFAULT);
         } else {
             $this->captchaResult .= $timestamp;
@@ -183,7 +202,7 @@ class Captcha
         //销毁图片(释放资源)
         unset($image);
         // 以json格式输出
-        $mime = $this->numericLogin ? 'image/jpeg' : 'image/png';
+        $mime = 'image/jpeg';
         $captchaimg = 'data:' . $mime . ';base64,' . base64_encode($captchaimg);
         return [
             'code' => 0,
@@ -196,7 +215,8 @@ class Captcha
 
     private function login_answer(string $captcha, int $timestamp, string $nonce): string
     {
-        return hash_hmac('sha256', "ybh-login-captcha:$nonce:$timestamp:$captcha", wp_salt('auth'));
+        $scope = $this->numericLogin ? 'login' : 'account';
+        return hash_hmac('sha256', "ybh-$scope-captcha:$nonce:$timestamp:$captcha", wp_salt('auth'));
     }
 
     /**
@@ -208,8 +228,9 @@ class Captcha
     public function check_captcha(string $captcha, int $timestamp, string $id): array
     {
         $currentTime = time();
-        $timeThreshold = $currentTime - ($this->numericLogin ? 300 : 60);
-        $idPattern = $this->numericLogin ? '/\A([a-f0-9]{32})\.([\w$.\/]+)\z/' : '/\A[\w$.\/]+\z/';
+        $account = $this->numericLogin || $this->accountMath;
+        $timeThreshold = $currentTime - ($account ? 300 : 60);
+        $idPattern = $account ? '/\A([a-f0-9]{32})\.([\w$.\/]+)\z/' : '/\A[\w$.\/]+\z/';
         $answerPattern = $this->numericLogin ? '/\A[0-9]{6}\z/' : '/\A(?:(?!199)(?:[1-9]\d?|1\d{2}|0))\z/';
         if (!preg_match($idPattern, $id, $parts) || !ctype_digit((string) $timestamp)) {
             $code = 3;
@@ -221,8 +242,8 @@ class Captcha
             $code = 2;
             $msg =  __("Captcha timeout.","sakurairo");//超时!
         } elseif ($timestamp >= $timeThreshold && $timestamp <= $currentTime) {
-            $answer = $this->numericLogin ? $this->login_answer($captcha, $timestamp, $parts[1]) : $captcha . $timestamp;
-            $hash = $this->numericLogin ? $parts[2] : $id;
+            $answer = $account ? $this->login_answer($captcha, $timestamp, $parts[1]) : $captcha . $timestamp;
+            $hash = $account ? $parts[2] : $id;
             if ($this->verify_captcha($answer, $hash)) {
                 $code = 5;
                 $msg = __("Captcha check passed.","sakurairo");//'验证码正确!'

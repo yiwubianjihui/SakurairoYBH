@@ -1,0 +1,714 @@
+{
+  "编辑器脚本没加载成功，请刷新页面重试。": {
+    "zh-Hant": "編輯器指令碼未載入成功，請重新整理頁面後重試。",
+    "en": "The editor script failed to load. Refresh the page and try again.",
+    "ja": "エディターのスクリプトを読み込めませんでした。ページを再読み込みして、もう一度お試しください。",
+    "fr": "Le script de l'éditeur n'a pas pu être chargé. Actualisez la page et réessayez.",
+    "ru": "Не удалось загрузить скрипт редактора. Обновите страницу и повторите попытку.",
+    "es": "No se pudo cargar el script del editor. Actualiza la página e inténtalo de nuevo."
+  },
+  "编辑器初始化超时，请刷新页面重试。": {
+    "zh-Hant": "編輯器初始化逾時，請重新整理頁面後重試。",
+    "en": "The editor timed out while starting. Refresh the page and try again.",
+    "ja": "エディターの初期化がタイムアウトしました。ページを再読み込みして、もう一度お試しください。",
+    "fr": "Le démarrage de l’éditeur a pris trop de temps. Actualisez la page et réessayez.",
+    "ru": "Не удалось запустить редактор: время ожидания истекло. Обновите страницу и повторите попытку.",
+    "es": "Se agotó el tiempo de inicio del editor. Actualiza la página e inténtalo de nuevo."
+  },
+  "就绪：写好后点「保存草稿」或「提交审核」": {
+    "zh-Hant": "就緒：寫好後點「儲存草稿」或「提交審核」",
+    "en": "Ready: when you're done, click \"Save draft\" or \"Submit for review\".",
+    "ja": "準備完了：書き終えたら「下書きを保存」または「審査に提出」をクリックしてください。",
+    "fr": "Prêt : une fois votre texte terminé, cliquez sur « Enregistrer le brouillon » ou « Soumettre à validation ».",
+    "ru": "Готово: когда закончите, нажмите «Сохранить черновик» или «Отправить на проверку».",
+    "es": "Listo: cuando termines, haz clic en «Guardar borrador» o «Enviar a revisión»."
+  },
+  "请求失败，请检查登录状态。": {
+    "zh-Hant": "請求失敗，請檢查登入狀態。",
+    "en": "The request failed. Please check whether you're signed in.",
+    "ja": "リクエストに失敗しました。ログイン状態を確認してください。",
+    "fr": "La requête a échoué. Vérifiez que vous êtes connecté.",
+    "ru": "Не удалось выполнить запрос. Проверьте, что вы вошли в аккаунт.",
+    "es": "La solicitud falló. Comprueba si has iniciado sesión."
+  },
+  "无法读取稿件。": {
+    "zh-Hant": "無法讀取稿件。",
+    "en": "Couldn't load this manuscript.",
+    "ja": "原稿を読み込めませんでした。",
+    "fr": "Impossible de lire le manuscrit.",
+    "ru": "Не удалось прочитать рукопись.",
+    "es": "No se pudo leer el manuscrito."
+  },
+  "本地存储不可用，请及时手动保存。": {
+    "zh-Hant": "無法使用瀏覽器的本機儲存功能，請隨時手動儲存。",
+    "en": "Local storage is unavailable. Save your work manually as you go.",
+    "ja": "ローカルストレージが利用できません。こまめに手動で保存してください。",
+    "fr": "Le stockage local est indisponible. Enregistrez régulièrement votre texte manuellement.",
+    "ru": "Локальное хранилище недоступно. Сохраняйте текст вручную по ходу работы.",
+    "es": "El almacenamiento local no está disponible. Guarda el texto manualmente a medida que avances."
+  },
+  "媒体库未就绪，请刷新重试。": {
+    "zh-Hant": "媒體庫尚未就緒，請重新整理後重試。",
+    "en": "The media library isn't ready yet. Refresh and try again.",
+    "ja": "メディアライブラリの準備ができていません。再読み込みしてもう一度お試しください。",
+    "fr": "La bibliothèque multimédia n'est pas prête. Actualisez la page et réessayez.",
+    "ru": "Медиатека ещё не готова. Обновите страницу и повторите попытку.",
+    "es": "La biblioteca multimedia aún no está lista. Actualiza la página e inténtalo de nuevo."
+  },
+  "载入中…": {
+    "zh-Hant": "載入中…",
+    "en": "Loading…",
+    "ja": "読み込み中…",
+    "fr": "Chargement…",
+    "ru": "Загрузка…",
+    "es": "Cargando…"
+  },
+  "尚无历史版本": {
+    "zh-Hant": "尚無歷史版本",
+    "en": "No versions yet",
+    "ja": "過去のバージョンはまだありません",
+    "fr": "Aucune version pour l'instant",
+    "ru": "Версий пока нет",
+    "es": "Aún no hay versiones"
+  },
+  "载入此版本的标题和正文？保存前不会影响线上文章。": {
+    "zh-Hant": "載入此版本的標題和內文？儲存前不會影響線上文章。",
+    "en": "Load the title and body from this version? The published article won't change until you save.",
+    "ja": "このバージョンのタイトルと本文を読み込みますか？保存するまで公開中の記事は変更されません。",
+    "fr": "Charger le titre et le texte de cette version ? L’article en ligne restera inchangé tant que vous n’aurez pas enregistré vos modifications.",
+    "ru": "Загрузить заголовок и текст этой версии? До сохранения опубликованная статья не изменится.",
+    "es": "¿Cargar el título y el texto de esta versión? La entrada publicada no cambiará hasta que guardes."
+  },
+  "已载入历史版本，尚未保存。": {
+    "zh-Hant": "已載入歷史版本，尚未儲存。",
+    "en": "Previous version loaded. Not saved yet.",
+    "ja": "過去のバージョンを読み込みました。まだ保存されていません。",
+    "fr": "Version précédente chargée. Pas encore enregistrée.",
+    "ru": "Выбрана версия из истории. Она ещё не сохранена.",
+    "es": "Versión anterior cargada. Aún sin guardar."
+  },
+  "音乐投稿要先选择音频文件。": {
+    "zh-Hant": "音樂投稿要先選擇音訊檔案。",
+    "en": "To submit music, select an audio file first.",
+    "ja": "音楽の投稿には、先に音声ファイルを選択してください。",
+    "fr": "Pour proposer de la musique, sélectionnez d’abord un fichier audio.",
+    "ru": "Чтобы отправить музыку, сначала выберите аудиофайл.",
+    "es": "Para enviar música, selecciona primero un archivo de audio."
+  },
+  "绘画投稿要先选择作品图片。": {
+    "zh-Hant": "繪畫投稿要先選擇作品圖片。",
+    "en": "To submit artwork, select an image of your work first.",
+    "ja": "絵画の投稿には、先に作品の画像を選択してください。",
+    "fr": "Pour proposer un dessin, sélectionnez d’abord une image de votre œuvre.",
+    "ru": "Чтобы отправить рисунок, сначала выберите изображение работы.",
+    "es": "Para enviar una pintura o dibujo, selecciona primero una imagen de tu obra."
+  },
+  "服务器返回了无法识别的内容": {
+    "zh-Hant": "伺服器回傳了無法辨識的內容",
+    "en": "The server returned a response we couldn't read.",
+    "ja": "サーバーから認識できない内容が返されました。",
+    "fr": "Le serveur a renvoyé une réponse illisible.",
+    "ru": "Сервер вернул ответ, который не удалось распознать.",
+    "es": "El servidor devolvió una respuesta que no se pudo reconocer."
+  },
+  "保存失败，请重试。": {
+    "zh-Hant": "儲存失敗，請重試。",
+    "en": "Couldn't save. Please try again.",
+    "ja": "保存に失敗しました。もう一度お試しください。",
+    "fr": "Échec de l'enregistrement. Veuillez réessayer.",
+    "ru": "Не удалось сохранить. Повторите попытку.",
+    "es": "No se pudo guardar. Inténtalo de nuevo."
+  },
+  "标签最多 20 个。": {
+    "zh-Hant": "標籤最多 20 個。",
+    "en": "You can add up to 20 tags.",
+    "ja": "タグは最大 20 個までです。",
+    "fr": "Vous pouvez ajouter jusqu'à 20 étiquettes.",
+    "ru": "Можно добавить не более 20 тегов.",
+    "es": "Puedes añadir como máximo 20 etiquetas."
+  },
+  "已应用源码改动（还没保存）": {
+    "zh-Hant": "已套用原始碼變更（尚未儲存）",
+    "en": "Source changes applied (not saved yet)",
+    "ja": "ソースの変更を適用しました（まだ保存されていません）",
+    "fr": "Modifications du code source appliquées (pas encore enregistrées)",
+    "ru": "Изменения в исходном коде применены (ещё не сохранено)",
+    "es": "Cambios en el código fuente aplicados (aún sin guardar)"
+  },
+  "已切换为 %s（保存后生效）": {
+    "zh-Hant": "已切換為 %s（儲存後生效）",
+    "en": "Switched to %s (takes effect after saving)",
+    "ja": "%s に切り替えました（保存後に反映されます）",
+    "fr": "Passé à %s (effectif après enregistrement)",
+    "ru": "Теперь используется %s (вступит в силу после сохранения)",
+    "es": "Cambiado a %s (se aplica al guardar)"
+  },
+  "移除标签 %s": {
+    "zh-Hant": "移除標籤 %s",
+    "en": "Remove tag %s",
+    "ja": "タグ %s を削除",
+    "fr": "Retirer l'étiquette %s",
+    "ru": "Удалить тег %s",
+    "es": "Quitar etiqueta %s"
+  },
+  "保存失败（HTTP %d）": {
+    "zh-Hant": "儲存失敗（HTTP %d）",
+    "en": "Save failed (HTTP %d)",
+    "ja": "保存に失敗しました（HTTP %d）",
+    "fr": "Échec de l'enregistrement (HTTP %d)",
+    "ru": "Не удалось сохранить (HTTP %d)",
+    "es": "Error al guardar (HTTP %d)"
+  },
+  "保存期间又有新改动，尚未保存，请再保存一次。": {
+    "zh-Hant": "儲存期間又有新變更，尚未儲存，請再儲存一次。",
+    "en": "You made more edits while saving. Save again to keep them.",
+    "ja": "保存中にさらに変更がありました。まだ保存されていません。もう一度保存してください。",
+    "fr": "Les modifications faites pendant l’enregistrement n’ont pas été sauvegardées. Enregistrez à nouveau.",
+    "ru": "Во время сохранения появились новые изменения. Они ещё не сохранены — сохраните ещё раз.",
+    "es": "Los cambios que hiciste durante el guardado aún no se han guardado. Vuelve a guardar."
+  },
+  "未能确认保存结果。请勿刷新，先复制本页内容备份，连接恢复后查看「我的文章」再决定是否重试。": {
+    "zh-Hant": "無法確認儲存結果。請勿重新整理，先複製本頁內容備份，連線恢復後查看「我的文章」再決定是否重試。",
+    "en": "We couldn't confirm whether your work was saved. Don't refresh. Copy this page's content first as a backup, then check \"My articles\" once you're back online and decide whether to try again.",
+    "ja": "保存されたか確認できませんでした。再読み込みはせず、まずこのページの内容をコピーして残してください。接続が戻ったら「自分の記事」で保存されたか確認し、再度保存するか決めてください。",
+    "fr": "Impossible de confirmer si l'enregistrement a abouti. N'actualisez pas la page : copiez d'abord son contenu pour le sauvegarder, puis vérifiez dans « Mes articles » une fois la connexion rétablie avant de décider de réessayer.",
+    "ru": "Не удалось подтвердить, сохранилась ли работа. Не обновляйте страницу: сначала скопируйте содержимое страницы себе в качестве резервной копии, а после восстановления связи откройте «Мои статьи» и решите, повторять ли попытку.",
+    "es": "No se pudo confirmar el guardado. No recargues la página. Copia primero su contenido como respaldo. Cuando vuelva la conexión, revisa «Mis entradas» antes de decidir si quieres volver a intentarlo."
+  },
+  "请输入图中算式的结果。": {
+    "zh-Hant": "請輸入圖中算式的結果。",
+    "en": "Enter the result of the calculation in the image.",
+    "ja": "画像に表示された計算式の答えを入力してください。",
+    "fr": "Saisissez le résultat de l'opération affichée dans l'image.",
+    "ru": "Введите результат выражения на картинке.",
+    "es": "Escribe el resultado de la operación que aparece en la imagen."
+  },
+  "请输入图片中的数字。": {
+    "zh-Hant": "請輸入圖片中的數字。",
+    "en": "Enter the digits shown in the image.",
+    "ja": "画像に表示された数字を入力してください。",
+    "fr": "Saisissez les chiffres affichés dans l'image.",
+    "ru": "Введите цифры, показанные на картинке.",
+    "es": "Escribe los dígitos que aparecen en la imagen."
+  },
+  "看不清？换一张": {
+    "zh-Hant": "看不清？換一張",
+    "en": "Can't read it? Get a new image",
+    "ja": "見えにくい？別の画像にする",
+    "fr": "Difficile à lire ? Changer d'image",
+    "ru": "Не видно? Сменить картинку",
+    "es": "¿No se lee bien? Cambiar de imagen"
+  },
+  "验证码已过期，请换一张后重试。": {
+    "zh-Hant": "驗證碼已過期，請換一張後重試。",
+    "en": "The CAPTCHA has expired. Get a new image and try again.",
+    "ja": "認証コードの有効期限が切れました。別の画像に変えて、もう一度お試しください。",
+    "fr": "Le code de vérification a expiré. Demandez une nouvelle image et réessayez.",
+    "ru": "Срок действия кода истёк. Обновите картинку и повторите попытку.",
+    "es": "El código de verificación ha caducado. Cambia de imagen e inténtalo de nuevo."
+  },
+  "验证码有误，请重试。": {
+    "zh-Hant": "驗證碼有誤，請重試。",
+    "en": "That CAPTCHA isn't right. Please try again.",
+    "ja": "認証コードが正しくありません。もう一度お試しください。",
+    "fr": "Le code de vérification est incorrect. Veuillez réessayer.",
+    "ru": "Неверный код подтверждения. Повторите попытку.",
+    "es": "El código de verificación es incorrecto. Inténtalo de nuevo."
+  },
+  "将附上来源页面": {
+    "zh-Hant": "將附上來源頁面",
+    "en": "Include the link to the page you came from",
+    "ja": "移動元のページのリンクを添付する",
+    "fr": "Joindre le lien de la page d’origine",
+    "ru": "Приложить ссылку на страницу, с которой вы пришли",
+    "es": "Incluir el enlace a la página de origen"
+  },
+  "发送中…": {
+    "zh-Hant": "傳送中…",
+    "en": "Sending…",
+    "ja": "送信中…",
+    "fr": "Envoi…",
+    "ru": "Отправка…",
+    "es": "Enviando…"
+  },
+  "感谢反馈，我们已收到。": {
+    "zh-Hant": "感謝回饋，我們已收到。",
+    "en": "Thanks for your feedback. We've received it.",
+    "ja": "フィードバックを受け付けました。ありがとうございます。",
+    "fr": "Merci pour votre retour. Nous l'avons bien reçu.",
+    "ru": "Спасибо за отзыв. Мы его получили.",
+    "es": "Gracias por tu comentario. Lo hemos recibido."
+  },
+  "站内消息": {
+    "zh-Hant": "站內訊息",
+    "en": "Site messages",
+    "ja": "サイト内メッセージ",
+    "fr": "Messages du site",
+    "ru": "Сообщения на сайте",
+    "es": "Mensajes del sitio"
+  },
+  "未读": {
+    "zh-Hant": "未讀",
+    "en": "Unread",
+    "ja": "未読",
+    "fr": "Non lu",
+    "ru": "Не прочитано",
+    "es": "No leído"
+  },
+  "已读": {
+    "zh-Hant": "已讀",
+    "en": "Read",
+    "ja": "既読",
+    "fr": "Lu",
+    "ru": "Прочитано",
+    "es": "Leído"
+  },
+  "全部标为已读": {
+    "zh-Hant": "全部標為已讀",
+    "en": "Mark all as read",
+    "ja": "すべて既読にする",
+    "fr": "Tout marquer comme lu",
+    "ru": "Отметить всё как прочитанное",
+    "es": "Marcar todo como leído"
+  },
+  "暂无消息": {
+    "zh-Hant": "暫無訊息",
+    "en": "No messages yet",
+    "ja": "メッセージはまだありません",
+    "fr": "Aucun message pour l'instant",
+    "ru": "Сообщений пока нет",
+    "es": "Aún no hay mensajes"
+  },
+  "查看全部消息": {
+    "zh-Hant": "查看全部訊息",
+    "en": "View all messages",
+    "ja": "すべてのメッセージを見る",
+    "fr": "Voir tous les messages",
+    "ru": "Посмотреть все сообщения",
+    "es": "Ver todos los mensajes"
+  },
+  "消息加载失败，请重试。": {
+    "zh-Hant": "訊息載入失敗，請重試。",
+    "en": "Couldn't load your messages. Please try again.",
+    "ja": "メッセージを読み込めませんでした。もう一度お試しください。",
+    "fr": "Impossible de charger les messages. Veuillez réessayer.",
+    "ru": "Не удалось загрузить сообщения. Повторите попытку.",
+    "es": "No se pudieron cargar los mensajes. Inténtalo de nuevo."
+  },
+  "标记失败，请重试。": {
+    "zh-Hant": "標記失敗，請重試。",
+    "en": "Couldn't update the status. Please try again.",
+    "ja": "状態を更新できませんでした。もう一度お試しください。",
+    "fr": "Impossible de mettre à jour le statut. Veuillez réessayer.",
+    "ru": "Не удалось изменить статус. Повторите попытку.",
+    "es": "No se pudo cambiar el estado. Inténtalo de nuevo."
+  },
+  "有人评论了你的文章。": {
+    "zh-Hant": "有人評論了你的文章。",
+    "en": "Someone commented on your article.",
+    "ja": "あなたの記事にコメントがありました。",
+    "fr": "Quelqu'un a commenté votre article.",
+    "ru": "Кто-то прокомментировал вашу статью.",
+    "es": "Alguien comentó tu entrada."
+  },
+  "有人回复了你的评论。": {
+    "zh-Hant": "有人回覆了你的評論。",
+    "en": "Someone replied to your comment.",
+    "ja": "あなたのコメントに返信がありました。",
+    "fr": "Quelqu'un a répondu à votre commentaire.",
+    "ru": "Кто-то ответил на ваш комментарий.",
+    "es": "Alguien respondió a tu comentario."
+  },
+  "你的投稿已通过审核。": {
+    "zh-Hant": "你的投稿已通過審核。",
+    "en": "Your submission has been approved.",
+    "ja": "投稿が審査を通過しました。",
+    "fr": "Votre soumission a été approuvée.",
+    "ru": "Ваша работа прошла проверку.",
+    "es": "Tu envío ha sido aprobado."
+  },
+  "你的投稿已退回，请查看原因。": {
+    "zh-Hant": "你的投稿已退回，請查看原因。",
+    "en": "Your submission was returned for revision. Check the reason.",
+    "ja": "投稿が差し戻されました。理由を確認してください。",
+    "fr": "Votre texte vous a été renvoyé pour correction. Consultez le motif.",
+    "ru": "Работа возвращена на доработку. Посмотрите причину.",
+    "es": "Se te ha devuelto el envío para que lo corrijas. Consulta el motivo."
+  },
+  "改稿已通过审核，原文已更新。": {
+    "zh-Hant": "改稿已通過審核，原文已更新。",
+    "en": "Your revision was approved and the article has been updated.",
+    "ja": "修正が承認され、記事が更新されました。",
+    "fr": "Votre révision a été approuvée et l'article a été mis à jour.",
+    "ru": "Правка одобрена, статья обновлена.",
+    "es": "Tu revisión ha sido aprobada y la entrada se ha actualizado."
+  },
+  "改稿已退回，原文仍在线。": {
+    "zh-Hant": "改稿已退回，原文仍在線上。",
+    "en": "Your revision was returned. The original article is still live.",
+    "ja": "修正は差し戻されました。元の記事はそのまま公開されています。",
+    "fr": "Votre révision a été renvoyée. L'article d'origine reste en ligne.",
+    "ru": "Правка возвращена. Исходная статья по-прежнему опубликована.",
+    "es": "Tu revisión ha sido devuelta. La entrada original sigue publicada."
+  },
+  "未读消息数：%d": {
+    "zh-Hant": "未讀訊息數：%d",
+    "en": "Unread messages: %d",
+    "ja": "未読メッセージ数：%d",
+    "fr": "Messages non lus : %d",
+    "ru": "Непрочитанные сообщения: %d",
+    "es": "Mensajes sin leer: %d"
+  },
+  "查看稿件": {
+    "zh-Hant": "查看稿件",
+    "en": "View manuscript",
+    "ja": "原稿を見る",
+    "fr": "Voir le manuscrit",
+    "ru": "Открыть рукопись",
+    "es": "Ver manuscrito"
+  },
+  "稿件状态已更新": {
+    "zh-Hant": "稿件狀態已更新",
+    "en": "Submission status updated",
+    "ja": "原稿の状態が更新されました",
+    "fr": "Statut du texte mis à jour",
+    "ru": "Статус работы изменён",
+    "es": "Estado del envío actualizado"
+  },
+  "内容已不可用": {
+    "zh-Hant": "內容已無法查看",
+    "en": "Content no longer available",
+    "ja": "この内容は表示できません",
+    "fr": "Contenu indisponible",
+    "ru": "Материал недоступен",
+    "es": "Contenido no disponible"
+  },
+  "重试": {
+    "zh-Hant": "重試",
+    "en": "Retry",
+    "ja": "再試行",
+    "fr": "Réessayer",
+    "ru": "Повторить",
+    "es": "Reintentar"
+  },
+  "关闭": {
+    "zh-Hant": "關閉",
+    "en": "Close",
+    "ja": "閉じる",
+    "fr": "Fermer",
+    "ru": "Закрыть",
+    "es": "Cerrar"
+  },
+  "上一页": {
+    "zh-Hant": "上一頁",
+    "en": "Previous",
+    "ja": "前へ",
+    "fr": "Précédent",
+    "ru": "Назад",
+    "es": "Anterior"
+  },
+  "下一页": {
+    "zh-Hant": "下一頁",
+    "en": "Next",
+    "ja": "次へ",
+    "fr": "Suivant",
+    "ru": "Вперёд",
+    "es": "Siguiente"
+  },
+  "站内音乐": {
+    "zh-Hant": "站內音樂",
+    "en": "Site music",
+    "ja": "サイト内音楽",
+    "fr": "Musique du site",
+    "ru": "Музыка сайта",
+    "es": "Música del sitio"
+  },
+  "播放": {
+    "zh-Hant": "播放",
+    "en": "Play",
+    "ja": "再生",
+    "fr": "Lecture",
+    "ru": "Играть",
+    "es": "Reproducir"
+  },
+  "暂停": {
+    "zh-Hant": "暫停",
+    "en": "Pause",
+    "ja": "一時停止",
+    "fr": "Pause",
+    "ru": "Пауза",
+    "es": "Pausa"
+  },
+  "上一首": {
+    "zh-Hant": "上一首",
+    "en": "Previous track",
+    "ja": "前の曲",
+    "fr": "Piste précédente",
+    "ru": "Предыдущий трек",
+    "es": "Pista anterior"
+  },
+  "下一首": {
+    "zh-Hant": "下一首",
+    "en": "Next track",
+    "ja": "次の曲",
+    "fr": "Piste suivante",
+    "ru": "Следующий трек",
+    "es": "Pista siguiente"
+  },
+  "折叠": {
+    "zh-Hant": "收合",
+    "en": "Collapse",
+    "ja": "折りたたむ",
+    "fr": "Réduire",
+    "ru": "Свернуть",
+    "es": "Contraer"
+  },
+  "播放进度": {
+    "zh-Hant": "播放進度",
+    "en": "Playback position",
+    "ja": "再生位置",
+    "fr": "Position de lecture",
+    "ru": "Позиция воспроизведения",
+    "es": "Posición de reproducción"
+  },
+  "歌单": {
+    "zh-Hant": "播放清單",
+    "en": "Playlist",
+    "ja": "プレイリスト",
+    "fr": "Liste de lecture",
+    "ru": "Плейлист",
+    "es": "Lista de reproducción"
+  },
+  "顺序播放": {
+    "zh-Hant": "依序播放",
+    "en": "In order",
+    "ja": "順番に再生",
+    "fr": "Dans l’ordre",
+    "ru": "По порядку",
+    "es": "En orden"
+  },
+  "随机播放": {
+    "zh-Hant": "隨機播放",
+    "en": "Shuffle",
+    "ja": "シャッフル",
+    "fr": "Aléatoire",
+    "ru": "Случайно",
+    "es": "Aleatorio"
+  },
+  "暂时无法播放，请重试或切换曲目。": {
+    "zh-Hant": "暫時無法播放，請重試或切換曲目。",
+    "en": "Can’t play this track right now. Try again or choose another track.",
+    "ja": "現在この曲を再生できません。もう一度試すか、別の曲を選んでください。",
+    "fr": "Lecture impossible pour le moment. Réessayez ou choisissez une autre piste.",
+    "ru": "Сейчас воспроизведение недоступно. Повторите попытку или выберите другой трек.",
+    "es": "No se puede reproducir esta pista ahora. Vuelve a intentarlo o elige otra."
+  },
+  "我的反馈": {
+    "zh-Hant": "我的回饋",
+    "en": "My feedback",
+    "ja": "自分のフィードバック",
+    "fr": "Mes retours",
+    "ru": "Мои обращения",
+    "es": "Mis comentarios"
+  },
+  "提交反馈": {
+    "zh-Hant": "送出回饋",
+    "en": "Send feedback",
+    "ja": "フィードバックを送信",
+    "fr": "Envoyer un retour",
+    "ru": "Отправить отзыв",
+    "es": "Enviar comentarios"
+  },
+  "仅显示登录后提交并关联到当前账号的反馈。": {
+    "zh-Hant": "僅顯示登入後送出並與目前帳號關聯的回饋。",
+    "en": "Only feedback submitted while signed in to this account appears here.",
+    "ja": "このアカウントにログインして送信したフィードバックのみ表示されます。",
+    "fr": "Seuls les retours envoyés en étant connecté à ce compte s’affichent ici.",
+    "ru": "Здесь показаны только обращения, отправленные после входа в этот аккаунт.",
+    "es": "Solo se muestran los comentarios enviados tras iniciar sesión con esta cuenta."
+  },
+  "已处理": {
+    "zh-Hant": "已處理",
+    "en": "Resolved",
+    "ja": "対応済み",
+    "fr": "Traité",
+    "ru": "Обработано",
+    "es": "Atendido"
+  },
+  "已回复": {
+    "zh-Hant": "已回覆",
+    "en": "Answered",
+    "ja": "返信済み",
+    "fr": "Réponse envoyée",
+    "ru": "Дан ответ",
+    "es": "Respondido"
+  },
+  "待处理": {
+    "zh-Hant": "待處理",
+    "en": "Pending",
+    "ja": "対応待ち",
+    "fr": "En attente",
+    "ru": "В ожидании",
+    "es": "Pendiente"
+  },
+  "其它": {
+    "zh-Hant": "其他",
+    "en": "Other",
+    "ja": "その他",
+    "fr": "Autre",
+    "ru": "Другое",
+    "es": "Otro"
+  },
+  "网站问题": {
+    "zh-Hant": "網站問題",
+    "en": "Site issue",
+    "ja": "サイトの不具合",
+    "fr": "Problème sur le site",
+    "ru": "Проблема с сайтом",
+    "es": "Problema del sitio"
+  },
+  "文章纠错": {
+    "zh-Hant": "文章勘誤",
+    "en": "Article correction",
+    "ja": "記事の訂正",
+    "fr": "Correction d’article",
+    "ru": "Ошибка в статье",
+    "es": "Corrección de una entrada"
+  },
+  "功能建议": {
+    "zh-Hant": "功能建議",
+    "en": "Feature suggestion",
+    "ja": "機能の提案",
+    "fr": "Suggestion de fonctionnalité",
+    "ru": "Предложение по функциям",
+    "es": "Sugerencia de función"
+  },
+  "验证码有效期为 5 分钟。": {
+    "zh-Hant": "驗證碼有效期限為 5 分鐘。",
+    "en": "This CAPTCHA is valid for 5 minutes.",
+    "ja": "認証コードの有効期限は 5 分です。",
+    "fr": "Ce code de vérification est valable 5 minutes.",
+    "ru": "Код действителен 5 минут.",
+    "es": "El código de verificación es válido durante 5 minutos."
+  },
+  "刷新失败，请重试。": {
+    "zh-Hant": "重新整理失敗，請重試。",
+    "en": "Couldn’t refresh the image. Please try again.",
+    "ja": "画像を更新できませんでした。もう一度お試しください。",
+    "fr": "Impossible d’actualiser l’image. Réessayez.",
+    "ru": "Не удалось обновить картинку. Повторите попытку.",
+    "es": "No se pudo actualizar la imagen. Vuelve a intentarlo."
+  },
+  "阅读全文并审核": {
+    "zh-Hant": "閱讀全文並審核",
+    "en": "Read and review",
+    "ja": "全文を読んで審査",
+    "fr": "Lire et valider",
+    "ru": "Прочитать и проверить",
+    "es": "Leer y revisar"
+  },
+  "改稿已通过": {
+    "zh-Hant": "改稿已通過",
+    "en": "Revision approved",
+    "ja": "修正が承認されました",
+    "fr": "Révision approuvée",
+    "ru": "Правка одобрена",
+    "es": "Revisión aprobada"
+  },
+  "正在审核": {
+    "zh-Hant": "審核中",
+    "en": "Under review",
+    "ja": "審査中",
+    "fr": "En cours de validation",
+    "ru": "На проверке",
+    "es": "En revisión"
+  },
+  "发现问题、想纠错、或有想法，都写在这里。不需要登录；留联系方式的话我们能回复你。": {
+    "zh-Hant": "發現問題、想勘誤或有建議，都可以寫在這裡。無須登入。留下聯絡方式，我們就能回覆你。",
+    "en": "Report a problem, suggest a correction or share an idea. No sign-in needed. Leave your contact details if you’d like a reply.",
+    "ja": "不具合の報告や訂正、ご提案はこちらへ。ログインは不要です。返信をご希望の場合は連絡先をご記入ください。",
+    "fr": "Signalez un problème, proposez une correction ou partagez une idée. Aucune connexion requise. Laissez vos coordonnées pour recevoir une réponse.",
+    "ru": "Расскажите о проблеме, предложите исправление или поделитесь идеей. Входить в аккаунт не нужно. Укажите контактные данные, если хотите получить ответ.",
+    "es": "Informa de un problema, sugiere una corrección o comparte una idea. No hace falta iniciar sesión. Deja tus datos de contacto si quieres que te respondamos."
+  },
+  "类型": {
+    "zh-Hant": "類型",
+    "en": "Type",
+    "ja": "種類",
+    "fr": "Type",
+    "ru": "Тип",
+    "es": "Tipo"
+  },
+  "联系方式（选填）": {
+    "zh-Hant": "聯絡方式（選填）",
+    "en": "Contact details (optional)",
+    "ja": "連絡先（任意）",
+    "fr": "Coordonnées (facultatif)",
+    "ru": "Контакты (необязательно)",
+    "es": "Contacto (opcional)"
+  },
+  "邮箱 / QQ / 微信，愿意被回复就填": {
+    "zh-Hant": "電子郵件、QQ 或微信，若想收到回覆請填寫",
+    "en": "Email, QQ or WeChat if you’d like a reply",
+    "ja": "返信をご希望の場合はメール、QQ、WeChat のいずれかを入力",
+    "fr": "E-mail, QQ ou WeChat si vous souhaitez une réponse",
+    "ru": "Почта, QQ или WeChat для ответа",
+    "es": "Correo, QQ o WeChat si quieres una respuesta"
+  },
+  "内容": {
+    "zh-Hant": "內容",
+    "en": "Message",
+    "ja": "内容",
+    "fr": "Message",
+    "ru": "Текст сообщения",
+    "es": "Mensaje"
+  },
+  "越具体越好：哪个页面、什么操作、期望什么": {
+    "zh-Hant": "請說明是哪一頁、做了什麼、預期會怎樣",
+    "en": "Which page were you on? What did you do and what did you expect?",
+    "ja": "どのページで何をしたか、期待した結果もお書きください。",
+    "fr": "Indiquez la page, l’action effectuée et le résultat attendu.",
+    "ru": "Уточните страницу, ваши действия и ожидаемый результат.",
+    "es": "Indica en qué página estabas, qué hiciste y qué esperabas."
+  },
+  "你刚提交过一条，请稍等几分钟再发下一条。": {
+    "zh-Hant": "你剛送出一則回饋，請稍等幾分鐘再送出下一則。",
+    "en": "You just sent feedback. Wait a few minutes before sending another message.",
+    "ja": "フィードバックを送信したばかりです。次の送信まで数分お待ちください。",
+    "fr": "Vous venez d’envoyer un retour. Attendez quelques minutes avant d’en envoyer un autre.",
+    "ru": "Вы только что отправили обращение. Подождите несколько минут перед следующей отправкой.",
+    "es": "Acabas de enviar un comentario. Espera unos minutos antes de enviar otro."
+  },
+  "内容不能为空。": {
+    "zh-Hant": "內容不可空白。",
+    "en": "Enter a message.",
+    "ja": "内容を入力してください。",
+    "fr": "Saisissez un message.",
+    "ru": "Введите текст сообщения.",
+    "es": "Escribe un mensaje."
+  },
+  "页面已过期，请刷新后重试。": {
+    "zh-Hant": "頁面已過期，請重新整理後重試。",
+    "en": "This page has expired. Refresh it and try again.",
+    "ja": "ページの有効期限が切れました。再読み込みしてお試しください。",
+    "fr": "Cette page a expiré. Actualisez-la et réessayez.",
+    "ru": "Срок действия страницы истёк. Обновите её и повторите попытку.",
+    "es": "La página ha caducado. Actualízala e inténtalo de nuevo."
+  },
+  "内容太长了（上限 5000 字）。": {
+    "zh-Hant": "內容過長（上限 5000 字）。",
+    "en": "The message is too long. Use at most 5000 characters.",
+    "ja": "内容が長すぎます。5000 文字以内で入力してください。",
+    "fr": "Message trop long. Limitez-vous à 5000 caractères.",
+    "ru": "Сообщение слишком длинное. Максимум 5000 символов.",
+    "es": "El mensaje es demasiado largo. Usa un máximo de 5000 caracteres."
+  },
+  "提交失败，请稍后再试。": {
+    "zh-Hant": "送出失敗，請稍後再試。",
+    "en": "Couldn’t send the message. Try again later.",
+    "ja": "送信できませんでした。しばらくしてからもう一度お試しください。",
+    "fr": "Échec de l’envoi. Réessayez plus tard.",
+    "ru": "Не удалось отправить сообщение. Повторите попытку позже.",
+    "es": "No se pudo enviar el mensaje. Inténtalo más tarde."
+  }
+}

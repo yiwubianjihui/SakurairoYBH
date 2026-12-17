@@ -202,7 +202,7 @@ $reception_background = iro_opt('reception_background');
     </ul>
   </div>
 </div>
-<?php if (iro_opt('aplayer_server') != 'off'): ?>
+<?php if (!ybh_listening_tracks() && iro_opt('aplayer_server','off') != 'off'): ?>
   <div id="aplayer-float" style="z-index: 100;" class="aplayer"
     data-id="<?php echo esc_attr(iro_opt('aplayer_playlistid', '')); ?>"
     data-server="<?php echo esc_attr(iro_opt('aplayer_server')); ?>"

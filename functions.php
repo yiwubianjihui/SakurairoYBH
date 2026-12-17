@@ -1188,22 +1188,20 @@ add_filter('wp_new_user_notification_email', 'new_user_message_fix');
  */
 function comment_mail_notify($comment_id)
 {
-    $mail_user_name = iro_opt('mail_user_name') ? iro_opt('mail_user_name') : 'no-reply';
     $comment = get_comment($comment_id);
-    $parent_id = $comment->comment_parent ?: '';
-    
-    // 获取评论的审核状态，如果评论无需审核则直接发送
-    $comment_approved = $comment->comment_approved;
-    $mail_notify = iro_opt('mail_notify') ? get_comment_meta($parent_id, 'mail_notify', false) : false;
-    $admin_notify = iro_opt('admin_notify') ? '1' : ((isset(get_comment($parent_id)->comment_author_email) && get_comment($parent_id)->comment_author_email) != get_bloginfo('admin_email') ? '1' : '0');
-    
-    if (($parent_id != '') &&($comment_approved === '1' || $comment_approved === 1) && ($admin_notify != '0') && (!$mail_notify)) {
-        $wp_email = $mail_user_name . '@' . preg_replace('#^www\.#', '', strtolower($_SERVER['SERVER_NAME']));
-        $to = trim(get_comment($parent_id)->comment_author_email);
-        
-        // 主题主色调
-        $theme_color = iro_opt('theme_skin_matching') ?: '#FE9600';
-        
+    if (!$comment || !$comment->comment_parent || (string)$comment->comment_approved !== '1') return;
+    $parent_id = (int)$comment->comment_parent;
+    $parent = get_comment($parent_id);
+    if (!$parent || $parent->comment_post_ID != $comment->comment_post_ID || (string)$parent->comment_approved !== '1') return;
+    if (get_comment_meta($comment_id,'_private',true) || get_comment_meta($parent_id,'_private',true)) return;
+    $to = trim($parent->comment_author_email);
+    if (!is_email($to) || !strcasecmp($to,trim($comment->comment_author_email))) return;
+    if (!iro_opt('admin_notify') && !strcasecmp($to,get_option('admin_email'))) return;
+    if (iro_opt('mail_notify') && get_comment_meta($parent_id,'mail_notify',false)) return;
+    $post = get_post($comment->comment_post_ID);
+    if ($post && is_post_publicly_viewable($post) && !$post->post_password) {
+        $mail_user_name = iro_opt('mail_user_name') ?: 'no-reply';
+        $wp_email = $mail_user_name . '@' . preg_replace('#^www\.#', '', strtolower((string)wp_parse_url(home_url('/'), PHP_URL_HOST)));
         // 获取用户语言环境
         $comment_author_locale = get_comment_meta($parent_id, 'comment_author_locale', true);
         $locale = $comment_author_locale ?: get_locale();
@@ -1262,72 +1260,23 @@ function comment_mail_notify($comment_id)
                 break;
         }
         
-        // 现代化邮件模板
-        $message = '
-        <!DOCTYPE html>
-        <html lang="' . str_replace('_', '-', $locale) . '">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>' . $notification_title . '</title>
-        </head>
-        <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, \'Helvetica Neue\', Arial, sans-serif; color: #333; background-color: #f5f5f5;">
-            <div style="max-width: 600px; margin: 20px auto; background-color: #fff; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow: hidden;">
-                <!-- 头部 -->
-                <div style="background-color: ' . $theme_color . '; padding: 20px; text-align: center;">
-                    <h1 style="color: #fff; margin: 0; font-size: 22px;">' . $notification_title . '</h1>
-                </div>
-                
-                <!-- 内容区 -->
-                <div style="padding: 20px;">
-                    <p style="font-size: 16px; margin-top: 0;">' . $dear . ' <strong>' . trim(get_comment($parent_id)->comment_author) . '</strong>：</p>
-                    <p style="font-size: 16px;">' . $new_reply . ' <a href="' . home_url() . '" style="color: ' . $theme_color . '; text-decoration: none; font-weight: bold;">' . get_option("blogname") . '</a> ' . $new_reply_2 . '</p>
-                    
-                    <!-- 您的评论 -->
-                    <p style="font-size: 14px;">' . $your_comment . '<a href="' . get_permalink($comment->comment_post_ID) . '" style="color: ' . $theme_color . '; text-decoration: none; font-weight: bold;">' . get_the_title($comment->comment_post_ID) . '</a>' . $your_comment_2 . '</p>
-                    <div style="margin: 15px 0; padding: 15px; background-color: #f9f9f9; border-left: 4px solid #ddd; border-radius: 4px;">
-                        <p style="margin: 0; font-size: 15px; color: #666;">' . trim(get_comment($parent_id)->comment_content) . '</p>
-                    </div>
-                    
-                    <!-- 回复评论 -->
-                    <p style="font-size: 14px;"><strong style="color: ' . $theme_color . ';">' . trim($comment->comment_author) . '</strong>' . $reply_to_you . '</p>
-                    <div style="margin: 15px 0; padding: 15px; background-color: #f0f8ff; border-left: 4px solid ' . $theme_color . '; border-radius: 4px;">
-                        <p style="margin: 0; font-size: 15px;">' . trim($comment->comment_content) . '</p>
-                    </div>
-                    
-                    <!-- 查看回复按钮 -->
-                    <div style="text-align: center; margin: 25px 0 15px;">
-                        <a href="' . htmlspecialchars(get_comment_link($parent_id)) . '" style="background-color: ' . $theme_color . '; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 4px; font-weight: bold; display: inline-block;">' . $view_complete . '</a>
-                    </div>
-                </div>
-                
-                <!-- 页脚 -->
-                <div style="background-color: #f5f5f5; padding: 15px; text-align: center; font-size: 13px; color: #999;">
-                    <p style="margin: 5px 0;">' . $auto_notify . '</p>
-                    <p style="margin: 5px 0;">&copy; ' . date('Y') . ' <a href="' . home_url() . '" style="color: ' . $theme_color . '; text-decoration: none;">' . get_option("blogname") . '</a></p>
-                </div>
-            </div>
-        </body>
-        </html>';
-        
-        // 处理表情符号和特殊格式
-        $message = convert_smilies($message);
-        $message = str_replace('{{', '<img src="' . iro_opt('vision_resource_basepath', 'https://s.nmxc.ltd/sakurairo_vision/@3.0/') . '/smilies/bilipng/emoji_', $message);
-        $message = str_replace('}}', '.png" alt="emoji" style="height: 1.5em; max-height: 1.5em; vertical-align: middle;">', $message);
-        
-        // 处理图片
-        $message = str_replace('{UPLOAD}', 'https://i.loli.net/', $message);
-        $message = str_replace('[/img][img]', '[/img^img]', $message);
-        $message = str_replace('[img]', '<img src="', $message);
-        $message = str_replace('[/img]', '" style="max-width: 100%; height: auto; margin: 10px 0; border-radius: 4px;">', $message);
-        $message = str_replace('[/img^img]', '" style="max-width: 100%; height: auto; margin: 10px 0; border-radius: 4px;"><img src="', $message);
-        
+        $message = ybh_mail_html(array(
+            'lang'=>$locale, 'headline'=>$notification_title, 'comment'=>true,
+            'intro'=>$dear.' '.trim($parent->comment_author).' · '.$new_reply.' '.get_bloginfo('name').' '.$new_reply_2,
+            'firstLabel'=>$your_comment.get_the_title($comment->comment_post_ID).$your_comment_2,
+            'first'=>trim($parent->comment_content),
+            'secondLabel'=>trim($comment->comment_author).$reply_to_you,
+            'second'=>trim($comment->comment_content),
+            'actionUrl'=>get_comment_link($comment), 'actionLabel'=>$view_complete, 'footer'=>$auto_notify,
+        ));
+
         $from = 'From: "' . get_option('blogname') . "\" <$wp_email>";
         $headers = "$from\nContent-Type: text/html; charset=" . get_option('blog_charset') . "\n";
         wp_mail($to, $subject, $message, $headers);
     }
 }
-add_action('comment_post', 'comment_mail_notify');
+// Wait for private-message and notification preferences to be recorded.
+add_action('comment_post', 'comment_mail_notify', 20);
 
 /*
  * 评论通过审核时发送通知
@@ -3244,17 +3193,35 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
     {
         include_once('inc/classes/Captcha.php');
         $numeric_login = current_filter() === 'login_form';
-        $img = new Sakura\API\Captcha($numeric_login);
+        $img = new Sakura\API\Captcha($numeric_login,!$numeric_login);
         $test = $img->create_captcha_img();
-        $prompt = $numeric_login ? '请输入图片中的 6 位数字' : '请输入验证码';
-        $format = $numeric_login ? ' inputmode="numeric" pattern="[0-9]{6}" maxlength="6"' : '';
-        $image_size = $numeric_login ? 'width="175" height="50"' : 'width="120" height="40"';
-        echo '<p><label for="yzm" class="captcha">', esc_html($prompt),
-            '<img id="captchaimg" ', $image_size, ' style="border-radius: 8px;" alt="验证码图片" src="',
-            esc_attr($test['data']), '"><input type="text" name="yzm" id="yzm" class="input" value="" size="20" tabindex="4"',
-            $format, '><input type="hidden" name="timestamp" value="', esc_attr((string) $test['time']),
-            '"><input type="hidden" name="id" value="', esc_attr($test['id']), '"></label></p>';
+        $prompt = ybh_t($numeric_login ? '请输入图片中的数字。' : '请输入图中算式的结果。');
+        $format = $numeric_login ? 'pattern="[0-9]{6}" maxlength="6"' : 'pattern="[0-9]{1,2}" maxlength="2"';
+        ?>
+        <p class="ybh-captcha">
+            <label for="yzm"><?php echo esc_html($prompt); ?></label>
+            <span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:5px 0">
+                <img id="captchaimg" width="175" height="50" style="border-radius:8px;max-width:100%;height:auto" alt="<?php echo esc_attr($prompt); ?>" src="<?php echo esc_attr($test['data']); ?>">
+                <button type="button" class="button-link" data-mode="<?php echo $numeric_login?'login':'account'; ?>" data-refresh="<?php echo esc_url(admin_url('admin-ajax.php')); ?>" data-nonce="<?php echo esc_attr(wp_create_nonce('ybh-captcha')); ?>"><?php echo esc_html(ybh_t('看不清？换一张')); ?></button>
+            </span>
+            <input type="text" inputmode="numeric" autocomplete="off" name="yzm" id="yzm" aria-describedby="ybh-code-time" class="input" <?php echo $format; ?>>
+            <input type="hidden" name="timestamp" value="<?php echo (int)$test['time']; ?>">
+            <input type="hidden" name="id" value="<?php echo esc_attr($test['id']); ?>">
+            <small id="ybh-code-time" role="status"><?php echo esc_html(ybh_t('验证码有效期为 5 分钟。')); ?></small>
+        </p>
+        <?php
+        wp_enqueue_script('ybh-captcha',get_template_directory_uri().'/js/ybh-captcha.js',array(),ybh_asset_ver('js/ybh-captcha.js'),true);
+        wp_localize_script('ybh-captcha','YBH_Code',array('expired'=>ybh_t('验证码已过期，请换一张后重试。'),
+            'failed'=>ybh_t('刷新失败，请重试。'),'valid'=>ybh_t('验证码有效期为 5 分钟。')));
     }
+    add_action('wp_ajax_nopriv_ybh_refresh_captcha',function(){
+        check_ajax_referer('ybh-captcha','nonce');
+        nocache_headers();
+        require_once get_template_directory().'/inc/classes/Captcha.php';
+        $login = ($_POST['mode']??'')==='login';
+        $img = new Sakura\API\Captcha($login,!$login);
+        wp_send_json_success($img->create_captcha_img());
+    });
     add_action('login_form', 'login_CAPTCHA');
     add_action('register_form', 'login_CAPTCHA');
     add_action('lostpassword_form', 'login_CAPTCHA');
@@ -3290,7 +3257,7 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
         if ($check['code'] == 5) {
             return $user;
         }
-        return new WP_Error('prooffail', '<strong>错误</strong>：' . $check['msg']);
+        return new WP_Error('prooffail', esc_html(ybh_t(2===$check['code']?'验证码已过期，请换一张后重试。':'验证码有误，请重试。')));
     }
     add_filter('authenticate', 'CAPTCHA_CHECK', 20, 3);
     
@@ -3363,49 +3330,28 @@ if (iro_opt('captcha_select') === 'iro_captcha') {
     /**
      * 忘记密码界面验证码验证
      */
-    function lostpassword_CHECK($errors)
-    {
-        if (empty($_POST)) {
-            return false;
-        }
-        if (isset($_POST['yzm']) && !empty(trim($_POST['yzm']))) {
-            if (!isset($_POST['timestamp']) || !isset($_POST['id']) || !preg_match('/^[\w$.\/]+$/', $_POST['id']) || !ctype_digit($_POST['timestamp'])) {
-                return new WP_Error('prooffail', '<strong>错误</strong>：非法数据');
-            }
-            include_once('inc/classes/Captcha.php');
-            $img = new Sakura\API\Captcha;
-            $check = $img->check_captcha($_POST['yzm'], $_POST['timestamp'], $_POST['id']);
-            if ($check['code'] != 5) {
-                return $errors->add('invalid_department ', '<strong>错误</strong>：' . $check['msg']);
-            }
-        } else {
-            return $errors->add('invalid_department', '<strong>错误</strong>：验证码为空！');
-        }
-    }
-
-    add_action('lostpassword_post', 'lostpassword_CHECK');
-    /** 
-     *   注册界面验证码验证
-     */
-    function registration_CAPTCHA_CHECK($errors, $sanitized_user_login, $user_email)
-    {
-        if (empty($_POST)) {
-            return new WP_Error();
-        }
-        if (!(isset($_POST['yzm']) && !empty(trim($_POST['yzm'])))) {
-            return new WP_Error('prooffail', '<strong>错误</strong>：验证码为空！');
-        }
-        if (!isset($_POST['timestamp']) || !isset($_POST['id']) || !preg_match('/^[\w$.\/]+$/', $_POST['id']) || !ctype_digit($_POST['timestamp'])) {
-            return new WP_Error('prooffail', '<strong>错误</strong>：非法数据');
-        }
-        include_once('inc/classes/Captcha.php');
-        $img = new Sakura\API\Captcha;
-        $check = $img->check_captcha($_POST['yzm'], $_POST['timestamp'], $_POST['id']);
-        if ($check['code'] == 5)
+    function ybh_account_code_check($errors) {
+        $answer = $_POST['yzm'] ?? null;
+        $timestamp = $_POST['timestamp'] ?? null;
+        $id = $_POST['id'] ?? null;
+        if (!is_string($answer) || trim($answer)==='' || !is_string($timestamp) || !ctype_digit($timestamp) || !is_string($id)) {
+            $errors->add('prooffail',esc_html(ybh_t('请输入图中算式的结果。')));
             return $errors;
-
-        return new WP_Error('prooffail', '<strong>错误</strong>：' . $check['msg']);
-
+        }
+        require_once get_template_directory().'/inc/classes/Captcha.php';
+        $img = new Sakura\API\Captcha(false,true);
+        $result = $img->check_captcha(trim($answer),(int)$timestamp,$id);
+        if (5 !== $result['code']) {
+            $errors->add('prooffail',esc_html(ybh_t(2===$result['code']?'验证码已过期，请换一张后重试。':'验证码有误，请重试。')));
+        }
+        return $errors;
+    }
+    function lostpassword_CHECK($errors) {
+        if (!empty($_POST)) ybh_account_code_check($errors);
+    }
+    add_action('lostpassword_post', 'lostpassword_CHECK');
+    function registration_CAPTCHA_CHECK($errors, $sanitized_user_login, $user_email) {
+        return ybh_account_code_check($errors);
     }
     add_filter('registration_errors', 'registration_CAPTCHA_CHECK', 2, 3);
 } elseif ((iro_opt('captcha_select') === 'vaptcha') && (!empty(iro_opt("vaptcha_vid")) && !empty(iro_opt("vaptcha_key")))) {

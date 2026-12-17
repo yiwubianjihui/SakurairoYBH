@@ -258,20 +258,16 @@ body.dark .headertop {backdrop-filter:brightness(<?=iro_opt('theme_darkmode_img_
 /*字体*/
 
 <?php if (iro_opt('reference_exter_font', 'true')) {
-$exter_font = iro_opt('exter_font');
+    $exter_font = iro_opt('exter_font');
+    foreach (array(1,2) as $font_number) {
+        if (empty($exter_font['font'.$font_number]) || empty($exter_font['link'.$font_number])) continue;
 ?>
-
 @font-face {
-font-family: '<?php echo $exter_font['font1']; ?>';
-src : url('<?php echo $exter_font['link1']; ?>');
+font-family: '<?php echo $exter_font['font'.$font_number]; ?>';
+src : url('<?php echo $exter_font['link'.$font_number]; ?>');
 }
-
-@font-face {
-font-family: '<?php echo $exter_font['font2']; ?>';
-src : url('<?php echo $exter_font['link2']; ?>');
-}
-
-<?php } ?>
+<?php }
+} ?>
 
 .serif{
 font-family:<?=iro_opt('global_default_font'); ?> !important ;

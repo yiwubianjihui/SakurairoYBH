@@ -708,14 +708,12 @@ function ybh_profile_save_email()
 
     $link = ybh_profile_email_confirm_url($uid, $hash);
     $subject = '【' . wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) . '】确认更换邮箱';
-    $body = "你好，{$user->display_name}：\n\n"
-        . "我们收到了把这个邮箱设为「" . wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) . "」账号邮箱的请求。\n"
-        . "如果这是你本人操作，请点开下面的链接完成确认（24 小时内有效）：\n\n"
-        . $link . "\n\n"
-        . "确认后，登录与通知邮件都会使用新邮箱。\n"
-        . "如果这不是你发起的，可以忽略这封邮件 —— 邮箱不会改变，建议顺手改一下密码。\n\n"
-        . home_url('/');
-    $sent = wp_mail($new, $subject, $body);
+    $body = ybh_mail_html(array('lang'=>'zh-Hans','headline'=>'确认更换邮箱',
+        'intro'=>'你好，'.$user->display_name.'。我们收到了更换账号邮箱的请求。',
+        'firstLabel'=>'确认后','first'=>'登录与通知邮件都会使用新邮箱。请在 24 小时内确认。',
+        'secondLabel'=>'如果不是你本人操作','second'=>'请忽略这封邮件，邮箱不会改变。建议检查账号安全。',
+        'actionLabel'=>'确认更换邮箱','actionUrl'=>$link));
+    $sent = wp_mail($new, $subject, $body, array('Content-Type: text/html; charset=UTF-8'));
 
     wp_safe_redirect(add_query_arg('ybh_p', $sent ? 'email-sent' : 'email-err-send', $target));
     exit;
@@ -1009,12 +1007,21 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
           </form>
         </section>
 
+      <?php elseif ($ybh_tab === 'feedback') : ?>
+        <?php ybh_feedback_history(); ?>
+      <?php elseif ($ybh_tab === 'inbox') : ?>
+        <section class="ybh-inbox ybh-inbox-page" data-inbox-page aria-label="<?php echo esc_attr(ybh_t('站内消息')); ?>">
+          <h2><?php ybh_e('站内消息'); ?></h2>
+          <noscript><?php foreach ((ybh_inbox_snapshot(get_current_user_id())['items']??array()) as $item): ?>
+            <p><a href="<?php echo esc_url($item['href']); ?>"><?php echo esc_html($item['title'].' '.$item['excerpt']); ?></a></p>
+          <?php endforeach; ?></noscript>
+        </section>
       <?php elseif ($ybh_tab === 'posts') : ?>
 
         <!-- 我的文章 -->
         <section class="ybh-pf-card">
           <h2 class="ybh-pf-title"><i class="fa-solid fa-pen-nib"></i> <?php ybh_e('我的文章'); ?></h2>
-          <?php if(ybh_review_allowed()): ?><a class="ybh-pf-btn" data-no-pjax href="<?php echo esc_url(ybh_review_url()); ?>">改稿审核 →</a><?php endif; ?>
+          <?php if(ybh_review_allowed()): ?><a class="ybh-pf-btn" data-no-pjax href="<?php echo esc_url(ybh_review_url()); ?>"><?php ybh_e('审核队列'); ?> →</a><?php endif; ?>
           <?php echo ybh_profile_submissions_html($uid); ?>
         </section>
 
@@ -1137,8 +1144,8 @@ function ybh_profile_submissions_html(int $uid): string
             $link = '<a href="' . esc_url((string) get_permalink($p)) . '">' . esc_html($title) . '</a>';
             $proof=ybh_proof_read($p->ID);
             if ($proof && (int)$proof['author']===(int)$uid) {
-                $st[0].=' · '.ybh_proof_label($proof['state']);
-                if(!empty($proof['reason']))$link.='<small>'.esc_html('　退回原因 · '.$proof['reason']).'</small>';
+                $st[0].=' · '.ybh_t(ybh_proof_label($proof['state']));
+                if(!empty($proof['reason']))$link.='<small>'.esc_html('　'.ybh_t('退回原因').' · '.$proof['reason']).'</small>';
             }
             $act=current_user_can('edit_post',$p->ID)?'<a class="ybh-pf-sub-act" data-no-pjax href="'.esc_url(ybh_front_editor_url($p->ID)).'">编辑</a>':'';
         } else {
@@ -1149,6 +1156,11 @@ function ybh_profile_submissions_html(int $uid): string
                 ? ybh_front_editor_url((int) $p->ID)
                 : admin_url('post.php?post=' . (int) $p->ID . '&action=edit');
             $link = '<span class="ybh-pf-sub-title">' . esc_html($title) . '</span>';
+            $reason=ybh_submission_reason($p);
+            if ($reason!=='') {
+                $st[0]=ybh_t('退回修改');
+                $link.='<small>'.esc_html('　'.ybh_t('退回原因').' · '.$reason).'</small>';
+            }
             $act  = '<a class="ybh-pf-sub-act" href="' . esc_url($edit_url) . '">继续编辑</a>';
         }
 
