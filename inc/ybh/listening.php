@@ -54,6 +54,6 @@ add_action('wp_enqueue_scripts',function(){
     wp_enqueue_script('ybh-queue-model',get_template_directory_uri().'/js/ybh-queue-model.js',array(),ybh_asset_ver('js/ybh-queue-model.js'),true);
     wp_enqueue_script('ybh-listening',get_template_directory_uri().'/js/ybh-listening.js',array('ybh-queue-model'),ybh_asset_ver('js/ybh-listening.js'),true);
     $words=array();
-    foreach(array('站内音乐','播放','暂停','上一首','下一首','折叠','播放进度','歌单','顺序播放','随机播放','暂时无法播放，请重试或切换曲目。') as $key) $words[$key]=ybh_t($key);
+    foreach(array('站内音乐','播放','暂停','上一首','下一首','折叠','播放进度','静音','音量','歌单','顺序播放','随机播放','暂时无法播放，请重试或切换曲目。') as $key) $words[$key]=ybh_t($key);
     wp_localize_script('ybh-listening','YBH_Listening',array('tracks'=>$tracks,'mode'=>iro_opt('aplayer_order','list'),'labels'=>$words));
 },35);

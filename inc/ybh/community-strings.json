@@ -734,5 +734,213 @@
     "fr": "Tous mes retours",
     "ru": "Все мои отзывы",
     "es": "Todos mis comentarios"
+  },
+  "对照与恢复": {
+    "zh-Hant": "比對與復原",
+    "en": "Compare and restore",
+    "ja": "比較して復元",
+    "fr": "Comparer et restaurer",
+    "ru": "Сравнить и восстановить",
+    "es": "Comparar y restaurar"
+  },
+  "稍后处理": {
+    "zh-Hant": "稍後處理",
+    "en": "Later",
+    "ja": "あとで",
+    "fr": "Plus tard",
+    "ru": "Позже",
+    "es": "Más tarde"
+  },
+  "稿件已在别处更新": {
+    "zh-Hant": "稿件已在別處更新",
+    "en": "Updated in another session",
+    "ja": "別の画面で原稿が更新されました",
+    "fr": "Texte modifié ailleurs",
+    "ru": "Текст изменён в другом окне",
+    "es": "Texto modificado en otra sesión"
+  },
+  "当前稿件": {
+    "zh-Hant": "目前稿件",
+    "en": "Your draft",
+    "ja": "編集中の原稿",
+    "fr": "Votre brouillon",
+    "ru": "Ваш черновик",
+    "es": "Tu borrador"
+  },
+  "站点最新版": {
+    "zh-Hant": "網站最新版本",
+    "en": "Latest on site",
+    "ja": "サイトの最新版",
+    "fr": "Version du site",
+    "ru": "Версия на сайте",
+    "es": "Versión del sitio"
+  },
+  "历史版本": {
+    "zh-Hant": "歷史版本",
+    "en": "Earlier version",
+    "ja": "過去の版",
+    "fr": "Version précédente",
+    "ru": "Предыдущая версия",
+    "es": "Versión anterior"
+  },
+  "删除副本": {
+    "zh-Hant": "刪除副本",
+    "en": "Delete copy",
+    "ja": "コピーを削除",
+    "fr": "Supprimer la copie",
+    "ru": "Удалить копию",
+    "es": "Eliminar copia"
+  },
+  "确定删除所选本地副本？": {
+    "zh-Hant": "確定刪除選取的本機副本？",
+    "en": "Delete the selected local copy?",
+    "ja": "選択したローカルコピーを削除しますか？",
+    "fr": "Supprimer la copie locale sélectionnée ?",
+    "ru": "Удалить выбранную локальную копию?",
+    "es": "¿Eliminar la copia local seleccionada?"
+  },
+  "副本已变化，请重新打开核对。": {
+    "zh-Hant": "副本已變更，請重新開啟核對。",
+    "en": "The copy changed. Reopen it to check.",
+    "ja": "コピーが変更されました。開き直して確認してください。",
+    "fr": "La copie a changé. Rouvrez-la pour vérifier.",
+    "ru": "Копия изменилась. Откройте её заново для проверки.",
+    "es": "La copia ha cambiado. Vuelve a abrirla para revisarla."
+  },
+  "请先保留当前稿。重新载入后可选择恢复，系统不会自动覆盖站点内容。": {
+    "zh-Hant": "請先備份目前稿件。重新載入後可選擇復原，系統不會自動覆寫網站內容。",
+    "en": "Back up your draft first. You can restore it after reloading. The version on the site will stay intact.",
+    "ja": "編集中の原稿を保存してください。再読み込み後に復元を選べます。サイトの原稿は自動で上書きされません。",
+    "fr": "Sauvegardez le brouillon. Vous pourrez le restaurer après rechargement. La version du site restera intacte.",
+    "ru": "Сохраните копию черновика. После перезагрузки его можно восстановить. Версия на сайте не изменится.",
+    "es": "Guarda una copia del borrador. Podrás restaurarlo tras recargar. La versión del sitio seguirá intacta."
+  },
+  "只载入标题和正文，保留当前文章选项。保存前可继续修改。": {
+    "zh-Hant": "只載入標題與內文，保留目前的文章選項。儲存前可繼續修改。",
+    "en": "Only the title and text will load. Your settings stay in place. You can edit before saving.",
+    "ja": "タイトルと本文のみを読み込み、現在の設定を保持します。保存前に編集できます。",
+    "fr": "Seuls le titre et le texte seront chargés. Les réglages actuels seront conservés. Vous pourrez modifier le texte avant de l’enregistrer.",
+    "ru": "Загрузятся только заголовок и текст. Настройки сохранятся. Перед сохранением можно внести правки.",
+    "es": "Solo se cargarán el título y el texto. Se conservarán los ajustes actuales. Podrás editar antes de guardar."
+  },
+  "预览仅显示文字。恢复会载入副本中的正文和文章选项。": {
+    "zh-Hant": "預覽只顯示文字。復原時會載入副本的內文和文章選項。",
+    "en": "This preview shows text only. Restoring will load the content and settings from the copy.",
+    "ja": "プレビューは文字のみです。復元するとコピーの本文と投稿設定が読み込まれます。",
+    "fr": "L’aperçu affiche uniquement le texte. La restauration chargera le contenu et les réglages de la copie.",
+    "ru": "В окне просмотра виден только текст. Восстановление загрузит содержимое и настройки из копии.",
+    "es": "La vista previa solo muestra texto. Al restaurar se cargarán el contenido y los ajustes de la copia."
+  },
+  "备份并重新载入": {
+    "zh-Hant": "備份並重新載入",
+    "en": "Back up and reload",
+    "ja": "バックアップして再読込",
+    "fr": "Sauvegarder et recharger",
+    "ru": "Сохранить копию и обновить",
+    "es": "Guardar copia y recargar"
+  },
+  "载入标题和正文": {
+    "zh-Hant": "載入標題與內文",
+    "en": "Load title and text",
+    "ja": "タイトルと本文を読み込む",
+    "fr": "Charger le titre et le texte",
+    "ru": "Загрузить заголовок и текст",
+    "es": "Cargar título y texto"
+  },
+  "保存超时，请先导出文本并在我的文章中核对。": {
+    "zh-Hant": "儲存逾時，請先匯出文字並至「我的文章」核對。",
+    "en": "Save timed out. Export the text and check My posts.",
+    "ja": "保存がタイムアウトしました。テキストを書き出し、自分の投稿を確認してください。",
+    "fr": "Délai d’enregistrement dépassé. Exportez le texte et vérifiez vos articles.",
+    "ru": "Время сохранения истекло. Экспортируйте текст и проверьте свои записи.",
+    "es": "Se agotó el tiempo de guardado. Exporta el texto y revisa tus artículos."
+  },
+  "文章已在别处更新，请先备份当前内容，再重新载入核对。": {
+    "zh-Hant": "文章已在別處更新，請先備份目前內容，再重新載入核對。",
+    "en": "The post changed elsewhere. Back up your draft and reload to compare.",
+    "ja": "別の画面で投稿が更新されました。バックアップして再読み込みしてください。",
+    "fr": "Le texte a été modifié ailleurs. Sauvegardez votre copie puis rechargez la page pour comparer.",
+    "ru": "Запись изменилась в другом окне. Сохраните копию и обновите страницу для сравнения.",
+    "es": "El artículo ha cambiado en otra sesión. Guarda una copia y recarga para comparar."
+  },
+  "全部": {
+    "zh-Hant": "全部",
+    "en": "All",
+    "ja": "すべて",
+    "fr": "Tout",
+    "ru": "Все",
+    "es": "Todo"
+  },
+  "评论与回复": {
+    "zh-Hant": "留言與回覆",
+    "en": "Comments",
+    "ja": "コメント・返信",
+    "fr": "Commentaires",
+    "ru": "Комментарии",
+    "es": "Comentarios"
+  },
+  "稿件审核": {
+    "zh-Hant": "稿件審核",
+    "en": "Reviews",
+    "ja": "審査",
+    "fr": "Relecture",
+    "ru": "Проверка",
+    "es": "Revisión"
+  },
+  "反馈回复": {
+    "zh-Hant": "意見回覆",
+    "en": "Feedback",
+    "ja": "ご意見への返信",
+    "fr": "Retours",
+    "ru": "Отзывы",
+    "es": "Sugerencias"
+  },
+  "标为已读": {
+    "zh-Hant": "標為已讀",
+    "en": "Mark as read",
+    "ja": "既読にする",
+    "fr": "Marquer comme lu",
+    "ru": "Отметить как прочитанное",
+    "es": "Marcar como leído"
+  },
+  "本类标为已读": {
+    "zh-Hant": "此類標為已讀",
+    "en": "Mark category as read",
+    "ja": "この分類を既読にする",
+    "fr": "Marquer la catégorie comme lue",
+    "ru": "Прочитать всю категорию",
+    "es": "Marcar categoría como leída"
+  },
+  "暂无未读消息": {
+    "zh-Hant": "目前沒有未讀訊息",
+    "en": "No unread messages",
+    "ja": "未読のメッセージはありません",
+    "fr": "Aucun message non lu",
+    "ru": "Нет непрочитанных сообщений",
+    "es": "No hay mensajes sin leer"
+  },
+  "刷新消息": {
+    "zh-Hant": "重新整理訊息",
+    "en": "Refresh messages",
+    "ja": "メッセージを更新",
+    "fr": "Actualiser les messages",
+    "ru": "Обновить сообщения",
+    "es": "Actualizar mensajes"
+  },
+  "音量": {
+    "zh-Hant": "音量",
+    "en": "Volume",
+    "ja": "音量",
+    "fr": "Volume",
+    "ru": "Громкость",
+    "es": "Volumen"
+  },
+  "静音": {
+    "zh-Hant": "靜音",
+    "en": "Mute",
+    "ja": "消音",
+    "fr": "Couper le son",
+    "ru": "Без звука",
+    "es": "Silenciar"
   }
 }

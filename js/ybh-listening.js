@@ -24,16 +24,52 @@
     '<div id="yp-body" hidden><div class="yp-top"><strong></strong><button data-fold>×</button></div>'+
     '<select></select><div class="yp-timeline"><time></time><input type="range" min="0" max="1" value="0" step="0.1" disabled><time></time></div>'+
     '<div class="yp-keys"><button data-prev>◀◀</button><button data-play></button><button data-next>▶▶</button><button data-order></button></div>'+
+    '<div class="yp-sound"><button type="button" data-mute></button><input type="range" min="0" max="100" value="100" step="1"><output></output></div>'+
     '<small role="status"></small></div>';
   document.body.append(panel);
   const q = s => panel.querySelector(s);
-  const disc=q('.yp-disc'), body=q('#yp-body'), select=q('select'), scrub=q('input');
+  const disc=q('.yp-disc'), body=q('#yp-body'), select=q('select'), scrub=q('.yp-timeline input');
   const prev=q('[data-prev]'), next=q('[data-next]'), play=q('[data-play]'), order=q('[data-order]');
   const times=panel.querySelectorAll('time');
   const name=(node,s)=>{node.title=label(s);node.setAttribute('aria-label',label(s));};
   [[disc,'站内音乐'],[q('[data-fold]'),'折叠'],[prev,'上一首'],[next,'下一首'],[select,'歌单'],[scrub,'播放进度']].forEach(([n,s])=>name(n,s));
   q('strong').textContent=label('站内音乐');
   tracks.forEach((t,i)=>select.add(new Option(t.title+(t.artist?' · '+t.artist:''),String(i))));
+  // Sound settings belong to this tab. Changing them must not load a track or start playback.
+  const soundKey='ybh:listen:sound:v1';
+  const volume=q('.yp-sound input'), level=q('.yp-sound output'), mute=q('[data-mute]');
+  name(volume,'音量');
+  mute.textContent=label('静音');
+  let sound;
+  try {sound=JSON.parse(sessionStorage.getItem(soundKey));} catch {}
+  const stored=sound?.level;
+  let audible=Number.isInteger(stored) && stored>0 && stored<=100 ? stored : 100;
+  // Some platforms allow mute but reserve output volume for hardware controls.
+  try {
+    audio.volume=0.5;
+    if(audio.volume!==0.5) throw Error();
+    audio.volume=audible/100;
+  } catch {volume.hidden=level.hidden=true;}
+  audio.muted=sound?.muted===true;
+  function paintSound() {
+    const percent=audio.muted ? 0 : Math.round(audio.volume*100);
+    mute.setAttribute('aria-pressed',String(audio.muted));
+    volume.value=String(percent);
+    volume.setAttribute('aria-valuetext',percent+'%');
+    level.value=percent+'%';
+  }
+  function setSound(n) {
+    if (n>0 && !volume.hidden) {
+      audible=n;
+      audio.volume=n/100;
+    }
+    audio.muted=n===0;
+    paintSound();
+    try {sessionStorage.setItem(soundKey,JSON.stringify({level:audible,muted:audio.muted}));} catch {}
+  }
+  volume.oninput=()=>setSound(Number(volume.value));
+  mute.onclick=()=>setSound(audio.muted?audible:0);
+  paintSound();
   const clock = seconds => Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
   function persist(){
     try {sessionStorage.setItem(key,JSON.stringify(queue.checkpoint(tracks,state(),position)))} catch {}

@@ -16,3 +16,9 @@
 #ybh-player small:not(:empty){display:block;margin:8px 0 0;color:#ffe19e}
 @media(max-width:600px){#ybh-player{bottom:calc(74px + env(safe-area-inset-bottom))}}
 @media(max-height:420px){#ybh-player{bottom:10px}#yp-body{max-height:calc(100vh - 28px);overflow:auto}}
+
+#yp-body .yp-sound{display:flex;align-items:center;gap:9px;border-top:1px solid #ffffff30;margin-top:9px;padding-top:4px}
+#yp-body .yp-sound input{width:0;flex:1 1 auto}
+#yp-body .yp-sound output{min-width:4ch;text-align:right;font:13px/1.5 system-ui;color:#fffefa;font-variant-numeric:tabular-nums}
+#yp-body [data-mute]{font-size:13px}
+#yp-body [data-mute][aria-pressed=true]{color:#ffe19e;text-decoration:underline;text-underline-offset:4px}
