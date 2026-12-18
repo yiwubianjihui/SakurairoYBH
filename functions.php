@@ -1202,73 +1202,14 @@ function comment_mail_notify($comment_id)
     if ($post && is_post_publicly_viewable($post) && !$post->post_password) {
         $mail_user_name = iro_opt('mail_user_name') ?: 'no-reply';
         $wp_email = $mail_user_name . '@' . preg_replace('#^www\.#', '', strtolower((string)wp_parse_url(home_url('/'), PHP_URL_HOST)));
-        // 获取用户语言环境
-        $comment_author_locale = get_comment_meta($parent_id, 'comment_author_locale', true);
-        $locale = $comment_author_locale ?: get_locale();
-        
-        // 多语言支持
-        switch ($locale) {
-            case 'zh_TW':
-                $subject = '你在 [' . get_option("blogname") . '] 的留言有了回應';
-                $notification_title = '評論回覆通知';
-                $dear = '親愛的';
-                $new_reply = '您有一條來自';
-                $new_reply_2 = '的回覆';
-                $your_comment = '您在文章《';
-                $your_comment_2 = '》上發表的評論：';
-                $reply_to_you = '給您的回覆：';
-                $view_complete = '查看完整對話';
-                $auto_notify = '此郵件由系統自動發送，請勿直接回覆';
-                break;
-            case 'ja':
-            case 'ja_JP':
-                $subject = '[' . get_option("blogname") . '] のコメントに返信がありました';
-                $notification_title = 'コメント返信通知';
-                $dear = '尊敬する';
-                $new_reply = 'からの新しい返信があります';
-                $new_reply_2 = '';
-                $your_comment = '記事「';
-                $your_comment_2 = '」へのあなたのコメント：';
-                $reply_to_you = 'さんからの返信：';
-                $view_complete = '完全な会話を見る';
-                $auto_notify = 'このメールはシステムによって自動的に送信されたものです。直接返信しないでください';
-                break;
-            case 'en_US':
-            case 'en_GB':
-                $subject = 'New Reply to Your Comment on [' . get_option("blogname") . ']';
-                $notification_title = 'Comment Reply Notification';
-                $dear = 'Dear';
-                $new_reply = 'You have a new reply from';
-                $new_reply_2 = '';
-                $your_comment = 'Your comment on the article "';
-                $your_comment_2 = '":';
-                $reply_to_you = '\'s reply to you:';
-                $view_complete = 'View Complete Conversation';
-                $auto_notify = 'This email was automatically sent by the system, please do not reply directly';
-                break;
-            default: // 默认中文
-                $subject = '你在 [' . get_option("blogname") . '] 的留言有了回应';
-                $notification_title = '评论回复通知';
-                $dear = '尊敬的';
-                $new_reply = '您有一条来自';
-                $new_reply_2 = '的回复';
-                $your_comment = '您在文章《';
-                $your_comment_2 = '》上发表的评论：';
-                $reply_to_you = '给您的回复：';
-                $view_complete = '查看完整对话';
-                $auto_notify = '此邮件由系统自动发送，请勿直接回复';
-                break;
+        $locale = get_comment_meta($parent_id, 'comment_author_locale', true);
+        if (!is_string($locale) || $locale === '') {
+            $locale = $parent->user_id ? get_user_locale((int)$parent->user_id) : get_locale();
         }
-        
-        $message = ybh_mail_html(array(
-            'lang'=>$locale, 'headline'=>$notification_title, 'comment'=>true,
-            'intro'=>$dear.' '.trim($parent->comment_author).' · '.$new_reply.' '.get_bloginfo('name').' '.$new_reply_2,
-            'firstLabel'=>$your_comment.get_the_title($comment->comment_post_ID).$your_comment_2,
-            'first'=>trim($parent->comment_content),
-            'secondLabel'=>trim($comment->comment_author).$reply_to_you,
-            'second'=>trim($comment->comment_content),
-            'actionUrl'=>get_comment_link($comment), 'actionLabel'=>$view_complete, 'footer'=>$auto_notify,
-        ));
+        $args = ybh_comment_mail_args($locale, $parent, $comment,
+            get_the_title($comment->comment_post_ID), get_comment_link($comment));
+        $subject = $args['subject'];
+        $message = ybh_mail_html($args);
 
         $from = 'From: "' . get_option('blogname') . "\" <$wp_email>";
         $headers = "$from\nContent-Type: text/html; charset=" . get_option('blog_charset') . "\n";

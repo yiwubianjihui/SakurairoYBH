@@ -707,12 +707,9 @@ function ybh_profile_save_email()
     ));
 
     $link = ybh_profile_email_confirm_url($uid, $hash);
-    $subject = '【' . wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) . '】确认更换邮箱';
-    $body = ybh_mail_html(array('lang'=>'zh-Hans','headline'=>'确认更换邮箱',
-        'intro'=>'你好，'.$user->display_name.'。我们收到了更换账号邮箱的请求。',
-        'firstLabel'=>'确认后','first'=>'登录与通知邮件都会使用新邮箱。请在 24 小时内确认。',
-        'secondLabel'=>'如果不是你本人操作','second'=>'请忽略这封邮件，邮箱不会改变。建议检查账号安全。',
-        'actionLabel'=>'确认更换邮箱','actionUrl'=>$link));
+    $args = ybh_email_change_mail_args(get_user_locale($user), $user->display_name, $link);
+    $subject = $args['subject'];
+    $body = ybh_mail_html($args);
     $sent = wp_mail($new, $subject, $body, array('Content-Type: text/html; charset=UTF-8'));
 
     wp_safe_redirect(add_query_arg('ybh_p', $sent ? 'email-sent' : 'email-err-send', $target));
