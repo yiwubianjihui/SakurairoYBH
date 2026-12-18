@@ -131,15 +131,18 @@
       if (frame.top < 110 || frame.top > innerHeight*0.6) hostEl.scrollIntoView({block:'start'});
     };
     byId('studio-export').onclick = function() {
-      var title = titleEl.value.trim() || label('无标题');
-      var plain = ed.getContent({format:'text'}).replace(/\r?\n/g,'\r\n');
-      var file = new Blob(['\ufeff',title,'\r\n\r\n',plain],{type:'text/plain;charset=utf-8'});
-      var link = document.createElement('a');
-      link.href = URL.createObjectURL(file);
-      link.download = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80)+'.txt';
-      link.click();
-      setTimeout(function(){URL.revokeObjectURL(link.href);},30000);
+      exportText(titleEl.value,ed.getContent({format:'text'}));
     };
+  }
+  function exportText(name, text) {
+    var title = name.trim() || label('无标题');
+    var plain = text.replace(/\r?\n/g,'\r\n');
+    var file = new Blob(['\ufeff',title,'\r\n\r\n',plain],{type:'text/plain;charset=utf-8'});
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80)+'.txt';
+    link.click();
+    setTimeout(function(){URL.revokeObjectURL(link.href);},30000);
   }
 
   function syncReceipt(saved) {
@@ -551,7 +554,8 @@
     var body = new FormData();
     Object.entries(Object.assign({action:'ybh_studio', post_id:postId, nonce:cfg.saveNonce},fields))
       .forEach(function(e){body.append(e[0],e[1]);});
-    return fetch(cfg.ajaxUrl, {method:'POST',body:body,credentials:'same-origin'})
+    return fetch(cfg.ajaxUrl, {method:'POST',body:body,credentials:'same-origin',signal:window.AbortSignal?.timeout?.(18000)})
+      .catch(function(){throw Error(label('无法读取稿件。'));})
       .then(function(r){if(!r.ok)throw Error(label('请求失败，请检查登录状态。'));return r.json();})
       .then(function(r){if(!r.success)throw Error(label('无法读取稿件。'));return r.data;});
   }
@@ -565,22 +569,6 @@
     });
     return fields;
   }
-  function cacheDraft() {
-    if (!dirty || !ed || !studio || !hostEl.isConnected) return;
-    var media={};
-    ['audio','drawing'].forEach(function(k){
-      var p = byId('ybh-fe-'+k+'-preview');
-      if (p) media[k]={id:mediaId('ybh-fe-'+k+'-id'),url:p.getAttribute('src')||'',name:byId('ybh-fe-'+k+'-name').textContent};
-    });
-    try {
-      localStorage.setItem(draftKey(),JSON.stringify({title:titleEl.value,html:currentHtml(),lang:langEl.value,
-        tags:tagsEl.value,cats:selectedCats(),media:media,format:currentFormat(),fields:settings(),
-        cover:byId('studio-cover-preview')?.getAttribute('src')||'',time:Date.now(),version:rootEl.dataset.version}));
-      var local=byId('studio-local');
-      local.hidden=false;
-      local.textContent=label('已保存在本机')+' · '+new Date().toLocaleTimeString();
-    } catch(e) { byId('studio-local').hidden=true;setStatus('本地存储不可用，请及时手动保存。','warn'); }
-  }
   function showCover(id,url) {
     byId('studio-cover').value=id;
     var img=byId('studio-cover-preview');
@@ -588,38 +576,171 @@
     img.hidden=byId('studio-remove').hidden=!id;
     markDirty(true);
   }
-  function offerRecovery() {
-    var old;
-    try { old=JSON.parse(localStorage.getItem(draftKey())); } catch(e){}
-    if(!old || !old.time || (old.html===currentHtml() && old.title===titleEl.value && old.version===rootEl.dataset.version &&
-        old.tags===tagsEl.value && old.lang===langEl.value && old.format===currentFormat() &&
-        JSON.stringify(old.fields)===JSON.stringify(settings()) && JSON.stringify(old.cats)===JSON.stringify(selectedCats()) &&
-        ['audio','drawing'].every(function(k){return !old.media[k] || old.media[k].id===mediaId('ybh-fe-'+k+'-id');}))) return;
-    var panel=rootEl.querySelector('.studio-restore'),buttons=panel.querySelectorAll('button');
-    panel.hidden=false;
-    panel.querySelector('span').textContent=label(old.version===rootEl.dataset.version?'发现本地副本':'线上版本已变化，恢复后请核对')+' · '+new Date(old.time).toLocaleString();
-    buttons[1].onclick=function(){panel.hidden=true;try{localStorage.removeItem(draftKey());}catch(e){}};
-    buttons[0].onclick=function(){
-      panel.hidden=true;
-      titleEl.value=old.title;ed.undoManager.transact(function(){ed.setContent(old.html);});
-      langEl.value=old.lang;applyLang(old.lang);tagsEl.value=old.tags;tagsEl.dispatchEvent(new Event('studio-restore'));
-      rootEl.querySelectorAll('[name=ybh_cats]').forEach(function(c){c.checked=old.cats.indexOf(c.value)!==-1;});
-      Object.keys(old.fields).forEach(function(k){
-        var e=byId(extraFields[k]);if(!e||k==='rebase')return;
-        if(e.type==='checkbox') e.checked=old.fields[k]==='open';else e.value=old.fields[k];
+  // One slot per open editor. Keep the original key readable for pre-1.4.3 drafts.
+  var editorSlot = Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  var copyNumber=0,activeSlot, restoredCopy, dismissedPrefix, storageRefresh;
+  function slotKey() {
+    var base=draftKey();
+    if (!activeSlot || activeSlot.base!==base) {
+      var key=base+':copy:'+editorSlot+'-'+(++copyNumber);
+      if (!byId('studio-copies') && !localStorage.getItem(base)) key=base;
+      activeSlot={base:base,key:key};
+    }
+    return activeSlot.key;
+  }
+  function readCopy(key) {
+    try {
+      var raw=localStorage.getItem(key);
+      var d=JSON.parse(raw);
+      if (!d || !Number.isFinite(d.time) || typeof d.title!=='string' || typeof d.html!=='string') return null;
+      if (!Array.isArray(d.cats)) d.cats=[];
+      if (!d.fields || typeof d.fields!=='object') d.fields={};
+      if (!d.media || typeof d.media!=='object') d.media={};
+      return {key:key,raw:raw,data:d,changed:d.version!==rootEl.dataset.version};
+    } catch(e) { return null; }
+  }
+  function unchanged(copy) {
+    try { return !!copy && localStorage.getItem(copy.key)===copy.raw; }
+    catch(e) { return false; }
+  }
+  function forgetCopy(copy) {
+    if (!unchanged(copy)) return false;
+    try { localStorage.removeItem(copy.key);return true; }
+    catch(e) { return false; }
+  }
+  function cacheDraft() {
+    if (!dirty || !ed || !studio || !hostEl.isConnected) return null;
+    var media={};
+    ['audio','drawing'].forEach(function(k){
+      var p=byId('ybh-fe-'+k+'-preview');
+      if (p) media[k]={id:mediaId('ybh-fe-'+k+'-id'),url:p.getAttribute('src')||'',name:byId('ybh-fe-'+k+'-name').textContent};
+    });
+    try {
+      // A failed editor read must never replace a good draft with an empty string.
+      var html=ed.getContent();
+      if(typeof html!=='string') throw Error();
+      var key=slotKey();
+      var data={title:titleEl.value,html:html,lang:langEl.value,
+        tags:tagsEl.value,cats:selectedCats(),media:media,format:currentFormat(),fields:settings(),
+        cover:byId('studio-cover-preview')?.getAttribute('src')||'',version:rootEl.dataset.version};
+      // pagehide/visibilitychange can fire during a save. Preserve the original timestamp for unchanged bytes.
+      var previous=readCopy(key);
+      data.time=previous?.data.time;
+      if (previous && JSON.stringify(data)===previous.raw) return previous;
+      data.time=Date.now();
+      var raw=JSON.stringify(data);
+      localStorage.setItem(key,raw);
+      var local=byId('studio-local');
+      local.hidden=false;
+      local.textContent=label('已保存在本机')+' · '+new Date().toLocaleTimeString();
+      return {key:key,raw:raw};
+    } catch(e) { byId('studio-local').hidden=true;setStatus('本地存储不可用，请及时手动保存。','warn');return null; }
+  }
+  function copies() {
+    var prefix=draftKey(),out=[],html=currentHtml();
+    try {
+      for (var i=0;i<localStorage.length;i++) {
+        var key=localStorage.key(i);
+        if (!key || (key!==prefix && !key.startsWith(prefix+':copy:')) || key===activeSlot?.key) continue;
+        var copy=readCopy(key);
+        if (!copy || (restoredCopy && key===restoredCopy.key && copy.raw===restoredCopy.raw)) continue;
+        var old=copy.data;
+        if (old.html===html && old.title===titleEl.value && !copy.changed &&
+          old.tags===tagsEl.value && old.lang===langEl.value && old.format===currentFormat() &&
+          JSON.stringify(old.fields)===JSON.stringify(settings()) && JSON.stringify(old.cats)===JSON.stringify(selectedCats()) &&
+          ['audio','drawing'].every(function(k){return !old.media[k] || old.media[k].id===mediaId('ybh-fe-'+k+'-id');})) continue;
+        out.push(copy);
+      }
+    }catch(e){}
+    return out.sort(function(a,b){return b.data.time-a.data.time;});
+  }
+  function textCopy() {return {title:titleEl.value,html:currentHtml()};}
+  function applyCopy(item,history) {
+    if (busy) return '正在保存……';
+    if (!history && !unchanged(item)) return '副本已变化，请重新打开核对。';
+    var preserveCurrent=dirty;
+    if(preserveCurrent && !cacheDraft()) return '本地存储不可用，请及时手动保存。';
+    if (preserveCurrent) activeSlot=null;
+    var old=item.data;
+    // A version mismatch deliberately leaves the current author's publishing settings intact.
+    titleEl.value=old.title;
+    ed.undoManager.transact(function(){ed.setContent(old.html);});
+    if (!item.changed && !history) {
+      if (typeof old.lang==='string') {langEl.value=old.lang;applyLang(langEl.value);}
+      if (typeof old.tags==='string') {tagsEl.value=old.tags;tagsEl.dispatchEvent(new Event('studio-restore'));}
+      rootEl.querySelectorAll('[name=ybh_cats]').forEach(function(c){c.checked=c.value===(old.cats[0]||'');});
+      Object.keys(extraFields).forEach(function(k){
+        var e=byId(extraFields[k]);
+        if (!e || k==='rebase' || typeof old.fields[k]!=='string') return;
+        if (e.type==='checkbox') e.checked=old.fields[k]==='open';
+        else if (e.tagName!=='SELECT'||Array.from(e.options).some(function(o){return o.value===old.fields[k];})) e.value=old.fields[k];
       });
-      if(byId('studio-cover'))showCover(Number(old.fields.cover),old.cover);
-      rootEl.querySelectorAll('[name=ybh_format]').forEach(function(r){if(r.value===old.format){r.checked=true;r.dispatchEvent(new Event('change'));}});
-      Object.entries(old.media).forEach(function(pair){
-        var k=pair[0],m=pair[1],prefix='ybh-fe-'+k+'-',p=byId(prefix+'preview');
-        if(!p)return;
-        byId(prefix+'id').value=m.id;byId(prefix+'name').textContent=m.name;
-        if(m.id && /^https?:/.test(m.url)) p.src=m.url;else p.removeAttribute('src');
+      if (byId('studio-cover') && old.fields.cover!==undefined)
+        showCover(Number(old.fields.cover)||0,/^https?:\/\//i.test(old.cover||'')?old.cover:'');
+      rootEl.querySelectorAll('[name=ybh_format]').forEach(function(r){
+        if (!r.disabled && r.value===old.format) {r.checked=true;r.dispatchEvent(new Event('change'));}
+      });
+      ['audio','drawing'].forEach(function(k){
+        var m=old.media[k],prefix='ybh-fe-'+k+'-',p=byId(prefix+'preview');
+        if(!p||!m)return;
+        byId(prefix+'id').value=Number(m.id)||0;byId(prefix+'name').textContent=m.name||'';
+        if(m.id && /^https?:\/\//i.test(m.url)) p.src=m.url;else p.removeAttribute('src');
         p.hidden=byId('ybh-fe-clear-'+k).hidden=!m.id;
       });
-      markDirty(true);setStatus('已载入本地副本，尚未保存。','warn');
+    }
+    restoredCopy=history?null:item;
+    markDirty(true);updateCount();
+    dismissedPrefix=draftKey();
+    offerRecovery();
+    setStatus(history?'已载入历史版本，尚未保存。':'已载入本地副本，尚未保存。','warn');
+  }
+  function reviewCopies(mode,entries,other) {
+    if (busy || !entries.length || !window.YBHDraftReview) return;
+    window.YBHDraftReview.open({
+      mode:mode,t:label,entries:entries,left:other||textCopy(),
+      onExport:function(d,text){exportText(d.title,text);},
+      onRemove:function(item){var ok=forgetCopy(item);offerRecovery();return ok;},
+      onUse:function(item){
+        if(mode!=='conflict') return applyCopy(item,mode==='history');
+        // Never reuse a newer revision token with an old document. Reopen the server version first.
+        if (busy) return '正在保存……';
+        var saved=cacheDraft();
+        if(!unchanged(saved))return '本地存储不可用，请及时手动保存。';
+        markDirty(false);
+        window.location.reload();
+      }
+    });
+  }
+  function offerRecovery() {
+    var panel=rootEl.querySelector('.studio-restore'),manage=byId('studio-copies');
+    var list=copies(),first=list[0];
+    panel.hidden=!first || dismissedPrefix===draftKey();
+    function review() {
+      var latest=copies();
+      if (!latest.length) {offerRecovery();return;}
+      if (window.YBHDraftReview) reviewCopies('local',latest);
+      else if (!manage) applyCopy(latest[0],false);
+      else setStatus('编辑器脚本没加载成功，请刷新页面后重试。','err');
+    }
+    if (manage) {
+      manage.hidden=!list.length;
+      manage.textContent=label('本地副本')+' · '+list.length;
+      manage.onclick=review;
+    }
+    if(!first)return;
+    var buttons=panel.querySelectorAll('button');
+    panel.querySelector('span').textContent=label(first.changed?'线上版本已变化，恢复后请核对':'发现本地副本')+
+      ' · '+new Date(first.data.time).toLocaleString()+'　'+(first.data.title||label('无标题')).slice(0,70);
+    buttons[0].onclick=review;
+    buttons[1].onclick=function(){
+      dismissedPrefix=draftKey();panel.hidden=true;
+      // On older cached pages keep a dismissed legacy draft available to the new manager.
+      if(!manage && first.key===draftKey() && unchanged(first)){
+        try {localStorage.setItem(first.key+':copy:kept-'+editorSlot,first.raw);forgetCopy(first);}catch(e){}
+      }
     };
   }
+
   function initStudio() {
     var reader=byId('studio-reader'),preview=byId('studio-preview'),focus=byId('studio-focus');
     var bookmark,scroll,requestNumber=0,insideScroll=0;
@@ -682,7 +803,7 @@
         if(window.MathJax?.typesetClear)window.MathJax.typesetClear([body]);
         body.innerHTML=r.html;
         if(window.ybhTypesetStudio && /\\\(|\\\[|\$\$/.test(body.textContent))window.ybhTypesetStudio(body);
-      }catch(e){if(seq===requestNumber)body.textContent=e.message+' 当前内容仍保留在写作页。';}
+      }catch(e){if(seq===requestNumber)body.textContent=e.message;}
     };
     var historyBox=byId('studio-history');
     if(historyBox)historyBox.ontoggle=async function(){
@@ -694,9 +815,7 @@
           var b=document.createElement('button');b.type='button';b.className='ybh-fe__btn';
           b.textContent=item.time+' · '+item.title;
           b.onclick=function(){
-            if(!window.confirm(label('载入此版本的标题和正文？保存前不会影响线上文章。')))return;
-            cacheDraft();titleEl.value=item.title;ed.undoManager.transact(function(){ed.setContent(item.content);});
-            markDirty(true);setStatus('已载入历史版本，尚未保存。','warn');
+            reviewCopies('history',[{data:{title:item.title,html:item.content},changed:true}]);
           };box.append(b);
         });
       }catch(e){box.textContent=e.message;}
@@ -723,10 +842,41 @@
     var rows=hostEl.querySelectorAll('.mce-toolbar-grp .mce-toolbar');
     if(rows.length>1){
       var tabs=document.createElement('div');tabs.className='studio-tabs';
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label',label('工具'));
+      tabs.addEventListener('keydown',function(e){
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        var at=Array.prototype.indexOf.call(tabs.children,e.target);
+        if (at<0) return;
+        var next={ArrowLeft:at-1,ArrowRight:at+1,Home:0,End:rows.length-1}[e.key];
+        // TinyMCE also handles arrows at the toolbar root. Keep group navigation local.
+        if (e.key==='ArrowDown' || Number.isInteger(next)) e.stopPropagation();
+        if (e.key==='ArrowDown') {
+          e.preventDefault();
+          e.target.click();
+          var first=rows[at].querySelector('.mce-btn:not(.mce-disabled) button:not(:disabled)');
+          if (first) first.focus();
+        } else if (Number.isInteger(next)) {
+          e.preventDefault();
+          var tab=tabs.children[(next+rows.length)%rows.length];
+          tab.focus();tab.click();
+        } else if(e.key==='Escape'){
+          e.stopPropagation();e.preventDefault();ed.focus();
+        }
+      });
       rows[0].parentNode.insertBefore(tabs,rows[0]);
       rows.forEach(function(row,i){
         var b=document.createElement('button');b.type='button';b.textContent=label(['常用','段落','插入','工具'][i]||'更多');
         b.onmousedown=function(e){e.preventDefault();};
+        if(row.id)b.setAttribute('aria-controls',row.id);
+        row.setAttribute('aria-label',b.textContent);
+        row.addEventListener('focusin',function(e){
+          var target=e.target.closest('.mce-btn');
+          if (!target || row.scrollWidth<=row.clientWidth) return;
+          var container=row.getBoundingClientRect(),cmd=target.getBoundingClientRect();
+          if(cmd.left<container.left) row.scrollLeft-=container.left-cmd.left+4;
+          else if(cmd.right>container.right) row.scrollLeft+=cmd.right-container.right+4;
+        });
         b.onclick=function(){
           rows.forEach(function(r,j){r.style.setProperty('display',j===i?'block':'none','important');});
           Array.from(tabs.children).forEach(function(t){t.setAttribute('aria-pressed',String(t===b));});
@@ -735,19 +885,33 @@
       });tabs.firstChild.click();
     }
     offerRecovery();
+    window.addEventListener('storage',function(e){
+      if (!hostEl.isConnected || (e.key!==null && e.key!==draftKey() && !e.key.startsWith(draftKey()+':copy:'))) return;
+      clearTimeout(storageRefresh);
+      storageRefresh=setTimeout(offerRecovery,250);
+    });
     window.addEventListener('pagehide',cacheDraft);
     document.addEventListener('visibilitychange',function(){if(document.hidden)cacheDraft();});
   }
 
   function save(status, clean) {
-    if (!ed) return;
-    if (busy) { queuedSave=[status,clean]; return; }
-    var existingKey=draftKey();
+    if (!ed || document.querySelector('.studio-compare[open]')) return;
+    if (busy) {
+      // A later Ctrl+S must not cancel a queued submission.
+      if (!queuedSave || status!=='keep' || queuedSave[0]==='keep') queuedSave=[status,clean];
+      return;
+    }
+    var sentHtml;
+    try { sentHtml=ed.getContent(); } catch(e) {}
+    if (typeof sentHtml!=='string') {setStatus('无法读取稿件。','err');return;}
+    var previousId=postId;
     var ordinary=status==='keep';
     if(ordinary)status=rootEl.dataset.state==='publish' && !cfg.canPublish
       ? (rootEl.dataset.proof==='pending'?'pending':'draft') : rootEl.dataset.state;
     var snapshot=settings();
-    cacheDraft();
+    // A scheduled backup of the same revision must not leave a phantom draft after a slow save.
+    clearTimeout(studioTimer);
+    var sentCopy=cacheDraft();
 
     var format = currentFormat();
     var audioId = mediaId('ybh-fe-audio-id');
@@ -777,7 +941,6 @@
     data.append('status', status || 'draft');
     if (clean) { data.append('ybh_clean', '1'); }
     data.append('post_title', titleEl ? titleEl.value : '');
-    var sentHtml = currentHtml();
     data.append('post_content', sentHtml);
     if (langEl) { data.append('ybh_lang', langEl.value); }
     if (tagsEl) { data.append('ybh_tags', tagsEl.value); }
@@ -793,7 +956,10 @@
     // Block a second publish/submit click while we await its receipt. A draft
     // save still allows a subsequent submit to be queued with the new post ID.
     if (!ordinary && btnSubmit) { btnSubmit.disabled = true; }
+    var controller=new AbortController();
+    var deadline=setTimeout(function(){controller.abort();},35000);
     function finishRequest() {
+      clearTimeout(deadline);
       busy = false;
       if (!ordinary && btnSubmit) { btnSubmit.disabled = false; }
     }
@@ -801,12 +967,13 @@
     fetch(cfg.ajaxUrl, {
       method: 'POST',
       credentials: 'same-origin',
+      signal: controller.signal,
       body: data
     }).then(function (r) {
       return r.text().then(function (t) {
         var json = null;
         try { json = JSON.parse(t); } catch (e) { json = null; }
-        if (!json) {
+        if (!json || typeof json.success!=='boolean' || (json.success && !r.ok)) {
           throw new Error(r.ok ? label('服务器返回了无法识别的内容') : label('保存失败（HTTP %d）').replace('%d', String(r.status)));
         }
         return json;
@@ -815,14 +982,22 @@
       finishRequest();
       if (!res || !res.success) {
         queuedSave=null;
-        setStatus((res && res.data && res.data.message) || '保存失败，请重试。', 'err');
+        setStatus(res?.data?.message || '保存失败，请重试。', 'err');
+        if(res?.data?.code==='version_conflict' && typeof res.data.current?.html==='string' && typeof res.data.current.title==='string') {
+          markDirty(true);cacheDraft();
+          reviewCopies('conflict',[{data:textCopy()}],res.data.current);
+        }
         return;
       }
 
       var d = res.data || {};
-
-      if (d.id && !postId) {
-        postId = parseInt(d.id, 10) || 0;
+      // A malformed or unrelated receipt must never retire the only local copy.
+      if (!Number.isSafeInteger(d.id) || d.id<=0 || (previousId && d.id!==previousId) ||
+          typeof d.version!=='string' || !d.version || typeof d.status!=='string' || !d.status) {
+        throw new Error(label('服务器返回了无法识别的内容'));
+      }
+      if (!postId) {
+        postId = d.id;
         if (hostEl) { hostEl.setAttribute('data-post', String(postId)); }
         syncMediaPostId();
         if (d.editUrl && window.history && window.history.replaceState) {
@@ -840,11 +1015,15 @@
       if (byId('studio-rebase')) byId('studio-rebase').parentNode.remove();
       studio.baseline=snapshot;
       syncActions();
-      try {
-        var existingDraft=JSON.parse(localStorage.getItem(existingKey));
-        if(existingDraft && existingDraft.html===sentHtml && existingDraft.title===data.get('post_title') &&
-           existingDraft.version===data.get('version')) localStorage.removeItem(existingKey);
-      }catch(e){}
+      // Only remove the exact bytes submitted. A concurrent tab owns a different slot.
+      forgetCopy(sentCopy);
+      forgetCopy(restoredCopy);
+      restoredCopy=null;
+      if(postId!==previousId && sentCopy && activeSlot?.key===sentCopy.key && dirty && revision!==sentRevision){
+        var carried=readCopy(sentCopy.key);
+        if(carried && cacheDraft()) forgetCopy(carried);
+      }
+      offerRecovery();
       if(!d.viewUrl && linkView)linkView.hidden=true;
       syncReceipt(true);
       var confirmed = d.status === 'pending' && (!d.message || d.message === '已提交审核')
@@ -875,6 +1054,8 @@
       finishRequest();queuedSave=null;
       markDirty(true);
       var reason = err && err.name === 'TypeError' ? '网络连接异常' : ((err && err.message) || '请求异常');
+      cacheDraft();
+      if(err?.name==='AbortError'){setStatus('保存超时，请先导出文本并在我的文章中核对。','err');return;}
       if(err?.name==='TypeError'){setStatus('网络连接异常，请先导出文本。','err');return;}
       setStatus(label(reason) + ' · ' + label('未能确认保存结果。请勿刷新，先复制本页内容备份，连接恢复后查看「我的文章」再决定是否重试。'), 'err');
     });

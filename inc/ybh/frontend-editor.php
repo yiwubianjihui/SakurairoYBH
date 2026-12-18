@@ -263,7 +263,11 @@ function ybh_front_editor_shortcode($atts = array())
           : '';
       ?>
       <?php if ($proof && isset($proof['tags'])) $ybh_tags_now=$proof['tags']; if(isset($proof['lang'])) $ybh_lang=$proof['lang']; ?>
-      <div class="studio-restore" hidden><span></span><button type="button"><?php ybh_e('恢复本地副本'); ?></button><button type="button"><?php ybh_e('忽略'); ?></button></div>
+      <div class="studio-restore" hidden>
+        <span></span>
+        <button type="button" data-review><?php ybh_e('对照与恢复'); ?></button>
+        <button type="button" data-later><?php ybh_e('稍后处理'); ?></button>
+      </div>
       <section id="studio-reader" hidden><nav><button type="button" aria-pressed="true"><?php ybh_e('电脑预览'); ?></button><button type="button" aria-pressed="false"><?php ybh_e('手机预览'); ?></button></nav><article><img alt="" hidden><h1></h1><small></small><div class="studio-media"></div><div class="entry-content" aria-live="polite"></div></article></section>
       <div class="ybh-fe__cols" id="ybh-fe-cols">
         <div class="ybh-fe__main">
@@ -312,7 +316,10 @@ function ybh_front_editor_shortcode($atts = array())
               </div>
               <?php wp_editor($content, YBH_FE_EDITOR_ID, $ybh_editor_settings); ?>
             </div>
-            <small id="studio-local" hidden></small>
+            <div class="studio-backups">
+              <button type="button" class="ybh-fe__btn ghost" id="studio-copies" hidden><?php ybh_e('本地副本'); ?></button>
+              <small id="studio-local" hidden></small>
+            </div>
           </div>
 
         </div>

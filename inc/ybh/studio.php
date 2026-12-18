@@ -63,8 +63,16 @@ function ybh_studio_save_fields($post, &$data, &$want) {
     $id=$post ? $post->ID : 0;
     if($post && ('post'!==$post->post_type || !current_user_can('edit_post',$id) || 'trash'===$post->post_status))
         wp_send_json_error(array('message'=>'没有编辑权限。'),403);
-    if($post && isset($_POST['version']) && ybh_proof_version($post)!==$_POST['version'])
-        wp_send_json_error(array('message'=>'文章已在别处更新，请先备份当前内容，再重新载入核对。'),409);
+    if ($post && isset($_POST['version']) && ybh_proof_version($post)!==$_POST['version']) {
+        // Match the version this user would see after reopening the writing room.
+        // Do not disclose another contributor's private proof or supply a replacement save token.
+        $proof=ybh_proof_author($post) ? ybh_proof_read($id) : array();
+        if ((int)($proof['author']??0)!==get_current_user_id() || ($proof['state']??'')==='approved') $proof=array();
+        wp_send_json_error(array('code'=>'version_conflict',
+            'message'=>ybh_t('文章已在别处更新，请先备份当前内容，再重新载入核对。'),
+            'current'=>array('title'=>$proof['title']??$post->post_title,
+                'html'=>wp_kses_post($proof['content']??$post->post_content))),409);
+    }
     if(isset($_POST['cover']) && ($cover=absint($_POST['cover']))) {
         $check=ybh_submission_check_media($cover,'image');
         if(!current_user_can('upload_files') || is_wp_error($check))

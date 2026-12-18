@@ -128,10 +128,11 @@ function ybh_front_editor_enqueue()
         function_exists('ybh_asset_ver') ? ybh_asset_ver('css/ybh-fe-tinymce.css') : YBH_VERSION
     );
 
+    wp_enqueue_script('ybh-draft-review',$theme_uri.'/js/ybh-draft-review.js',array(),ybh_asset_ver('js/ybh-draft-review.js'),true);
     wp_enqueue_script(
         'ybh-frontend-editor-v2',
         $theme_uri . '/js/ybh-frontend-editor-v2.js',
-        array(),
+        array('ybh-draft-review'),
         function_exists('ybh_asset_ver') ? ybh_asset_ver('js/ybh-frontend-editor-v2.js') : YBH_VERSION,
         true
     );
