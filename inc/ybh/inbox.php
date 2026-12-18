@@ -175,46 +175,87 @@ function ybh_inbox_item($row,$uid) {
         'href'=>$href,'read'=>(bool)$row->seen,'createdAt'=>mysql2date('c',$row->created_at.' UTC',false));
 }
 
-function ybh_inbox_snapshot($uid,$page=1,$size=10) {
+// Clauses are constants. The recipient predicate is mandatory for every read and update.
+function ybh_inbox_filter($filter) {
+    switch ($filter) {
+        case 'all': return '1=1';
+        case 'unread': return 'seen=0';
+        case 'discussion': return "kind IN ('comment','reply')";
+        case 'review': return "kind IN ('return','approve','scheduled','proof_returned','proof_approved')";
+        case 'feedback': return "kind='feedback'";
+        default: return null;
+    }
+}
+
+function ybh_inbox_snapshot($uid,$page=1,$size=10,$filter='all') {
     global $wpdb;
-    if (!$uid || $uid!==get_current_user_id() || !ybh_inbox_ready()) return null;
+    $where=ybh_inbox_filter($filter);
+    if (!$uid || $uid!==get_current_user_id() || !$where || !ybh_inbox_ready()) return null;
     $table=ybh_inbox_table();
     $size=max(1,min(50,(int)$size));
-    $offset=(max(1,(int)$page)-1)*$size;
-    // Capture the upper bound before fetching rows. A concurrent delivery must stay unread.
+    $page=min(100000,max(1,(int)$page));
+    // Keep the global bell count separate from the chosen tab's unread count.
     $counts=$wpdb->get_row($wpdb->prepare(
-        "SELECT COUNT(*) AS total, (SELECT MAX(id) FROM $table WHERE recipient=%d) AS newest
+        "SELECT COUNT(*) AS total, SUM(CASE WHEN $where THEN 1 ELSE 0 END) AS matching,
+                (SELECT MAX(id) FROM $table WHERE recipient=%d) AS newest
          FROM $table WHERE recipient=%d AND seen=0",$uid,$uid));
     if (!$counts) return null;
-    $rows=$wpdb->get_results($wpdb->prepare(
-        "SELECT * FROM $table WHERE recipient=%d AND id<=%d ORDER BY id DESC LIMIT %d OFFSET %d",
-        $uid,(int)$counts->newest,$size+1,$offset));
+    $read_page=function($n)use($wpdb,$table,$uid,$counts,$size,$where){
+        return $wpdb->get_results($wpdb->prepare(
+            "SELECT * FROM $table WHERE recipient=%d AND id<=%d AND $where ORDER BY id DESC LIMIT %d OFFSET %d",
+            $uid,(int)$counts->newest,$size+1,($n-1)*$size));
+    };
+    $rows=$read_page($page);
+    if ($rows===array() && $page>1) {
+        // The last item of the last page can disappear when marked as read.
+        $page=1;
+        $rows=$read_page($page);
+    }
     if (!is_array($rows)) return null;
     return array('revision'=>(int)floor(microtime(true)*1000000),'unread'=>(int)$counts->total,
-        'through'=>(string)($counts->newest??0),
-        'more'=>count($rows)>$size,'page'=>(int)$page,
+        'scopeUnread'=>(int)$counts->matching,'filter'=>$filter,'through'=>(string)($counts->newest??0),
+        'more'=>count($rows)>$size,'page'=>$page,
         'items'=>array_map(function($row)use($uid){return ybh_inbox_item($row,$uid);},array_slice($rows,0,$size)));
 }
 
-function ybh_inbox_mark($uid,$id,$all=false) {
+function ybh_inbox_mark($uid,$id,$all=false,$filter='all') {
     global $wpdb;
-    if (!$uid || $uid!==get_current_user_id() || !ybh_inbox_ready() || $id<1) return false;
+    $where=ybh_inbox_filter($filter);
+    if (!$uid || $uid!==get_current_user_id() || !$where || !ybh_inbox_ready() || $id<1) return false;
     $table=ybh_inbox_table();
-    // Only mark through the newest id that was actually presented to the user.
     $cmp=$all?'<=':'=';
-    return $wpdb->query($wpdb->prepare("UPDATE $table SET seen=1 WHERE recipient=%d AND id $cmp %d AND seen=0",$uid,$id))!==false;
+    return $wpdb->query($wpdb->prepare(
+        "UPDATE $table SET seen=1 WHERE recipient=%d AND id $cmp %d AND seen=0 AND $where",$uid,$id))!==false;
 }
 
 add_action('wp_ajax_ybh_inbox',function(){
+    global $wpdb;
     $uid=get_current_user_id();
     if (!$uid || $_SERVER['REQUEST_METHOD']!=='POST' || !check_ajax_referer('ybh_inbox','nonce',false)) wp_send_json_error(null,403);
-    $op=sanitize_key((string)($_POST['op']??'list'));
+    $op=$_POST['op']??'list';
+    $filter=$_POST['filter']??'all';
     $page=min(100000,max(1,(int)($_POST['page']??1)));
-    if (!in_array($op,array('list','read','all'),true)) wp_send_json_error(null,400);
-    if ($op!=='list' && !ybh_inbox_mark($uid,(int)($_POST['id']??0),$op==='all')) wp_send_json_error(null,400);
+    if (!is_string($filter) || !ybh_inbox_filter($filter) || !in_array($op,array('list','read','all','count'),true)) wp_send_json_error(null,400);
     nocache_headers();
-    $state=ybh_inbox_snapshot($uid,$page);
+    if ($op==='count') {
+        if(!ybh_inbox_ready()) wp_send_json_error(null,503);
+        $count=$wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM '.ybh_inbox_table().' WHERE recipient=%d AND seen=0',$uid));
+        if($count===null) wp_send_json_error(null,503);
+        wp_send_json_success(array('unread'=>(int)$count));
+    }
+    if ($op!=='list') {
+        $id=$_POST['id']??'';
+        if (!is_string($id) || !ctype_digit($id) || (string)(int)$id!==$id || !ybh_inbox_mark($uid,(int)$id,$op==='all',$filter)) wp_send_json_error(null,400);
+    }
+    $state=ybh_inbox_snapshot($uid,$page,10,$filter);
     if (!$state) wp_send_json_error(null,503);
+    // Pages still running the 1.4.2 validator accept three envelope types only.
+    if (($_POST['schema']??'')!=='2') {
+        foreach ($state['items'] as &$item) {
+            if ($item['kind']==='feedback') $item['kind']='review';
+        }
+        unset($item);
+    }
     wp_send_json_success($state);
 });
 
@@ -237,6 +278,7 @@ add_action('wp_enqueue_scripts',function(){
     wp_enqueue_script('ybh-inbox',get_template_directory_uri().'/js/ybh-inbox.js',array('ybh-inbox-model'),ybh_asset_ver('js/ybh-inbox.js'),true);
     $labels=array();
     foreach (array('站内消息','全部标为已读','暂无消息','查看全部消息','消息加载失败，请重试。','标记失败，请重试。',
+        '全部','评论与回复','稿件审核','反馈回复','标为已读','本类标为已读','暂无未读消息','刷新消息',
         '未读','已读','重试','关闭','上一页','下一页','载入中…','未读消息数：%d') as $key) $labels[$key]=ybh_t($key);
     wp_localize_script('ybh-inbox','YBH_Inbox',array('url'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('ybh_inbox'),
         'all'=>ybh_profile_tab_url('inbox'),'labels'=>$labels));

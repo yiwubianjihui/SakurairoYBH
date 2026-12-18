@@ -24,7 +24,13 @@
   popup.setAttribute('aria-label', t('站内消息'));
   document.body.append(popup);
   let trigger, busy = false, page = 1, snapshot = null, generation = 0;
-  let pendingInit = false;
+  const filters = {all:'全部',unread:'未读',discussion:'评论与回复',review:'稿件审核',feedback:'反馈回复'};
+  let filter='all', queued=false, serial=0, lastCheck=0, channel;
+  // Share an invalidation signal only. Every tab reads with its own session and nonce.
+  try {
+    channel=new BroadcastChannel('ybh-inbox');
+    channel.onmessage=()=>{lastCheck=0; refresh();};
+  } catch { /* Focus and the manual refresh button still work. */ }
   function close(back) {
     popup.hidden = true;
     if (trigger) {
@@ -45,8 +51,27 @@
     const mini = panel === popup;
     const top = make('header','yi-header');
     top.append(make('h2',null,t('站内消息')));
-    if (data?.unread && data.through) {
-      top.append(button('全部标为已读',()=>load('all',data.through,1)));
+    if (data?.scopeUnread && data.through!=='0') {
+      const label=['all','unread'].includes(filter)?'全部标为已读':'本类标为已读';
+      top.append(button(label,()=>load('all',data.through,1)));
+    }
+    const tabs=make('div','yi-filters');
+    if (!mini) {
+      const reload=button('刷新消息',()=>load('list',0,page));
+      reload.setAttribute('aria-label',t('刷新消息'));
+      reload.title=t('刷新消息');
+      reload.classList.add('yi-reload');
+      reload.textContent='↻';
+      top.append(reload);
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label',t('站内消息'));
+      for (const [key,label] of Object.entries(filters)) {
+        const b=button(label,()=>load('list',0,1,key));
+        b.dataset.filter=key;
+        b.setAttribute('aria-pressed',String(filter===key));
+        if (key==='unread' && data?.unread) b.append(make('span',null,model.badgeText(data.unread)));
+        tabs.append(b);
+      }
     }
     if (mini) {
       const x = button('关闭',()=>close(true));
@@ -55,7 +80,7 @@
     const list = make('div','yi-list');
     const msg = make('p','yi-status');
     msg.setAttribute('role','status');
-    if (!data || !data.items.length) msg.textContent=t(data?'暂无消息':'载入中…');
+    if (!data || !data.items.length) msg.textContent=t(!data?'载入中…':filter==='unread'?'暂无未读消息':'暂无消息');
     const items = mini ? model.menuItems(data || null) : (data?.items || []);
     for (const item of items) {
       const a = make('a','yi-row'+(item.read?'':' yi-new'));
@@ -77,7 +102,25 @@
         e.preventDefault();
         if(!busy && await load('read',item.id,page)) location.assign(a.href);
       });
-      list.append(a);
+      if (mini) {
+        list.append(a);
+      } else {
+        const entry=make('div','yi-entry');
+        entry.dataset.kind=item.kind;
+        entry.dataset.id=item.id;
+        const group=filters[item.kind] || filters.discussion;
+        if (['all','unread'].includes(filter)) body.prepend(make('small',null,t(group)));
+        entry.append(a);
+        if (!item.read) {
+          const markOne=button('标为已读',()=>load('read',item.id,page));
+          markOne.classList.add('yi-read');
+          markOne.setAttribute('aria-label',t('标为已读')+' · '+item.title+' '+item.excerpt);
+          markOne.title=t('标为已读');
+          markOne.textContent='✓';
+          entry.append(markOne);
+        }
+        list.append(entry);
+      }
     }
     const foot = make('div','yi-footer');
     if (mini) {
@@ -87,39 +130,76 @@
       if(page>1) foot.append(button('上一页',()=>load('list',0,page-1)));
       if (data?.more) foot.append(button('下一页',()=>load('list',0,page+1)));
     }
-    panel.replaceChildren(top,list,msg,foot);
+    panel.replaceChildren(top,...(mini?[]:[tabs]),list,msg,foot);
   }
-  async function load(op='list',id=0,wanted=1) {
+  async function request(op,id=0,wanted=1,scope='all') {
+    const r=await fetch(cfg.url,{method:'POST',credentials:'same-origin',cache:'no-store',
+      body:new URLSearchParams({action:'ybh_inbox',nonce:cfg.nonce,op,id,page:wanted,filter:scope,schema:'2'}),
+      signal:window.AbortSignal?.timeout?.(12000)});
+    const res=await r.json();
+    if (!r.ok || !res.success || !Number.isSafeInteger(res.data?.unread) || res.data.unread<0) throw Error();
+    return res.data;
+  }
+  async function count() {
+    const current=++serial;
+    try {
+      const data=await request('count');
+      if (serial===current) badge(data.unread);
+    } catch { /* Never clear a known count on transient failures. */ }
+  }
+  function refresh() {
+    if (document.hidden || Date.now()-lastCheck<30000) return;
+    if (busy) {queued=true; return;}
+    lastCheck=Date.now();
+    if (full() || !popup.hidden) load('list',0,page);
+    else count();
+  }
+  async function load(op='list',id=0,wanted=1,scope=filter) {
     if (busy) return false;
     busy=true;
+    serial++;
     const requestGeneration=generation;
     const current=full()||popup;
     current.setAttribute('aria-busy','true');
-    const hadFocus=current.contains(document.activeElement);
     try {
-      const r=await fetch(cfg.url,{method:'POST',credentials:'same-origin',cache:'no-store',
-        body:new URLSearchParams({action:'ybh_inbox',nonce:cfg.nonce,op,id,page:wanted}),
-        signal:window.AbortSignal?.timeout?.(12000)});
-      const res=await r.json();
-      if (!r.ok || !res.success || !Array.isArray(res.data.items)) throw Error();
+      const data=await request(op,id,wanted,scope);
+      if (op!=='list') channel?.postMessage('changed');
       if (requestGeneration!==generation) return false;
-      const next=model.applySnapshot(snapshot,res.data);
-      if (!next || next===snapshot || res.data.page!==wanted || !/^\d+$/.test(res.data.through)) throw Error();
+      const next=model.applySnapshot(snapshot,data);
+      if (!next || next===snapshot || data.filter!==scope || (data.page!==wanted && data.page!==1)
+          || !Number.isSafeInteger(data.scopeUnread) || data.scopeUnread<0 || data.scopeUnread>next.unread
+          || typeof data.through!=='string' || !/^\d+$/.test(data.through)) throw Error();
       snapshot=next;
-      page=wanted;
+      page=data.page;
+      filter=scope;
+      lastCheck=Date.now();
       badge(snapshot.unread);
-      render(current,{...snapshot,more:res.data.more===true,through:res.data.through});
-      if (hadFocus && !current.hidden) current.querySelector('button,a')?.focus({preventScroll:true});
+      const active=document.activeElement;
+      const focus=current.contains(active) && !current.hidden;
+      const row=active.closest('.yi-entry');
+      const pos=row ? Array.prototype.indexOf.call(row.parentNode.children,row) : -1;
+      render(current,{...snapshot,more:data.more===true,through:data.through,scopeUnread:data.scopeUnread});
+      if (focus) {
+        let target;
+        if (row) {
+          const rows=current.querySelectorAll('.yi-entry');
+          const replacement=rows[Math.min(pos,rows.length-1)];
+          target=replacement?.querySelector(active.matches('button')?'.yi-read':'.yi-row') || replacement?.querySelector('.yi-row');
+        } else if (active.classList.contains('yi-reload')) target=current.querySelector('.yi-reload');
+        target ||= current.querySelector('[aria-pressed="true"],.yi-x');
+        target?.focus({preventScroll:true});
+      }
       return true;
     } catch {
+      if (requestGeneration!==generation) return false;
       const msg=current.querySelector('.yi-status');
       if(msg) msg.replaceChildren(t(op==='list'?'消息加载失败，请重试。':'标记失败，请重试。'),
-        button('重试',()=>load('list',0,page)));
+        button('重试',()=>load('list',0,wanted,scope)));
       return false;
     } finally {
       busy=false;
       current.removeAttribute('aria-busy');
-      if (pendingInit) {pendingInit=false;load();}
+      if (queued) {queued=false; lastCheck=0; refresh();}
     }
   }
   document.addEventListener('click',e=>{
@@ -130,6 +210,7 @@
       trigger=bell;
       bell.setAttribute('aria-expanded','true');
       bell.setAttribute('aria-controls',popup.id);
+      render(popup,null);
       popup.hidden=false;
       const rect=bell.getBoundingClientRect();
       popup.style.right=Math.max(12,Math.min(innerWidth-popup.offsetWidth-12,innerWidth-rect.right-34))+'px';
@@ -144,12 +225,15 @@
     close(false);
     page=1;
     generation++;
+    serial++;
     snapshot=null;
-    const panel=full()||popup;
-    render(panel,null);
-    if(busy) pendingInit=true;
-    else load();
+    filter='all';
+    render(full()||popup,null);
+    lastCheck=0;
+    refresh();
   }
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('focus',refresh);
   document.addEventListener('pjax:complete',init);
   window.addEventListener('pageshow',e=>{if(e.persisted)init()});
   init();
