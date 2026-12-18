@@ -27,3 +27,9 @@
  .ybh-fb-main .ybh-fb__form{grid-template-columns:minmax(0,1fr);gap:15px}
  .ybh-fb-main .ybh-fb__btn{width:100%}
 }
+
+.ybh-fb__form .ybh-fb-count{display:block;text-align:end;font:13px/1.6 system-ui;font-variant-numeric:tabular-nums;color:var(--muted)}
+.ybh-fb__form .ybh-fb-count[hidden],.ybh-fb-warning:empty{display:none}
+.ybh-fb__form .ybh-fb-count.is-over,.ybh-fb__form .ybh-fb-warning{color:#aa4124;font-weight:600}
+body.dark .ybh-fb__form :is(.is-over,.ybh-fb-warning){color:#ffbc9f}
+.ybh-fb__form .ybh-fb-warning{font:14px/1.6 system-ui;overflow-wrap:anywhere}

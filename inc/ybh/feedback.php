@@ -144,12 +144,14 @@ function ybh_feedback_source($url)
 /** 表单页（含提交结果提示） */
 function ybh_feedback_render()
 {
+    wp_enqueue_script('ybh-feedback',get_template_directory_uri().'/js/ybh-feedback.js',array(),ybh_asset_ver('js/ybh-feedback.js'),true);
     $msg = isset($_GET['ybh_fb']) ? sanitize_key(wp_unslash((string) $_GET['ybh_fb'])) : '';
     $msg_map = array(
         'ok'        => array('感谢反馈，我们已收到。', true),
         'rate'      => array('你刚提交过一条，请稍等几分钟再发下一条。', false),
         'empty'     => array('内容不能为空。', false),
         'nonce'     => array('页面已过期，请刷新后重试。', false),
+        'contact'   => array('联系方式最多 120 个字符。', false),
         'long'      => array('内容太长了（上限 5000 字）。', false),
         'fail'      => array('提交失败，请稍后再试。', false),
     );
@@ -170,7 +172,10 @@ function ybh_feedback_render()
       <p class="ybh-fb__desc"><?php echo esc_html(ybh_t('发现问题、想纠错、或有想法，都写在这里。不需要登录；留联系方式的话我们能回复你。')); ?></p>
       </header>
       <?php echo $notice; ?>
-      <form class="ybh-fb__form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+      <form class="ybh-fb__form" data-sending="<?php echo esc_attr(ybh_t('发送中…')); ?>"
+            data-empty="<?php echo esc_attr(ybh_t('内容不能为空。')); ?>"
+            data-long="<?php echo esc_attr(ybh_t('内容太长了（上限 5000 字）。')); ?>"
+            data-contact="<?php echo esc_attr(ybh_t('联系方式最多 120 个字符。')); ?>" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <input type="hidden" name="action" value="ybh_feedback_send" />
         <?php wp_nonce_field('ybh_feedback_send', 'ybh_fb_nonce'); ?>
         <?php /* Honeypot：人不会看到也不会填 */ ?>
@@ -187,16 +192,18 @@ function ybh_feedback_render()
 
         <div class="ybh-fb__row">
           <label for="ybh-fb-contact"><?php echo esc_html(ybh_t('联系方式（选填）')); ?></label>
-          <input type="text" id="ybh-fb-contact" name="ybh_fb_contact" maxlength="120"
+          <input type="text" id="ybh-fb-contact" name="ybh_fb_contact" aria-describedby="ybh-fb-contact-length"
                  placeholder="<?php echo esc_attr(ybh_t('邮箱 / QQ / 微信，愿意被回复就填')); ?>"
                  value="<?php echo esc_attr($me->exists() ? (string) $me->display_name : ''); ?>" />
+          <small id="ybh-fb-contact-length" class="ybh-fb-count" hidden></small>
         </div>
 
         <div class="ybh-fb__row">
           <label for="ybh-fb-body"><?php echo esc_html(ybh_t('内容')); ?></label>
-          <textarea aria-describedby="ybh-fb-length" id="ybh-fb-body" name="ybh_fb_body" rows="7" maxlength="5000" required
+          <textarea aria-describedby="ybh-fb-length" id="ybh-fb-body" name="ybh_fb_body" rows="7" required
                     placeholder="<?php echo esc_attr(ybh_t('越具体越好：哪个页面、什么操作、期望什么')); ?>"></textarea>
-          <small id="ybh-fb-length">0 / 5000</small>
+          <small id="ybh-fb-length" class="ybh-fb-count" hidden></small>
+          <span class="ybh-fb-warning" role="status"></span>
         </div>
 
         <?php if ($from !== '') : ?>
@@ -211,37 +218,6 @@ function ybh_feedback_render()
       <?php if ($me->exists()): ?>
         <p><a data-no-pjax href="<?php echo esc_url(ybh_profile_tab_url('feedback')); ?>"><?php ybh_e('我的反馈'); ?> →</a></p>
       <?php endif; ?>
-      <?php
-      /*
-       * pjax 对表单提交的劫持（翻译工作室踩过：地址被拼成 [object HTMLInputElement]）。
-       * 同一套修法：捕获阶段拦下 submit、stopImmediatePropagation，再走浏览器原生提交。
-       */
-      ?>
-      <script>
-        (function () {
-          var f = document.querySelector('.ybh-fb__form');
-          if (!f) { return; }
-          var body = f.elements.ybh_fb_body;
-          var count = f.querySelector('#ybh-fb-length');
-          var submit = f.querySelector('button[type=submit]');
-          var original = submit.textContent;
-          function measure() {
-            count.textContent = body.value.length + ' / ' + body.maxLength;
-          }
-          body.addEventListener('input', measure);
-          window.addEventListener('pageshow', function(){ submit.disabled=false; submit.textContent=original; measure(); });
-          measure();
-          f.addEventListener('submit', function (e) {
-            e.stopImmediatePropagation();
-            e.preventDefault();
-            if (submit.disabled) return;
-            if (!body.value.trim()) {body.value='';body.reportValidity();body.focus();return;}
-            submit.disabled=true;
-            submit.textContent=<?php echo wp_json_encode(ybh_t('发送中…')); ?>;
-            HTMLFormElement.prototype.submit.call(f);
-          }, true);
-        })();
-      </script>
     </div>
     <?php
     return (string) ob_get_clean();
@@ -269,8 +245,15 @@ function ybh_feedback_handle()
         exit;
     }
 
-    $body = trim(wp_strip_all_tags(wp_unslash((string) ($_POST['ybh_fb_body'] ?? ''))));
-    $contact = trim(wp_strip_all_tags(wp_unslash((string) ($_POST['ybh_fb_contact'] ?? ''))));
+    // Count the exact raw input before trimming or stripping markup. Textarea POST uses CRLF.
+    $read = static function ($key) {
+        $v = $_POST[$key] ?? '';
+        return is_string($v) ? str_replace(array("\r\n","\r"),"\n",wp_unslash($v)) : '';
+    };
+    $raw_body = $read('ybh_fb_body');
+    $raw_contact = $read('ybh_fb_contact');
+    $body = preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u','',wp_strip_all_tags($raw_body)) ?? '';
+    $contact = trim(wp_strip_all_tags($raw_contact));
     $kind = sanitize_key(wp_unslash((string) ($_POST['ybh_fb_kind'] ?? 'other')));
     $page = ybh_feedback_source(wp_unslash($_POST['ybh_fb_page'] ?? ''));
     if (!isset(ybh_feedback_kinds()[$kind])) { $kind = 'other'; }
@@ -279,8 +262,9 @@ function ybh_feedback_handle()
         wp_safe_redirect(add_query_arg('ybh_fb', 'empty', $back));
         exit;
     }
-    if (mb_strlen($body) > 5000 || mb_strlen($contact) > 120) {
-        wp_safe_redirect(add_query_arg('ybh_fb', 'long', $back));
+    $long = mb_strlen($raw_body,'UTF-8') > 5000;
+    if ($long || mb_strlen($raw_contact,'UTF-8') > 120) {
+        wp_safe_redirect(add_query_arg('ybh_fb', $long ? 'long' : 'contact', $back));
         exit;
     }
 
@@ -359,13 +343,18 @@ function ybh_feedback_icon_button()
     if (function_exists('ybh_front_editor_is_active') && ybh_front_editor_is_active()) {
         $url = add_query_arg('from', rawurlencode(ybh_front_editor_url()), $url);
     }
-    return '<a class="ybh-topbtn ybh-feedback-btn" href="' . esc_url($url) . '"'
+    return '<a class="ybh-topbtn ybh-feedback-btn" data-no-pjax href="' . esc_url($url) . '"'
         . ' title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '">'
         . '<i class="fa-solid fa-comment-dots" aria-hidden="true"></i>'
         . '<span class="screen-reader-text">' . esc_html($label) . '</span>'
         . '</a>';
 }
 
+// The feedback form depends on its own stylesheet and footer script.
+add_filter('nav_menu_link_attributes', function($attrs,$item) {
+    if (!empty($item->ybh_is_feedback)) $attrs['data-no-pjax']='1';
+    return $attrs;
+}, 10, 2);
 add_filter('wp_nav_menu_objects', 'ybh_feedback_nav_item', 31, 2);
 function ybh_feedback_nav_item($items, $args = null)
 {

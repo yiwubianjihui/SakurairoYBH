@@ -311,7 +311,10 @@ function ybh_front_editor_shortcode($atts = array())
                 <select id="studio-outline" aria-label="<?php echo esc_attr(ybh_t('章节导航')); ?>" disabled>
                   <option><?php ybh_e('章节导航'); ?></option>
                 </select>
-                <span class="ybh-fe__hint ybh-fe__count" id="ybh-fe-count"></span>
+                <span class="studio-stats">
+                  <span class="ybh-fe__hint ybh-fe__count" id="ybh-fe-count"></span>
+                  <span id="studio-selection" hidden></span>
+                </span>
                 <button type="button" id="studio-export"><?php ybh_e('导出文本'); ?> ↓</button>
               </div>
               <?php wp_editor($content, YBH_FE_EDITOR_ID, $ybh_editor_settings); ?>

@@ -64,3 +64,6 @@ body .ybh-pf .ybh-inbox button{box-shadow:none;text-shadow:none}
 body .ybh-pf .ybh-inbox a.yi-row:is(:hover,:focus-visible){text-decoration:none!important;color:var(--ink)!important}
 body .ybh-pf .ybh-inbox a.yi-row strong{color:var(--ink)}
 body .ybh-pf .ybh-inbox .yi-header h2{border:0;padding:0}
+
+body .ybh-pf .ybh-inbox .yi-day{margin:0;padding:8px 18px;border:0;border-bottom:1px solid var(--line);color:var(--ink);background:var(--tint);font:600 14px/1.5 system-ui;letter-spacing:.04em}
+body .ybh-pf .ybh-inbox .yi-day::before,body .ybh-pf .ybh-inbox .yi-day::after{display:none}

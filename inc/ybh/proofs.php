@@ -42,7 +42,7 @@ function ybh_proof_version($post) {
 }
 
 function ybh_proof_error($message, $status = 409) {
-    return new WP_Error('ybh_proof_error', $message, array('status'=>$status));
+    return new WP_Error('ybh_proof_error', ybh_t($message), array('status'=>$status));
 }
 
 function ybh_proof_label($state) {
@@ -236,7 +236,7 @@ add_action('admin_post_ybh_review',function(){
     check_admin_referer('ybh_review_'.$id);
     $result=ybh_proof_review($id,sanitize_text_field(wp_unslash($_POST['token']??'')),
         sanitize_key($_POST['decision']??''),wp_unslash($_POST['reason']??''));
-    if(is_wp_error($result)) wp_die(esc_html($result->get_error_message()),'改稿审核',array('response'=>409,'back_link'=>true));
+    if(is_wp_error($result)) wp_die(esc_html($result->get_error_message()),esc_html(ybh_t('改稿审核')),array('response'=>409,'back_link'=>true));
     wp_safe_redirect(add_query_arg('done',1,ybh_review_url()));exit;
 });
 
@@ -266,7 +266,7 @@ add_action('admin_post_ybh_return_submission',function(){
     check_admin_referer('ybh_return_submission_'.$id);
     $result=ybh_submission_return($id,sanitize_text_field(wp_unslash($_POST['version']??'')),
         wp_unslash($_POST['reason']??''));
-    if (is_wp_error($result)) wp_die(esc_html($result->get_error_message()),'审核队列',array('response'=>409,'back_link'=>true));
+    if (is_wp_error($result)) wp_die(esc_html($result->get_error_message()),esc_html(ybh_t('审核队列')),array('response'=>409,'back_link'=>true));
     wp_safe_redirect(add_query_arg('done',1,ybh_review_url()));exit;
 });
 
@@ -301,14 +301,14 @@ function ybh_first_reviews() {
 }
 
 function ybh_review_panel() {
-    if(!ybh_review_allowed()) return '<div class="ybh-fe-gate">当前账号没有审核权限。</div>';
+    if(!ybh_review_allowed()) return '<div class="ybh-fe-gate">' . esc_html(ybh_t('当前账号没有审核权限。')) . '</div>';
     require_once ABSPATH.'wp-admin/includes/misc.php';
     $posts=get_posts(array('post_type'=>'post','post_status'=>'publish','meta_key'=>YBH_PROOF_KEY,'numberposts'=>-1));
     $total=0;
     ob_start(); ?>
     <div class="ybh-fe studio-review"><header><small>YBH &nbsp; / &nbsp; EDITORIAL</small><h1><?php ybh_e('审核队列'); ?></h1>
     <a href="<?php echo esc_url(ybh_profile_tab_url('posts')); ?>"><?php ybh_e('返回我的文章'); ?></a></header>
-    <?php if(isset($_GET['done'])) echo '<p role="status">已处理，作者可在「我的文章」查看结果。</p>';
+    <?php if(isset($_GET['done'])) echo '<p role="status">' . esc_html(ybh_t('已处理，作者可在「我的文章」查看结果。')) . '</p>';
     ybh_first_reviews();
     echo '<h2>'.esc_html(ybh_t('改稿审核')).'</h2>';
     foreach($posts as $post):
@@ -319,14 +319,16 @@ function ybh_review_panel() {
         ?>
         <article><small><?php echo esc_html(get_the_author_meta('display_name',$p['author']).' · '.$p['updated']); ?></small>
         <h2><?php echo esc_html($p['title']); ?></h2>
-        <a href="<?php echo esc_url(get_permalink($post)); ?>" target="_blank" rel="noopener">阅读原文 ↗</a>
+        <a href="<?php echo esc_url(get_permalink($post)); ?>" target="_blank" rel="noopener"><?php ybh_e('阅读原文'); ?> ↗</a>
         <div class="studio-compare"><?php echo wp_text_diff($post->post_title."\n".$post->post_content,$p['title']."\n".$p['content'],
-            array('title_left'=>'线上原文','title_right'=>'待审改稿','show_split_view'=>true)) ?: '<p>标题和正文未改动。</p>'; ?></div>
+            array('title_left'=>esc_html(ybh_t('线上原文')),'title_right'=>esc_html(ybh_t('待审改稿')),'show_split_view'=>true)) ?: '<p>' . esc_html(ybh_t('标题和正文未改动。')) . '</p>'; ?></div>
         <details><summary><?php ybh_e('阅读改稿'); ?></summary><div class="entry-content"><?php echo ybh_studio_render_article($p['content']); ?></div></details>
-        <p><?php echo esc_html('形式 · '.$p['format'].'　语言 · '.($p['lang']??ybh_post_language($id)).'　标签 · '.implode('、',$p['tags']??wp_get_post_tags($id,array('fields'=>'names')))); ?></p>
-        <?php foreach(array('cover'=>'封面','drawing'=>'作品','audio'=>'音频') as $key=>$label) {
-            if(!empty($p[$key]))echo '<a target="_blank" rel="noopener" href="'.esc_url(wp_get_attachment_url($p[$key])).'">'.$label.' ↗　</a>';
-            elseif ($key==='cover' && isset($p[$key]))echo '移除自定义封面';
+        <p><?php echo esc_html(ybh_sprintf('形式 · %s　语言 · %s　标签 · %s',
+            $p['format'], $p['lang'] ?? ybh_post_language($id),
+            implode('、', $p['tags'] ?? wp_get_post_tags($id,array('fields'=>'names'))))); ?></p>
+        <?php foreach(array('cover'=>'封面','drawing'=>'绘画作品','audio'=>'音频') as $key=>$label) {
+            if(!empty($p[$key]))echo '<a target="_blank" rel="noopener" href="'.esc_url(wp_get_attachment_url($p[$key])).'">'.esc_html(ybh_t($label)).' ↗　</a>';
+            elseif ($key==='cover' && isset($p[$key]))ybh_e('移除自定义封面');
         } ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
         <?php wp_nonce_field('ybh_review_'.$id); ?>
@@ -334,7 +336,7 @@ function ybh_review_panel() {
         <input type="hidden" name="token" value="<?php echo esc_attr($p['token']); ?>">
         <label><?php ybh_e('退回原因'); ?><textarea rows="2" name="reason" required></textarea></label>
         <button type="submit" class="ybh-fe__btn" name="decision" value="return"><?php ybh_e('退回修改'); ?></button>
-        <?php if($stale): ?>原文已变化，请退回作者核对。<?php else: ?>
+        <?php if($stale): ybh_e('原文已变化，请退回作者核对。'); else: ?>
         <button type="submit" formnovalidate class="ybh-fe__btn primary" name="decision" value="approve"><?php ybh_e('通过并更新原文'); ?></button><?php endif; ?></form></article>
     <?php endforeach;
     if(!$total) echo '<p>'.esc_html(ybh_t('没有待审的改稿。')).'</p>';

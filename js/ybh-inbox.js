@@ -82,7 +82,19 @@
     msg.setAttribute('role','status');
     if (!data || !data.items.length) msg.textContent=t(!data?'载入中…':filter==='unread'?'暂无未读消息':'暂无消息');
     const items = mini ? model.menuItems(data || null) : (data?.items || []);
-    for (const item of items) {
+    const headings={today:'今天',yesterday:'昨天',earlier:'更早'};
+    const byId=new Map(items.map(item=>[item.id,item]));
+    const zone=window.Intl?.DateTimeFormat?.().resolvedOptions().timeZone;
+    const groups=mini?[]:model.groupItems?.(items,new Date().toISOString(),zone);
+    const entries=[];
+    if (groups?.length) {
+      for (const group of groups) {
+        entries.push(make('h3','yi-day',t(headings[group.key])));
+        for (const id of group.ids) entries.push(byId.get(id));
+      }
+    } else entries.push(...items);
+    for (const item of entries) {
+      if (item instanceof HTMLElement) {list.append(item);continue;}
       const a = make('a','yi-row'+(item.read?'':' yi-new'));
       const href = new URL(item.href,location.origin);
       a.href = href.origin===location.origin ? href.href : cfg.all;
@@ -177,7 +189,7 @@
       const active=document.activeElement;
       const focus=current.contains(active) && !current.hidden;
       const row=active.closest('.yi-entry');
-      const pos=row ? Array.prototype.indexOf.call(row.parentNode.children,row) : -1;
+      const pos=row ? Array.prototype.indexOf.call(row.parentNode.querySelectorAll('.yi-entry'),row) : -1;
       render(current,{...snapshot,more:data.more===true,through:data.through,scopeUnread:data.scopeUnread});
       if (focus) {
         let target;

@@ -1,0 +1,1018 @@
+{
+  "无法审核这篇文章。": {
+    "zh-Hant": "無法審核這篇文章。",
+    "en": "This post cannot be reviewed.",
+    "ja": "この記事は審査できません。",
+    "fr": "Impossible de valider cet article.",
+    "ru": "Невозможно проверить эту статью.",
+    "es": "No se puede revisar este artículo."
+  },
+  "改稿已更新或处理过，请刷新。": {
+    "zh-Hant": "改稿已更新或處理過，請重新整理。",
+    "en": "The revision has been updated or handled. Please refresh.",
+    "ja": "修正稿が更新されたか処理済みです。再読み込みしてください。",
+    "fr": "La révision a été mise à jour ou traitée. Veuillez actualiser.",
+    "ru": "Правка обновлена или уже обработана. Обновите страницу.",
+    "es": "La revisión se ha actualizado o ya se ha procesado. Actualiza la página."
+  },
+  "不能审核自己的改稿。": {
+    "zh-Hant": "不能審核自己的改稿。",
+    "en": "You cannot review your own revision.",
+    "ja": "自分の修正稿は審査できません。",
+    "fr": "Vous ne pouvez pas valider votre propre révision.",
+    "ru": "Нельзя проверять собственную правку.",
+    "es": "No puedes revisar tu propia revisión."
+  },
+  "请填写退回原因。": {
+    "zh-Hant": "請填寫退回原因。",
+    "en": "Please enter a reason for the return.",
+    "ja": "差し戻し理由を入力してください。",
+    "fr": "Veuillez indiquer le motif du renvoi.",
+    "ru": "Укажите причину возврата.",
+    "es": "Indica el motivo de la devolución."
+  },
+  "稿件已更改。": {
+    "zh-Hant": "稿件已變更。",
+    "en": "The submission has changed.",
+    "ja": "原稿が変更されました。",
+    "fr": "Le texte a été modifié.",
+    "ru": "Материал изменён.",
+    "es": "El envío ha cambiado."
+  },
+  "原文有变化，请退回作者核对后再提交。": {
+    "zh-Hant": "原文有變動，請退回作者核對後再提交。",
+    "en": "The original has changed. Return it to the author to check before resubmitting.",
+    "ja": "元の記事が変更されています。著者に差し戻して確認させ、再提出してください。",
+    "fr": "L'original a changé. Renvoyez-le à l'auteur pour vérification avant une nouvelle soumission.",
+    "ru": "Оригинал изменился. Верните автору на сверку перед повторной отправкой.",
+    "es": "El original ha cambiado. Devuélvelo al autor para que lo compruebe antes de volver a enviarlo."
+  },
+  "已有其他人处理此稿。": {
+    "zh-Hant": "已有其他人處理此稿。",
+    "en": "Someone else has already handled this submission.",
+    "ja": "この原稿はすでに他の人が処理しました。",
+    "fr": "Une autre personne a déjà traité ce texte.",
+    "ru": "Этот материал уже обработан другим человеком.",
+    "es": "Otra persona ya ha gestionado este envío."
+  },
+  "原文已更新，请刷新后核对审核记录。": {
+    "zh-Hant": "原文已更新，請重新整理後核對審核紀錄。",
+    "en": "The original has been updated. Refresh and check the review record.",
+    "ja": "元の記事が更新されました。再読み込みして審査記録を確認してください。",
+    "fr": "L'original a été mis à jour. Actualisez puis vérifiez le journal de validation.",
+    "ru": "Оригинал обновлён. Обновите страницу и проверьте запись проверки.",
+    "es": "El original se ha actualizado. Actualiza y comprueba el registro de revisión."
+  },
+  "当前稿件不能退回。": {
+    "zh-Hant": "目前稿件不能退回。",
+    "en": "This submission cannot be returned.",
+    "ja": "現在の原稿は差し戻せません。",
+    "fr": "Ce texte ne peut pas être renvoyé.",
+    "ru": "Этот материал нельзя вернуть.",
+    "es": "Este envío no se puede devolver."
+  },
+  "稿件已更新，请刷新后重新核对。": {
+    "zh-Hant": "稿件已更新，請重新整理後重新核對。",
+    "en": "The submission has been updated. Refresh and check again.",
+    "ja": "原稿が更新されました。再読み込みして確認し直してください。",
+    "fr": "Le texte a été mis à jour. Actualisez et vérifiez à nouveau.",
+    "ru": "Материал обновлён. Обновите страницу и проверьте заново.",
+    "es": "El envío se ha actualizado. Actualiza y vuelve a comprobarlo."
+  },
+  "当前账号没有审核权限。": {
+    "zh-Hant": "目前帳號沒有審核權限。",
+    "en": "This account does not have review permission.",
+    "ja": "現在のアカウントには審査権限がありません。",
+    "fr": "Ce compte n'a pas l'autorisation de valider.",
+    "ru": "У этой учётной записи нет прав на проверку.",
+    "es": "Esta cuenta no tiene permiso para revisar."
+  },
+  "已处理，作者可在「我的文章」查看结果。": {
+    "zh-Hant": "已處理，作者可在「我的文章」查看結果。",
+    "en": "Handled. The author can see the result under “My posts”.",
+    "ja": "処理しました。著者は「マイ記事」で結果を確認できます。",
+    "fr": "Traité. L'auteur peut voir le résultat dans « Mes articles ».",
+    "ru": "Обработано. Автор может посмотреть результат в разделе «Мои статьи».",
+    "es": "Procesado. El autor puede ver el resultado en «Mis artículos»."
+  },
+  "阅读原文": {
+    "zh-Hant": "閱讀原文",
+    "en": "Read the original",
+    "ja": "原文を読む",
+    "fr": "Lire l'original",
+    "ru": "Читать оригинал",
+    "es": "Leer el original"
+  },
+  "线上原文": {
+    "zh-Hant": "線上原文",
+    "en": "Live original",
+    "ja": "公開中の原文",
+    "fr": "Version en ligne",
+    "ru": "Опубликованный оригинал",
+    "es": "Original en línea"
+  },
+  "待审改稿": {
+    "zh-Hant": "待審改稿",
+    "en": "Pending revision",
+    "ja": "審査待ちの修正稿",
+    "fr": "Révision en attente",
+    "ru": "Правка на проверке",
+    "es": "Revisión pendiente"
+  },
+  "标题和正文未改动。": {
+    "zh-Hant": "標題和正文未變動。",
+    "en": "Title and body are unchanged.",
+    "ja": "タイトルと本文は変更されていません。",
+    "fr": "Le titre et le corps n'ont pas changé.",
+    "ru": "Заголовок и текст не изменены.",
+    "es": "El título y el cuerpo no han cambiado."
+  },
+  "形式 · %s　语言 · %s　标签 · %s": {
+    "zh-Hant": "形式 · %s　語言 · %s　標籤 · %s",
+    "en": "Format · %s　Language · %s　Tags · %s",
+    "ja": "形式 · %s　言語 · %s　タグ · %s",
+    "fr": "Format · %s　Langue · %s　Étiquettes · %s",
+    "ru": "Формат · %s　Язык · %s　Метки · %s",
+    "es": "Formato · %s　Idioma · %s　Etiquetas · %s"
+  },
+  "封面": {
+    "zh-Hant": "封面",
+    "en": "Cover",
+    "ja": "カバー",
+    "fr": "Couverture",
+    "ru": "Обложка",
+    "es": "Portada"
+  },
+  "绘画作品": {
+    "zh-Hant": "繪畫作品",
+    "en": "Artwork",
+    "ja": "絵画作品",
+    "fr": "Illustration",
+    "ru": "Рисунок",
+    "es": "Obra de dibujo"
+  },
+  "音频": {
+    "zh-Hant": "音訊",
+    "en": "Audio",
+    "ja": "音声",
+    "fr": "Audio",
+    "ru": "Аудио",
+    "es": "Audio"
+  },
+  "移除自定义封面": {
+    "zh-Hant": "移除自訂封面",
+    "en": "Remove custom cover",
+    "ja": "カスタムカバーを削除",
+    "fr": "Retirer la couverture personnalisée",
+    "ru": "Удалить свою обложку",
+    "es": "Quitar la portada personalizada"
+  },
+  "原文已变化，请退回作者核对。": {
+    "zh-Hant": "原文已變動，請退回作者核對。",
+    "en": "The original has changed. Return it to the author for checking.",
+    "ja": "元の記事が変更されました。著者に差し戻して確認してください。",
+    "fr": "L'original a changé. Renvoyez-le à l'auteur pour vérification.",
+    "ru": "Оригинал изменился. Верните автору на сверку.",
+    "es": "El original ha cambiado. Devuélvelo al autor para que lo compruebe."
+  },
+  "资料已保存。": {
+    "zh-Hant": "資料已儲存。",
+    "en": "Profile saved.",
+    "ja": "プロフィールを保存しました。",
+    "fr": "Profil enregistré.",
+    "ru": "Профиль сохранён.",
+    "es": "Perfil guardado."
+  },
+  "显示名不能为空。": {
+    "zh-Hant": "顯示名稱不能為空。",
+    "en": "Display name cannot be empty.",
+    "ja": "表示名を入力してください。",
+    "fr": "Le nom affiché ne peut pas être vide.",
+    "ru": "Отображаемое имя не может быть пустым.",
+    "es": "El nombre visible no puede estar vacío."
+  },
+  "个人网站要是一个网址（http:// 或 https:// 开头）；社交栏目的 UID / 用户名也要按提示格式填。": {
+    "zh-Hant": "個人網站要是一個網址（http:// 或 https:// 開頭）；社群欄位的 UID / 使用者名稱也要按提示格式填。",
+    "en": "Your website must be a URL (starting with http:// or https://); also fill in the UID / username for social fields as indicated.",
+    "ja": "個人サイトは URL（http:// または https:// で始まる）を入力してください。ソーシャル欄の UID / ユーザー名も案内の形式で入力してください。",
+    "fr": "Votre site web doit être une URL (commençant par http:// ou https://) ; renseignez aussi l'UID / le nom d'utilisateur des champs sociaux au format indiqué.",
+    "ru": "Личный сайт должен быть URL-адресом (начинается с http:// или https://); UID / имя пользователя в социальных полях также укажите в предложенном формате.",
+    "es": "Tu sitio web debe ser una URL (que empiece por http:// o https://); el UID / nombre de usuario de los campos sociales también debe seguir el formato indicado."
+  },
+  "保存失败，请稍后再试。": {
+    "zh-Hant": "儲存失敗，請稍後再試。",
+    "en": "Could not save. Please try again later.",
+    "ja": "保存に失敗しました。しばらくしてからもう一度お試しください。",
+    "fr": "Échec de l'enregistrement. Veuillez réessayer plus tard.",
+    "ru": "Не удалось сохранить. Повторите попытку позже.",
+    "es": "No se pudo guardar. Inténtalo de nuevo más tarde."
+  },
+  "密码已修改，当前登录状态已保留。": {
+    "zh-Hant": "密碼已修改，目前登入狀態已保留。",
+    "en": "Password changed. You are still signed in.",
+    "ja": "パスワードを変更しました。現在のログイン状態は維持されています。",
+    "fr": "Mot de passe modifié. Votre session actuelle est conservée.",
+    "ru": "Пароль изменён. Текущий вход сохранён.",
+    "es": "Contraseña cambiada. Tu sesión actual se mantiene."
+  },
+  "当前密码不正确。": {
+    "zh-Hant": "目前密碼不正確。",
+    "en": "The current password is incorrect.",
+    "ja": "現在のパスワードが正しくありません。",
+    "fr": "Le mot de passe actuel est incorrect.",
+    "ru": "Текущий пароль неверен.",
+    "es": "La contraseña actual no es correcta."
+  },
+  "新密码至少 8 位。": {
+    "zh-Hant": "新密碼至少 8 個字元。",
+    "en": "The new password must be at least 8 characters.",
+    "ja": "新しいパスワードは 8 文字以上にしてください。",
+    "fr": "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+    "ru": "Новый пароль должен содержать не менее 8 символов.",
+    "es": "La nueva contraseña debe tener al menos 8 caracteres."
+  },
+  "新密码不能和当前密码相同。": {
+    "zh-Hant": "新密碼不能和目前密碼相同。",
+    "en": "The new password cannot be the same as the current one.",
+    "ja": "新しいパスワードは現在のパスワードと違うものにしてください。",
+    "fr": "Le nouveau mot de passe ne peut pas être identique à l'actuel.",
+    "ru": "Новый пароль не должен совпадать с текущим.",
+    "es": "La nueva contraseña no puede ser igual que la actual."
+  },
+  "两次输入的新密码不一致。": {
+    "zh-Hant": "兩次輸入的新密碼不一致。",
+    "en": "The new passwords do not match.",
+    "ja": "入力した新しいパスワードが一致しません。",
+    "fr": "Les deux nouveaux mots de passe ne correspondent pas.",
+    "ru": "Введённые новые пароли не совпадают.",
+    "es": "Las dos contraseñas nuevas no coinciden."
+  },
+  "密码修改失败，请稍后再试。": {
+    "zh-Hant": "密碼修改失敗，請稍後再試。",
+    "en": "Password change failed. Please try again later.",
+    "ja": "パスワードの変更に失敗しました。しばらくしてからもう一度お試しください。",
+    "fr": "La modification du mot de passe a échoué. Veuillez réessayer plus tard.",
+    "ru": "Не удалось изменить пароль. Повторите попытку позже.",
+    "es": "No se pudo cambiar la contraseña. Inténtalo de nuevo más tarde."
+  },
+  "偏好已保存（下次打开后台时生效）。": {
+    "zh-Hant": "偏好已儲存（下次開啟後台時生效）。",
+    "en": "Preferences saved (they take effect the next time you open the dashboard).",
+    "ja": "設定を保存しました（次に管理画面を開いたときに反映されます）。",
+    "fr": "Préférences enregistrées (elles prendront effet à la prochaine ouverture de l'administration).",
+    "ru": "Настройки сохранены (они вступят в силу при следующем открытии админпанели).",
+    "es": "Preferencias guardadas (se aplicarán la próxima vez que abras el panel de administración)."
+  },
+  "确认邮件已发到新邮箱。请点开邮件里的链接完成更换（24 小时内有效）。": {
+    "zh-Hant": "確認郵件已寄到新電子郵件地址。請點開郵件裡的連結完成更換（24 小時內有效）。",
+    "en": "A confirmation email has been sent to the new address. Open the link in it to complete the change (valid for 24 hours).",
+    "ja": "確認メールを新しいメールアドレスに送信しました。メール内のリンクを開いて変更を完了してください（24 時間有効）。",
+    "fr": "Un e-mail de confirmation a été envoyé à la nouvelle adresse. Ouvrez le lien qu'il contient pour terminer le changement (valable 24 heures).",
+    "ru": "Письмо с подтверждением отправлено на новый адрес. Откройте ссылку в письме, чтобы завершить смену (действует 24 часа).",
+    "es": "Se ha enviado un correo de confirmación a la nueva dirección. Abre el enlace del mensaje para completar el cambio (válido durante 24 horas)."
+  },
+  "这不是一个有效的邮箱地址。": {
+    "zh-Hant": "這不是一個有效的電子郵件地址。",
+    "en": "This is not a valid email address.",
+    "ja": "有効なメールアドレスではありません。",
+    "fr": "Ce n'est pas une adresse e-mail valide.",
+    "ru": "Это недействительный адрес электронной почты.",
+    "es": "Esta no es una dirección de correo electrónico válida."
+  },
+  "新邮箱和当前邮箱一样，不用改。": {
+    "zh-Hant": "新電子郵件地址和目前的一樣，不用更改。",
+    "en": "The new address is the same as the current one, so no change is needed.",
+    "ja": "新しいメールアドレスは現在のものと同じです。変更の必要はありません。",
+    "fr": "La nouvelle adresse est identique à l'actuelle, aucun changement n'est nécessaire.",
+    "ru": "Новый адрес совпадает с текущим, менять ничего не нужно.",
+    "es": "La nueva dirección es igual que la actual, no hace falta cambiarla."
+  },
+  "这个邮箱已经被本站其它账号使用了。": {
+    "zh-Hant": "這個電子郵件地址已經被本站其他帳號使用了。",
+    "en": "This email address is already used by another account on this site.",
+    "ja": "このメールアドレスは、このサイトの別のアカウントですでに使われています。",
+    "fr": "Cette adresse e-mail est déjà utilisée par un autre compte de ce site.",
+    "ru": "Этот адрес уже используется другой учётной записью на сайте.",
+    "es": "Esta dirección ya la usa otra cuenta de este sitio."
+  },
+  "当前密码不正确，为安全起见没有发出确认邮件。": {
+    "zh-Hant": "目前密碼不正確，為安全起見沒有寄出確認郵件。",
+    "en": "The current password is incorrect, so no confirmation email was sent for security reasons.",
+    "ja": "現在のパスワードが正しくないため、安全のため確認メールは送信していません。",
+    "fr": "Le mot de passe actuel est incorrect ; par sécurité, aucun e-mail de confirmation n'a été envoyé.",
+    "ru": "Текущий пароль неверен, поэтому в целях безопасности письмо с подтверждением не отправлено.",
+    "es": "La contraseña actual no es correcta; por seguridad, no se ha enviado ningún correo de confirmación."
+  },
+  "确认邮件发送失败，请稍后再试或联系管理员。": {
+    "zh-Hant": "確認郵件寄送失敗，請稍後再試或聯絡管理員。",
+    "en": "Failed to send the confirmation email. Please try again later or contact the administrator.",
+    "ja": "確認メールの送信に失敗しました。しばらくしてからもう一度お試しいただくか、管理者に連絡してください。",
+    "fr": "L'envoi de l'e-mail de confirmation a échoué. Veuillez réessayer plus tard ou contacter l'administrateur.",
+    "ru": "Не удалось отправить письмо с подтверждением. Повторите попытку позже или обратитесь к администратору.",
+    "es": "No se pudo enviar el correo de confirmación. Inténtalo de nuevo más tarde o contacta con el administrador."
+  },
+  "邮箱更换失败，请稍后再试。": {
+    "zh-Hant": "電子郵件地址更換失敗，請稍後再試。",
+    "en": "Email change failed. Please try again later.",
+    "ja": "メールアドレスの変更に失敗しました。しばらくしてからもう一度お試しください。",
+    "fr": "Le changement d'adresse e-mail a échoué. Veuillez réessayer plus tard.",
+    "ru": "Не удалось сменить адрес почты. Повторите попытку позже.",
+    "es": "No se pudo cambiar la dirección de correo. Inténtalo de nuevo más tarde."
+  },
+  "邮箱已更换。以后就用新邮箱登录与收信了。": {
+    "zh-Hant": "電子郵件地址已更換。以後就用新地址登入與收信了。",
+    "en": "Email address changed. From now on, use the new address to sign in and receive mail.",
+    "ja": "メールアドレスを変更しました。今後は新しいアドレスでログインし、メールを受信します。",
+    "fr": "Adresse e-mail modifiée. Désormais, utilisez la nouvelle adresse pour vous connecter et recevoir vos messages.",
+    "ru": "Адрес почты изменён. Теперь используйте новый адрес для входа и получения писем.",
+    "es": "Dirección de correo cambiada. A partir de ahora, usa la nueva dirección para iniciar sesión y recibir correos."
+  },
+  "确认链接无效或已过期（确认链接 24 小时内有效）。": {
+    "zh-Hant": "確認連結無效或已過期（確認連結 24 小時內有效）。",
+    "en": "The confirmation link is invalid or has expired (confirmation links are valid for 24 hours).",
+    "ja": "確認リンクが無効か、有効期限が切れています（確認リンクは 24 時間有効です）。",
+    "fr": "Le lien de confirmation est invalide ou a expiré (il est valable 24 heures).",
+    "ru": "Ссылка подтверждения недействительна или устарела (она действует 24 часа).",
+    "es": "El enlace de confirmación no es válido o ha caducado (es válido durante 24 horas)."
+  },
+  "登录后就能在这里改头像、昵称和密码，还能看到自己投稿的审核进度。": {
+    "zh-Hant": "登入後就能在這裡改頭像、暱稱和密碼，還能查看自己投稿的審核進度。",
+    "en": "Once you sign in, you can change your avatar, nickname and password here, and see the review status of your submissions.",
+    "ja": "ログインすると、ここでアバターやニックネーム、パスワードを変更でき、投稿した原稿の審査状況も確認できます。",
+    "fr": "Une fois connecté, vous pourrez modifier ici votre avatar, votre pseudo et votre mot de passe, et suivre l'avancement de vos soumissions.",
+    "ru": "После входа вы сможете изменить здесь аватар, псевдоним и пароль, а также следить за проверкой своих материалов.",
+    "es": "Al iniciar sesión, podrás cambiar aquí tu avatar, tu apodo y tu contraseña, y ver el estado de revisión de tus envíos."
+  },
+  "去登录": {
+    "zh-Hant": "前往登入",
+    "en": "Sign in",
+    "ja": "ログインする",
+    "fr": "Se connecter",
+    "ru": "Войти",
+    "es": "Iniciar sesión"
+  },
+  "编辑": {
+    "zh-Hant": "編輯",
+    "en": "Editor",
+    "ja": "編集者",
+    "fr": "Éditeur",
+    "ru": "Редактор",
+    "es": "Editor"
+  },
+  "投稿者": {
+    "zh-Hant": "投稿者",
+    "en": "Contributor",
+    "ja": "投稿者",
+    "fr": "Contributeur",
+    "ru": "Участник",
+    "es": "Colaborador"
+  },
+  "资料页分区": {
+    "zh-Hant": "個人資料頁分區",
+    "en": "Profile sections",
+    "ja": "プロフィールのセクション",
+    "fr": "Sections du profil",
+    "ru": "Разделы профиля",
+    "es": "Secciones del perfil"
+  },
+  "这些都是 WordPress 自带的个人选项；改完保存即可，不必进后台。": {
+    "zh-Hant": "這些都是 WordPress 內建的個人選項；改完儲存即可，不必進後台。",
+    "en": "These are WordPress's built-in personal options; just save your changes, there is no need to open the dashboard.",
+    "ja": "これらは WordPress 標準の個人設定です。変更して保存するだけで、管理画面を開く必要はありません。",
+    "fr": "Ce sont les options personnelles intégrées à WordPress ; il suffit d'enregistrer, sans passer par l'administration.",
+    "ru": "Это встроенные личные настройки WordPress; просто сохраните изменения, заходить в админпанель не нужно.",
+    "es": "Son opciones personales integradas en WordPress; basta con guardar los cambios, no hace falta entrar en el panel de administración."
+  },
+  "只影响你登录后台时看到的配色。": {
+    "zh-Hant": "只影響你登入後台時看到的配色。",
+    "en": "It only affects the color scheme you see when you sign in to the dashboard.",
+    "ja": "ログイン後の管理画面で表示される配色にのみ影響します。",
+    "fr": "Cela n'affecte que le jeu de couleurs affiché dans l'administration après connexion.",
+    "ru": "Влияет только на цветовую схему, которую вы видите в админпанели после входа.",
+    "es": "Solo afecta a la combinación de colores que ves al entrar en el panel de administración."
+  },
+  "跟随站点": {
+    "zh-Hant": "跟隨網站",
+    "en": "Follow site",
+    "ja": "サイトに合わせる",
+    "fr": "Suivre le site",
+    "ru": "Как на сайте",
+    "es": "Seguir el sitio"
+  },
+  "只影响后台与系统提示的语言，文章内容不受影响。": {
+    "zh-Hant": "只影響後台與系統提示的語言，文章內容不受影響。",
+    "en": "It only affects the language of the dashboard and system messages; post content is not affected.",
+    "ja": "管理画面とシステム通知の言語にのみ影響し、記事の内容には影響しません。",
+    "fr": "Cela n'affecte que la langue de l'administration et des messages système, pas le contenu des articles.",
+    "ru": "Влияет только на язык админпанели и системных сообщений, содержимое статей не меняется.",
+    "es": "Solo afecta al idioma del panel de administración y de los mensajes del sistema; el contenido de los artículos no cambia."
+  },
+  "时区": {
+    "zh-Hant": "時區",
+    "en": "Time zone",
+    "ja": "タイムゾーン",
+    "fr": "Fuseau horaire",
+    "ru": "Часовой пояс",
+    "es": "Zona horaria"
+  },
+  "影响你看到的时间显示（文章发布时间、保存时间等）。默认跟随站点设置。": {
+    "zh-Hant": "影響你看到的時間顯示（文章發佈時間、儲存時間等）。預設跟隨網站設定。",
+    "en": "It affects the times you see (post publication times, save times, etc.). By default it follows the site settings.",
+    "ja": "表示される時刻（記事の公開日時や保存日時など）に影響します。初期設定ではサイトに合わせます。",
+    "fr": "Cela affecte les horaires affichés (publication des articles, enregistrement, etc.). Par défaut, il suit les réglages du site.",
+    "ru": "Влияет на отображаемое время (публикация статей, время сохранения и т. п.). По умолчанию используется настройка сайта.",
+    "es": "Afecta a las horas que ves (publicación de artículos, guardado, etc.). De forma predeterminada, sigue la configuración del sitio."
+  },
+  "当前密码": {
+    "zh-Hant": "目前密碼",
+    "en": "Current password",
+    "ja": "現在のパスワード",
+    "fr": "Mot de passe actuel",
+    "ru": "Текущий пароль",
+    "es": "Contraseña actual"
+  },
+  "新密码": {
+    "zh-Hant": "新密碼",
+    "en": "New password",
+    "ja": "新しいパスワード",
+    "fr": "Nouveau mot de passe",
+    "ru": "Новый пароль",
+    "es": "Nueva contraseña"
+  },
+  "至少 8 位。": {
+    "zh-Hant": "至少 8 個字元。",
+    "en": "At least 8 characters.",
+    "ja": "8 文字以上。",
+    "fr": "Au moins 8 caractères.",
+    "ru": "Не менее 8 символов.",
+    "es": "Al menos 8 caracteres."
+  },
+  "再输一次": {
+    "zh-Hant": "再輸入一次",
+    "en": "Type it again",
+    "ja": "もう一度入力",
+    "fr": "Saisissez-le à nouveau",
+    "ru": "Повторите ввод",
+    "es": "Escríbela de nuevo"
+  },
+  "这样做是为了防止别人拿到你的登录状态就把邮箱改走。": {
+    "zh-Hant": "這樣做是為了防止別人拿到你的登入狀態就把電子郵件地址改走。",
+    "en": "This is to prevent someone who gets access to your session from changing your email address.",
+    "ja": "これは、ログイン状態を第三者に乗っ取られてもメールアドレスを変更されないようにするためです。",
+    "fr": "Cela empêche qu'une personne ayant accès à votre session ne change votre adresse e-mail.",
+    "ru": "Это нужно, чтобы тот, кто получит доступ к вашему сеансу, не смог сменить почту.",
+    "es": "Así se evita que alguien que acceda a tu sesión pueda cambiar tu correo."
+  },
+  "新邮箱": {
+    "zh-Hant": "新電子郵件地址",
+    "en": "New email address",
+    "ja": "新しいメールアドレス",
+    "fr": "Nouvelle adresse e-mail",
+    "ru": "Новый адрес почты",
+    "es": "Nueva dirección de correo"
+  },
+  "为确认是你本人操作。": {
+    "zh-Hant": "為確認是你本人操作。",
+    "en": "To confirm that it's really you.",
+    "ja": "本人による操作であることを確認するためです。",
+    "fr": "Pour confirmer qu'il s'agit bien de vous.",
+    "ru": "Чтобы подтвердить, что действие совершаете вы.",
+    "es": "Para confirmar que eres tú quien lo hace."
+  },
+  "发确认邮件到新邮箱": {
+    "zh-Hant": "寄送確認郵件到新電子郵件地址",
+    "en": "Send confirmation email to the new address",
+    "ja": "新しいアドレスに確認メールを送る",
+    "fr": "Envoyer un e-mail de confirmation à la nouvelle adresse",
+    "ru": "Отправить письмо с подтверждением на новый адрес",
+    "es": "Enviar correo de confirmación a la nueva dirección"
+  },
+  "用户名": {
+    "zh-Hant": "使用者名稱",
+    "en": "Username",
+    "ja": "ユーザー名",
+    "fr": "Nom d'utilisateur",
+    "ru": "Имя пользователя",
+    "es": "Nombre de usuario"
+  },
+  "登录用的账号，注册后不可修改。": {
+    "zh-Hant": "登入用的帳號，註冊後不可修改。",
+    "en": "This is the account you sign in with; it cannot be changed after registration.",
+    "ja": "ログインに使うアカウントで、登録後は変更できません。",
+    "fr": "C'est le compte utilisé pour vous connecter ; il ne peut pas être modifié après l'inscription.",
+    "ru": "Это учётная запись для входа, после регистрации её нельзя изменить.",
+    "es": "Es la cuenta con la que inicias sesión; no se puede cambiar tras el registro."
+  },
+  "显示名（昵称）": {
+    "zh-Hant": "顯示名稱（暱稱）",
+    "en": "Display name (nickname)",
+    "ja": "表示名（ニックネーム）",
+    "fr": "Nom affiché (pseudo)",
+    "ru": "Отображаемое имя (псевдоним)",
+    "es": "Nombre visible (apodo)"
+  },
+  "评论区、文章署名显示的就是这个名字，它同时作为你的昵称。": {
+    "zh-Hant": "留言區、文章署名顯示的就是這個名字，它同時作為你的暱稱。",
+    "en": "This is the name shown in comments and on post bylines, and it also serves as your nickname.",
+    "ja": "コメント欄や記事の署名に表示される名前で、ニックネームとしても使われます。",
+    "fr": "C'est le nom affiché dans les commentaires et les signatures d'articles ; il sert aussi de pseudo.",
+    "ru": "Это имя отображается в комментариях и в подписи под статьями, оно же служит псевдонимом.",
+    "es": "Este es el nombre que aparece en los comentarios y en la firma de los artículos, y también sirve como apodo."
+  },
+  "填了会显示在你评论的昵称旁边，不填也没关系。": {
+    "zh-Hant": "填寫後會顯示在你留言的暱稱旁邊，不填也沒關係。",
+    "en": "If you fill it in, it will appear next to your nickname in comments; leaving it blank is fine.",
+    "ja": "入力するとコメントのニックネームの横に表示されます。空欄のままでも構いません。",
+    "fr": "Si vous le remplissez, il apparaîtra à côté de votre pseudo dans les commentaires ; vous pouvez aussi le laisser vide.",
+    "ru": "Если заполнить, он будет отображаться рядом с псевдонимом в комментариях; можно оставить пустым.",
+    "es": "Si lo rellenas, aparecerá junto a tu apodo en los comentarios; también puedes dejarlo en blanco."
+  },
+  "都会显示在你的作者页上，留空就不显示。": {
+    "zh-Hant": "都會顯示在你的作者頁面上，留空就不顯示。",
+    "en": "They will all appear on your author page; leave a field blank and it won't be shown.",
+    "ja": "すべて著者ページに表示されます。空欄の項目は表示されません。",
+    "fr": "Ils apparaîtront tous sur votre page d'auteur ; un champ vide ne sera pas affiché.",
+    "ru": "Все они отображаются на странице автора; пустые поля не показываются.",
+    "es": "Todos aparecerán en tu página de autor; si dejas un campo vacío, no se mostrará."
+  },
+  "草稿": {
+    "zh-Hant": "草稿",
+    "en": "Draft",
+    "ja": "下書き",
+    "fr": "Brouillon",
+    "ru": "Черновик",
+    "es": "Borrador"
+  },
+  "私密": {
+    "zh-Hant": "私密",
+    "en": "Private",
+    "ja": "非公開",
+    "fr": "Privé",
+    "ru": "Личное",
+    "es": "Privado"
+  },
+  "还没有投过稿。": {
+    "zh-Hant": "還沒有投稿過。",
+    "en": "You haven't submitted anything yet.",
+    "ja": "まだ投稿していません。",
+    "fr": "Vous n'avez encore rien soumis.",
+    "ru": "Вы ещё ничего не отправляли.",
+    "es": "Todavía no has enviado nada."
+  },
+  "看看怎么投稿": {
+    "zh-Hant": "看看如何投稿",
+    "en": "See how to submit",
+    "ja": "投稿方法を見る",
+    "fr": "Voir comment soumettre",
+    "ru": "Как отправить материал",
+    "es": "Ver cómo enviar"
+  },
+  "继续编辑": {
+    "zh-Hant": "繼續編輯",
+    "en": "Continue editing",
+    "ja": "編集を続ける",
+    "fr": "Continuer la modification",
+    "ru": "Продолжить редактирование",
+    "es": "Seguir editando"
+  },
+  "改头像 / 昵称": {
+    "zh-Hant": "改頭像 / 暱稱",
+    "en": "Change avatar / nickname",
+    "ja": "アバター / ニックネームを変更",
+    "fr": "Changer d'avatar / de pseudo",
+    "ru": "Сменить аватар / псевдоним",
+    "es": "Cambiar avatar / apodo"
+  },
+  "%s 加入": {
+    "zh-Hant": "%s 加入",
+    "en": "Joined %s",
+    "ja": "%s に参加",
+    "fr": "Membre depuis %s",
+    "ru": "С нами с %s",
+    "es": "Se unió en %s"
+  },
+  "当前邮箱：%s": {
+    "zh-Hant": "目前電子郵件地址：%s",
+    "en": "Current email: %s",
+    "ja": "現在のメールアドレス：%s",
+    "fr": "Adresse e-mail actuelle : %s",
+    "ru": "Текущая почта: %s",
+    "es": "Correo actual: %s"
+  },
+  "换邮箱要两步：提交后我们会给新邮箱发一封确认信，点开里面的链接才会真正生效（24 小时内有效）。": {
+    "zh-Hant": "更換電子郵件要兩步：提交後我們會給新地址寄一封確認信，點開信裡的連結才會真正生效（24 小時內有效）。",
+    "en": "Changing your email takes two steps: after you submit, we will send a confirmation email to the new address, and the change only takes effect once you open the link inside (valid for 24 hours).",
+    "ja": "メールアドレスの変更は二段階です。送信後に新しいアドレスへ確認メールをお送りします。メール内のリンクを開くと初めて有効になります（24 時間有効）。",
+    "fr": "Le changement d'adresse e-mail se fait en deux étapes : après l'envoi, nous vous enverrons un e-mail de confirmation à la nouvelle adresse ; le changement ne prendra effet qu'une fois le lien ouvert (valable 24 heures).",
+    "ru": "Смена почты проходит в два этапа: после отправки мы пришлём письмо с подтверждением на новый адрес, и изменение вступит в силу только после перехода по ссылке из письма (действует 24 часа).",
+    "es": "Cambiar el correo tiene dos pasos: al enviar, te mandaremos un correo de confirmación a la nueva dirección, y el cambio solo se aplicará cuando abras el enlace que contiene (válido durante 24 horas)."
+  },
+  "有一封确认信已发往 %s，请点开邮件里的链接完成更换。": {
+    "zh-Hant": "有一封確認信已寄往 %s，請點開郵件裡的連結完成更換。",
+    "en": "A confirmation email has been sent to %s. Open the link in it to complete the change.",
+    "ja": "%s に確認メールを送信しました。メール内のリンクを開いて変更を完了してください。",
+    "fr": "Un e-mail de confirmation a été envoyé à %s. Ouvrez le lien qu'il contient pour terminer le changement.",
+    "ru": "Письмо с подтверждением отправлено на %s. Откройте ссылку в письме, чтобы завершить смену.",
+    "es": "Se ha enviado un correo de confirmación a %s. Abre el enlace del mensaje para completar el cambio."
+  },
+  "未发布的文章点「继续编辑」回到编辑器；审核通过后会自动出现在站点上。": {
+    "zh-Hant": "未發佈的文章點「繼續編輯」回到編輯器；審核通過後會自動出現在網站上。",
+    "en": "For unpublished posts, click “Continue editing” to return to the editor; once approved, they will appear on the site automatically.",
+    "ja": "未公開の記事は「編集を続ける」をクリックするとエディターに戻ります。審査に通ると自動的にサイトに公開されます。",
+    "fr": "Pour un article non publié, cliquez sur « Continuer la modification » pour revenir à l'éditeur ; une fois validé, il apparaîtra automatiquement sur le site.",
+    "ru": "Для неопубликованной статьи нажмите «Продолжить редактирование», чтобы вернуться в редактор; после одобрения она автоматически появится на сайте.",
+    "es": "Para un artículo no publicado, haz clic en «Seguir editando» para volver al editor; cuando se apruebe, aparecerá automáticamente en el sitio."
+  },
+  "以 %s 的身份评论": {
+    "zh-Hant": "以 %s 的身分留言",
+    "en": "Commenting as %s",
+    "ja": "%s としてコメント",
+    "fr": "Commenter en tant que %s",
+    "ru": "Комментарий от имени %s",
+    "es": "Comentar como %s"
+  },
+  "登录后访问前台时，顶部显示一条快捷工具栏（账号需能进后台）。": {
+    "zh-Hant": "登入後瀏覽前台時，頂部會顯示一條快速工具列（帳號需能進後台）。",
+    "en": "When you visit the front end after signing in, a quick toolbar appears at the top (your account must have dashboard access).",
+    "ja": "ログイン後にフロントページを開くと、上部にクイックツールバーが表示されます（管理画面に入れるアカウントが必要です）。",
+    "fr": "Une fois connecté, une barre d'outils rapide s'affiche en haut du site public (votre compte doit avoir accès à l'administration).",
+    "ru": "После входа на публичной части сайта сверху появляется панель быстрых инструментов (учётная запись должна иметь доступ к админпанели).",
+    "es": "Al visitar el sitio público tras iniciar sesión, aparece una barra de herramientas rápida en la parte superior (la cuenta debe tener acceso al panel de administración)."
+  },
+  "仅影响 wp-admin 的区块编辑器；本站前台写作页不受它影响。": {
+    "zh-Hant": "僅影響 wp-admin 的區塊編輯器；本站前台寫作頁面不受影響。",
+    "en": "It only affects the block editor in wp-admin; the writing page on this site's front end is not affected.",
+    "ja": "wp-admin のブロックエディターにのみ影響します。当サイトのフロント側の執筆ページには影響しません。",
+    "fr": "Cela n'affecte que l'éditeur de blocs de wp-admin ; la page de rédaction publique de ce site n'est pas concernée.",
+    "ru": "Влияет только на блочный редактор в wp-admin; страница написания на сайте это не затрагивает.",
+    "es": "Solo afecta al editor de bloques de wp-admin; la página de escritura del sitio no se ve afectada."
+  },
+  "仅影响 wp-admin 的代码编辑器。": {
+    "zh-Hant": "僅影響 wp-admin 的程式碼編輯器。",
+    "en": "It only affects the code editor in wp-admin.",
+    "ja": "wp-admin のコードエディターにのみ影響します。",
+    "fr": "Cela n'affecte que l'éditeur de code de wp-admin.",
+    "ru": "Влияет только на редактор кода в wp-admin.",
+    "es": "Solo afecta al editor de código de wp-admin."
+  },
+  "仅影响 wp-admin 的评论列表。": {
+    "zh-Hant": "僅影響 wp-admin 的留言列表。",
+    "en": "It only affects the comments list in wp-admin.",
+    "ja": "wp-admin のコメント一覧にのみ影響します。",
+    "fr": "Cela n'affecte que la liste des commentaires de wp-admin.",
+    "ru": "Влияет только на список комментариев в wp-admin.",
+    "es": "Solo afecta a la lista de comentarios de wp-admin."
+  },
+  "默认（Fresh）": {
+    "zh-Hant": "預設（Fresh）",
+    "en": "Default (Fresh)",
+    "ja": "デフォルト（Fresh）",
+    "fr": "Par défaut (Fresh)",
+    "ru": "По умолчанию (Fresh)",
+    "es": "Predeterminado (Fresh)"
+  },
+  "浅色（Light）": {
+    "zh-Hant": "淺色（Light）",
+    "en": "Light",
+    "ja": "ライト（Light）",
+    "fr": "Clair (Light)",
+    "ru": "Светлая (Light)",
+    "es": "Claro (Light)"
+  },
+  "现代（Modern）": {
+    "zh-Hant": "現代（Modern）",
+    "en": "Modern",
+    "ja": "モダン（Modern）",
+    "fr": "Modern",
+    "ru": "Современная (Modern)",
+    "es": "Modern"
+  },
+  "蓝色（Blue）": {
+    "zh-Hant": "藍色（Blue）",
+    "en": "Blue",
+    "ja": "ブルー（Blue）",
+    "fr": "Bleu (Blue)",
+    "ru": "Синяя (Blue)",
+    "es": "Azul (Blue)"
+  },
+  "咖啡（Coffee）": {
+    "zh-Hant": "咖啡（Coffee）",
+    "en": "Coffee",
+    "ja": "コーヒー（Coffee）",
+    "fr": "Café (Coffee)",
+    "ru": "Кофейная (Coffee)",
+    "es": "Café (Coffee)"
+  },
+  "灵质（Ectoplasm）": {
+    "zh-Hant": "靈質（Ectoplasm）",
+    "en": "Ectoplasm",
+    "ja": "エクトプラズム（Ectoplasm）",
+    "fr": "Ectoplasm",
+    "ru": "Эктоплазма (Ectoplasm)",
+    "es": "Ectoplasm"
+  },
+  "午夜（Midnight）": {
+    "zh-Hant": "午夜（Midnight）",
+    "en": "Midnight",
+    "ja": "ミッドナイト（Midnight）",
+    "fr": "Minuit (Midnight)",
+    "ru": "Полночь (Midnight)",
+    "es": "Medianoche (Midnight)"
+  },
+  "海洋（Ocean）": {
+    "zh-Hant": "海洋（Ocean）",
+    "en": "Ocean",
+    "ja": "オーシャン（Ocean）",
+    "fr": "Océan (Ocean)",
+    "ru": "Океан (Ocean)",
+    "es": "Océano (Ocean)"
+  },
+  "日出（Sunrise）": {
+    "zh-Hant": "日出（Sunrise）",
+    "en": "Sunrise",
+    "ja": "サンライズ（Sunrise）",
+    "fr": "Aube (Sunrise)",
+    "ru": "Рассвет (Sunrise)",
+    "es": "Amanecer (Sunrise)"
+  },
+  "中国标准时间（UTC+8）": {
+    "zh-Hant": "中國標準時間（UTC+8）",
+    "en": "China Standard Time (UTC+8)",
+    "ja": "中国標準時（UTC+8）",
+    "fr": "Heure normale de Chine (UTC+8)",
+    "ru": "Китайское стандартное время (UTC+8)",
+    "es": "Hora estándar de China (UTC+8)"
+  },
+  "香港时间（UTC+8）": {
+    "zh-Hant": "香港時間（UTC+8）",
+    "en": "Hong Kong Time (UTC+8)",
+    "ja": "香港時間（UTC+8）",
+    "fr": "Heure de Hong Kong (UTC+8)",
+    "ru": "Гонконгское время (UTC+8)",
+    "es": "Hora de Hong Kong (UTC+8)"
+  },
+  "台北时间（UTC+8）": {
+    "zh-Hant": "台北時間（UTC+8）",
+    "en": "Taipei Time (UTC+8)",
+    "ja": "台北時間（UTC+8）",
+    "fr": "Heure de Taipei (UTC+8)",
+    "ru": "Тайбэйское время (UTC+8)",
+    "es": "Hora de Taipéi (UTC+8)"
+  },
+  "日本标准时间（UTC+9）": {
+    "zh-Hant": "日本標準時間（UTC+9）",
+    "en": "Japan Standard Time (UTC+9)",
+    "ja": "日本標準時（UTC+9）",
+    "fr": "Heure normale du Japon (UTC+9)",
+    "ru": "Японское стандартное время (UTC+9)",
+    "es": "Hora estándar de Japón (UTC+9)"
+  },
+  "新加坡时间（UTC+8）": {
+    "zh-Hant": "新加坡時間（UTC+8）",
+    "en": "Singapore Time (UTC+8)",
+    "ja": "シンガポール時間（UTC+8）",
+    "fr": "Heure de Singapour (UTC+8)",
+    "ru": "Сингапурское время (UTC+8)",
+    "es": "Hora de Singapur (UTC+8)"
+  },
+  "韩国标准时间（UTC+9）": {
+    "zh-Hant": "韓國標準時間（UTC+9）",
+    "en": "Korea Standard Time (UTC+9)",
+    "ja": "韓国標準時（UTC+9）",
+    "fr": "Heure normale de Corée (UTC+9)",
+    "ru": "Корейское стандартное время (UTC+9)",
+    "es": "Hora estándar de Corea (UTC+9)"
+  },
+  "悉尼时间": {
+    "zh-Hant": "雪梨時間",
+    "en": "Sydney Time",
+    "ja": "シドニー時間",
+    "fr": "Heure de Sydney",
+    "ru": "Сиднейское время",
+    "es": "Hora de Sídney"
+  },
+  "伦敦时间": {
+    "zh-Hant": "倫敦時間",
+    "en": "London Time",
+    "ja": "ロンドン時間",
+    "fr": "Heure de Londres",
+    "ru": "Лондонское время",
+    "es": "Hora de Londres"
+  },
+  "巴黎时间（ CET / CEST ）": {
+    "zh-Hant": "巴黎時間（ CET / CEST ）",
+    "en": "Paris Time (CET / CEST)",
+    "ja": "パリ時間（CET / CEST）",
+    "fr": "Heure de Paris (CET / CEST)",
+    "ru": "Парижское время (CET / CEST)",
+    "es": "Hora de París (CET / CEST)"
+  },
+  "纽约时间": {
+    "zh-Hant": "紐約時間",
+    "en": "New York Time",
+    "ja": "ニューヨーク時間",
+    "fr": "Heure de New York",
+    "ru": "Нью-Йоркское время",
+    "es": "Hora de Nueva York"
+  },
+  "洛杉矶时间": {
+    "zh-Hant": "洛杉磯時間",
+    "en": "Los Angeles Time",
+    "ja": "ロサンゼルス時間",
+    "fr": "Heure de Los Angeles",
+    "ru": "Лос-Анджелесское время",
+    "es": "Hora de Los Ángeles"
+  },
+  "协调世界时（UTC）": {
+    "zh-Hant": "世界協調時間（UTC）",
+    "en": "Coordinated Universal Time (UTC)",
+    "ja": "協定世界時（UTC）",
+    "fr": "Temps universel coordonné (UTC)",
+    "ru": "Всемирное координированное время (UTC)",
+    "es": "Tiempo universal coordinado (UTC)"
+  },
+  "基本资料": {
+    "zh-Hant": "基本資料",
+    "en": "Basic info",
+    "ja": "基本情報",
+    "fr": "Informations de base",
+    "ru": "Основные сведения",
+    "es": "Datos básicos"
+  },
+  "后台配色方案": {
+    "zh-Hant": "後台配色方案",
+    "en": "Admin color scheme",
+    "ja": "管理画面の配色",
+    "fr": "Couleurs du tableau de bord",
+    "ru": "Цветовая схема панели управления",
+    "es": "Colores del escritorio"
+  },
+  "界面语言": {
+    "zh-Hant": "介面語言",
+    "en": "Interface language",
+    "ja": "表示言語",
+    "fr": "Langue de l’interface",
+    "ru": "Язык интерфейса",
+    "es": "Idioma de la interfaz"
+  },
+  "前台显示管理工具栏": {
+    "zh-Hant": "在前台顯示管理工具列",
+    "en": "Show admin bar on the front end",
+    "ja": "サイトに管理バーを表示",
+    "fr": "Afficher la barre d’administration sur le site",
+    "ru": "Показывать панель инструментов на сайте",
+    "es": "Mostrar la barra de administración en el sitio"
+  },
+  "可视化编辑器": {
+    "zh-Hant": "視覺化編輯器",
+    "en": "Visual editor",
+    "ja": "ビジュアルエディター",
+    "fr": "Éditeur visuel",
+    "ru": "Визуальный редактор",
+    "es": "Editor visual"
+  },
+  "代码语法高亮": {
+    "zh-Hant": "程式碼語法醒目提示",
+    "en": "Syntax highlighting",
+    "ja": "シンタックスハイライト",
+    "fr": "Coloration syntaxique",
+    "ru": "Подсветка синтаксиса",
+    "es": "Resaltado de sintaxis"
+  },
+  "评论键盘快捷键": {
+    "zh-Hant": "留言管理快速鍵",
+    "en": "Comment keyboard shortcuts",
+    "ja": "コメント用キーボードショートカット",
+    "fr": "Raccourcis clavier pour les commentaires",
+    "ru": "Горячие клавиши для комментариев",
+    "es": "Atajos de teclado para comentarios"
+  },
+  "哔哩哔哩": {
+    "zh-Hant": "嗶哩嗶哩",
+    "en": "Bilibili",
+    "ja": "bilibili",
+    "fr": "Bilibili",
+    "ru": "Bilibili",
+    "es": "Bilibili"
+  },
+  "知乎": {
+    "zh-Hant": "知乎",
+    "en": "Zhihu",
+    "ja": "知乎",
+    "fr": "Zhihu",
+    "ru": "Zhihu",
+    "es": "Zhihu"
+  },
+  "微博": {
+    "zh-Hant": "微博",
+    "en": "Weibo",
+    "ja": "Weibo",
+    "fr": "Weibo",
+    "ru": "Weibo",
+    "es": "Weibo"
+  },
+  "X（推特）": {
+    "zh-Hant": "X（推特）",
+    "en": "X (Twitter)",
+    "ja": "X（旧Twitter）",
+    "fr": "X (Twitter)",
+    "ru": "X (Twitter)",
+    "es": "X (Twitter)"
+  },
+  "豆瓣": {
+    "zh-Hant": "豆瓣",
+    "en": "Douban",
+    "ja": "豆瓣",
+    "fr": "Douban",
+    "ru": "Douban",
+    "es": "Douban"
+  },
+  "微信": {
+    "zh-Hant": "微信",
+    "en": "WeChat",
+    "ja": "WeChat",
+    "fr": "WeChat",
+    "ru": "WeChat",
+    "es": "WeChat"
+  },
+  "GitHub 用户名（填完整链接也行）": {
+    "zh-Hant": "GitHub 使用者名稱或完整網址",
+    "en": "GitHub username or full URL",
+    "ja": "GitHub ユーザー名または URL",
+    "fr": "Identifiant GitHub ou URL complète",
+    "ru": "Имя на GitHub или полная ссылка",
+    "es": "Usuario de GitHub o URL completa"
+  },
+  "UID（纯数字，填完整链接也行）": {
+    "zh-Hant": "數字 UID 或完整網址",
+    "en": "Numeric UID or full URL",
+    "ja": "数字の UID または URL",
+    "fr": "UID numérique ou URL complète",
+    "ru": "Числовой UID или полная ссылка",
+    "es": "UID numérico o URL completa"
+  },
+  "知乎 ID（个人主页 people/ 后面那串）": {
+    "zh-Hant": "知乎 ID（people/ 後的字串）",
+    "en": "Zhihu ID after people/",
+    "ja": "知乎 ID（people/ の後）",
+    "fr": "Identifiant Zhihu après people/",
+    "ru": "ID Zhihu после people/",
+    "es": "ID de Zhihu tras people/"
+  },
+  "微博 UID（weibo.com/u/ 后面的数字）": {
+    "zh-Hant": "微博 UID（weibo.com/u/ 後的數字）",
+    "en": "Weibo UID after weibo.com/u/",
+    "ja": "Weibo UID（weibo.com/u/ の後の数字）",
+    "fr": "UID Weibo après weibo.com/u/",
+    "ru": "UID Weibo после weibo.com/u/",
+    "es": "UID de Weibo tras weibo.com/u/"
+  },
+  "Telegram 用户名（@开头也行）": {
+    "zh-Hant": "Telegram 使用者名稱（可加 @）",
+    "en": "Telegram username with or without @",
+    "ja": "Telegram ユーザー名（@ は任意）",
+    "fr": "Identifiant Telegram, avec ou sans @",
+    "ru": "Имя в Telegram с @ или без него",
+    "es": "Usuario de Telegram con o sin @"
+  },
+  "X 用户名（@开头也行）": {
+    "zh-Hant": "X 使用者名稱（可加 @）",
+    "en": "X username with or without @",
+    "ja": "X ユーザー名（@ は任意）",
+    "fr": "Identifiant X, avec ou sans @",
+    "ru": "Имя в X с @ или без него",
+    "es": "Usuario de X con o sin @"
+  },
+  "完整主页链接（实例名因人而异）": {
+    "zh-Hant": "含伺服器名稱的完整個人頁面網址",
+    "en": "Full profile URL with server name",
+    "ja": "サーバー名を含むプロフィール URL",
+    "fr": "URL du profil avec le nom du serveur",
+    "ru": "Полная ссылка на профиль с именем сервера",
+    "es": "URL del perfil con el servidor"
+  },
+  "豆瓣 ID（people/ 后面那串）": {
+    "zh-Hant": "豆瓣 ID（people/ 後的字串）",
+    "en": "Douban ID after people/",
+    "ja": "豆瓣 ID（people/ の後）",
+    "fr": "Identifiant Douban après people/",
+    "ru": "ID Douban после people/",
+    "es": "ID de Douban tras people/"
+  },
+  "QQ 号（只显示数字，不成链接）": {
+    "zh-Hant": "QQ 號碼（僅顯示數字，無連結）",
+    "en": "QQ number, shown without a link",
+    "ja": "QQ 番号（リンクなし）",
+    "fr": "Numéro QQ, affiché sans lien",
+    "ru": "Номер QQ без ссылки",
+    "es": "Número de QQ sin enlace"
+  },
+  "微信号（只显示文字，不成链接）": {
+    "zh-Hant": "微信帳號（僅顯示文字，無連結）",
+    "en": "WeChat ID, shown without a link",
+    "ja": "WeChat ID（リンクなし）",
+    "fr": "Identifiant WeChat, affiché sans lien",
+    "ru": "ID WeChat без ссылки",
+    "es": "ID de WeChat sin enlace"
+  }
+}

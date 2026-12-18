@@ -38,6 +38,28 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Load profile and review translations without sending the full catalog to TinyMCE.
+add_filter('ybh_i18n_strings', function ($strings) {
+    $file = __DIR__ . '/profile-strings.json';
+    if (!is_readable($file)) return $strings;
+    $entries = json_decode(file_get_contents($file), true);
+    if (!is_array($entries)) return $strings;
+    foreach ($entries as $source => $variants) {
+        foreach ($variants as $lang => $translation) {
+            // Preserve site-approved translations and existing shared terms.
+            if (!isset($strings[$lang][$source])) $strings[$lang][$source] = $translation;
+        }
+    }
+    return $strings;
+}, 6);
+
+/** A translated sentence with exactly one escaped, emphasized email or display name. */
+function ybh_profile_highlight_html($source, $value) {
+    $sentence = ybh_t($source);
+    if (substr_count($sentence, '%s') !== 1) $sentence = $source;
+    return str_replace('%s', '<b>' . esc_html($value) . '</b>', esc_html($sentence));
+}
+
 /* ===================================================================== *
  * 地址
  * ===================================================================== */
@@ -195,7 +217,7 @@ function ybh_profile_message(string $code): array
         'email-ok'          => array('邮箱已更换。以后就用新邮箱登录与收信了。', true),
         'email-err-bad'     => array('确认链接无效或已过期（确认链接 24 小时内有效）。', false),
     );
-    return $map[$code] ?? array('', false);
+    return isset($map[$code]) ? array(ybh_t($map[$code][0]), $map[$code][1]) : array('', false);
 }
 
 /** 从当前 URL 上取结果码（表单提交后重定向回来带的）。 */
@@ -708,9 +730,7 @@ function ybh_profile_save_email()
 
     $link = ybh_profile_email_confirm_url($uid, $hash);
     $args = ybh_email_change_mail_args(get_user_locale($user), $user->display_name, $link);
-    $subject = $args['subject'];
-    $body = ybh_mail_html($args);
-    $sent = wp_mail($new, $subject, $body, array('Content-Type: text/html; charset=UTF-8'));
+    $sent = ybh_send_notice($new, $args);
 
     wp_safe_redirect(add_query_arg('ybh_p', $sent ? 'email-sent' : 'email-err-send', $target));
     exit;
@@ -782,8 +802,8 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
     if (!is_user_logged_in()) {
         $here = get_permalink() ?: home_url('/');
         return '<div class="ybh-pf-guest">'
-            . '<p>登录后就能在这里改头像、昵称和密码，还能看到自己投稿的审核进度。</p>'
-            . '<p><a class="ybh-pf-btn" href="' . esc_url(wp_login_url($here)) . '">去登录</a></p>'
+            . '<p>' . esc_html(ybh_t('登录后就能在这里改头像、昵称和密码，还能看到自己投稿的审核进度。')) . '</p>'
+            . '<p><a class="ybh-pf-btn" href="' . esc_url(wp_login_url($here)) . '">' . esc_html(ybh_t('去登录')) . '</a></p>'
             . '</div>';
     }
 
@@ -814,12 +834,12 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
               <span><i class="fa-solid fa-at" aria-hidden="true"></i><?php echo esc_html($ybh_me['nickname']); ?></span>
             <?php endif; ?>
             <span><i class="fa-solid fa-user-tag" aria-hidden="true"></i><?php
-                echo esc_html(user_can($uid, 'edit_others_posts') ? '编辑' : (user_can($uid, 'publish_posts') ? '作者' : '投稿者'));
+                ybh_e(user_can($uid, 'edit_others_posts') ? '编辑' : (user_can($uid, 'publish_posts') ? '作者' : '投稿者'));
             ?></span>
-            <span><i class="fa-solid fa-pen-nib" aria-hidden="true"></i><?php echo (int) ($ybh_me['post_count'] ?? 0); ?> 篇作品</span>
+            <span><i class="fa-solid fa-pen-nib" aria-hidden="true"></i><?php echo esc_html(ybh_sprintf('%d 篇作品', (int) ($ybh_me['post_count'] ?? 0))); ?></span>
             <span><i class="fa-solid fa-clock" aria-hidden="true"></i><?php
                 $reg = $user->user_registered ? strtotime((string) $user->user_registered) : 0;
-                echo esc_html($reg ? date_i18n('Y-m-d', $reg) . ' 加入' : '');
+                echo esc_html($reg ? ybh_sprintf('%s 加入', date_i18n('Y-m-d', $reg)) : '');
             ?></span>
           </p>
           <?php if (!empty($ybh_me['bio'])) : ?>
@@ -848,7 +868,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
        */
       $ybh_tab = ybh_profile_current_tab();
       ?>
-      <nav class="ybh-pf-tabs" aria-label="<?php esc_attr_e('资料页分区', 'sakurairo'); ?>">
+      <nav class="ybh-pf-tabs" aria-label="<?php echo esc_attr(ybh_t('资料页分区')); ?>">
         <?php foreach (ybh_profile_tabs() as $ybh_tkey => $ybh_t) : ?>
           <a class="ybh-pf-tab<?php echo $ybh_tab === $ybh_tkey ? ' is-active' : ''; ?>"
              href="<?php echo esc_url(ybh_profile_tab_url($ybh_tkey)); ?>"
@@ -872,7 +892,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
         <!-- 偏好：WordPress 自带的个人选项，站内直改，不必进后台 -->
         <section class="ybh-pf-card">
           <h2 class="ybh-pf-title"><i class="fa-solid fa-sliders"></i> <?php ybh_e('偏好'); ?></h2>
-          <p class="ybh-pf-hint">这些都是 WordPress 自带的个人选项；改完保存即可，不必进后台。</p>
+          <p class="ybh-pf-hint"><?php ybh_e('这些都是 WordPress 自带的个人选项；改完保存即可，不必进后台。'); ?></p>
           <form method="post" action="<?php echo esc_url(ybh_profile_form_action('ybh_profile_prefs')); ?>">
             <?php wp_nonce_field('ybh_profile_prefs_' . $uid, 'ybh_prefs_nonce'); ?>
 
@@ -884,17 +904,17 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
                     <input type="radio" name="admin_color" value="<?php echo esc_attr($ybh_skey); ?>"
                       <?php checked(ybh_profile_pref_get($uid, 'admin_color', 'modern'), $ybh_skey); ?> />
                     <span class="ybh-pf-scheme__dot" style="background:<?php echo esc_attr($ybh_s['color']); ?>" aria-hidden="true"></span>
-                    <span><?php echo esc_html($ybh_s['label']); ?></span>
+                    <span><?php ybh_e($ybh_s['label']); ?></span>
                   </label>
                 <?php endforeach; ?>
               </div>
-              <p class="ybh-pf-hint">只影响你登录后台时看到的配色。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('只影响你登录后台时看到的配色。'); ?></p>
             </div>
 
             <div class="ybh-pf-row">
               <label for="ybh-pf-locale"><?php ybh_e('界面语言'); ?></label>
               <select id="ybh-pf-locale" name="locale" class="ybh-pf-select">
-                <option value="">跟随站点</option>
+                <option value=""><?php ybh_e('跟随站点'); ?></option>
                 <?php
                 $ybh_locales = array_merge(array('en_US'), function_exists('get_available_languages') ? get_available_languages() : array());
                 $ybh_locale_now = (string) ybh_profile_pref_get($uid, 'locale', '');
@@ -910,7 +930,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
                   </option>
                 <?php endforeach; ?>
               </select>
-              <p class="ybh-pf-hint">只影响后台与系统提示的语言，文章内容不受影响。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('只影响后台与系统提示的语言，文章内容不受影响。'); ?></p>
             </div>
 
             <div class="ybh-pf-row">
@@ -919,7 +939,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
                 <?php $ybh_tz_now = ybh_profile_timezone_get($uid); ?>
                 <?php foreach (ybh_profile_timezones() as $ybh_tz_key => $ybh_tz_label) : ?>
                   <option value="<?php echo esc_attr($ybh_tz_key); ?>" <?php selected($ybh_tz_now, $ybh_tz_key); ?>>
-                    <?php echo esc_html($ybh_tz_label); ?>
+                    <?php ybh_e($ybh_tz_label); ?>
                   </option>
                 <?php endforeach; ?>
               </select>
@@ -931,7 +951,7 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
                 <label class="ybh-pf-check">
                   <input type="checkbox" name="<?php echo esc_attr($ybh_fkey); ?>" value="1"
                     <?php checked(ybh_profile_pref_get($uid, $ybh_fkey, $ybh_flag['default']), 'true'); ?> />
-                  <span><b><?php echo esc_html($ybh_flag['label']); ?></b><em><?php echo esc_html($ybh_flag['hint']); ?></em></span>
+                  <span><b><?php ybh_e($ybh_flag['label']); ?></b><em><?php ybh_e($ybh_flag['hint']); ?></em></span>
                 </label>
               </div>
             <?php endforeach; ?>
@@ -951,16 +971,16 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
             <?php wp_nonce_field('ybh_profile_pwd_' . $uid, 'ybh_pwd_nonce'); ?>
 
             <div class="ybh-pf-row">
-              <label for="ybh-pf-cur">当前密码 <span class="ybh-pf-req">*</span></label>
+              <label for="ybh-pf-cur"><?php ybh_e('当前密码'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="password" id="ybh-pf-cur" name="current_pass" required autocomplete="current-password" />
             </div>
             <div class="ybh-pf-row">
-              <label for="ybh-pf-new">新密码 <span class="ybh-pf-req">*</span></label>
+              <label for="ybh-pf-new"><?php ybh_e('新密码'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="password" id="ybh-pf-new" name="new_pass" required minlength="8" autocomplete="new-password" />
-              <p class="ybh-pf-hint">至少 8 位。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('至少 8 位。'); ?></p>
             </div>
             <div class="ybh-pf-row">
-              <label for="ybh-pf-new2">再输一次 <span class="ybh-pf-req">*</span></label>
+              <label for="ybh-pf-new2"><?php ybh_e('再输一次'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="password" id="ybh-pf-new2" name="new_pass2" required minlength="8" autocomplete="new-password" />
             </div>
 
@@ -974,32 +994,31 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
         <section class="ybh-pf-card">
           <h2 class="ybh-pf-title"><i class="fa-solid fa-envelope"></i> <?php ybh_e('更换邮箱'); ?></h2>
           <p class="ybh-pf-hint">
-            当前邮箱：<b><?php echo esc_html(antispambot((string) $user->user_email)); ?></b><br />
-            换邮箱要<b>两步</b>：提交后我们会给新邮箱发一封确认信，点开里面的链接才会真正生效（24 小时内有效）。
-            这样做是为了防止别人拿到你的登录状态就把邮箱改走。
+            <?php echo ybh_profile_highlight_html('当前邮箱：%s', antispambot((string) $user->user_email)); ?><br />
+            <?php ybh_e('换邮箱要两步：提交后我们会给新邮箱发一封确认信，点开里面的链接才会真正生效（24 小时内有效）。'); ?>
+            <?php ybh_e('这样做是为了防止别人拿到你的登录状态就把邮箱改走。'); ?>
           </p>
           <?php $ybh_pending_email = get_user_meta($uid, ybh_profile_new_email_key(), true); ?>
           <?php if (is_array($ybh_pending_email) && !empty($ybh_pending_email['email'])) : ?>
             <p class="ybh-pf-hint">
               <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-              有一封确认信已发往 <b><?php echo esc_html(antispambot((string) $ybh_pending_email['email'])); ?></b>，
-              请点开邮件里的链接完成更换。
+              <?php echo ybh_profile_highlight_html('有一封确认信已发往 %s，请点开邮件里的链接完成更换。', antispambot((string) $ybh_pending_email['email'])); ?>
             </p>
           <?php endif; ?>
           <form method="post" action="<?php echo esc_url(ybh_profile_form_action('ybh_profile_email')); ?>" autocomplete="off">
             <?php wp_nonce_field('ybh_profile_email_' . $uid, 'ybh_email_nonce'); ?>
             <div class="ybh-pf-row">
-              <label for="ybh-pf-newmail">新邮箱 <span class="ybh-pf-req">*</span></label>
+              <label for="ybh-pf-newmail"><?php ybh_e('新邮箱'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="email" id="ybh-pf-newmail" name="new_email" required maxlength="100"
                      placeholder="name@example.com" />
             </div>
             <div class="ybh-pf-row">
-              <label for="ybh-pf-emailpass">当前密码 <span class="ybh-pf-req">*</span></label>
+              <label for="ybh-pf-emailpass"><?php ybh_e('当前密码'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="password" id="ybh-pf-emailpass" name="email_pass" required autocomplete="current-password" />
-              <p class="ybh-pf-hint">为确认是你本人操作。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('为确认是你本人操作。'); ?></p>
             </div>
             <p class="ybh-pf-actions">
-              <button type="submit" class="ybh-pf-btn primary">发确认邮件到新邮箱</button>
+              <button type="submit" class="ybh-pf-btn primary"><?php ybh_e('发确认邮件到新邮箱'); ?></button>
             </p>
           </form>
         </section>
@@ -1037,21 +1056,21 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
               <label for="ybh-pf-username"><?php ybh_e('用户名'); ?></label>
               <input type="text" id="ybh-pf-username" value="<?php echo esc_attr($user->user_login); ?>"
                      readonly class="ybh-pf-readonly" />
-              <p class="ybh-pf-hint">登录用的账号，注册后不可修改。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('登录用的账号，注册后不可修改。'); ?></p>
             </div>
 
             <div class="ybh-pf-row">
               <label for="ybh-pf-display"><?php ybh_e('显示名（昵称）'); ?> <span class="ybh-pf-req">*</span></label>
               <input type="text" id="ybh-pf-display" name="display_name" required maxlength="60"
                      value="<?php echo esc_attr($user->display_name); ?>" />
-              <p class="ybh-pf-hint">评论区、文章署名显示的就是这个名字，它同时作为你的昵称。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('评论区、文章署名显示的就是这个名字，它同时作为你的昵称。'); ?></p>
             </div>
 
             <div class="ybh-pf-row">
               <label for="ybh-pf-site"><?php ybh_e('个人网站'); ?></label>
               <input type="text" id="ybh-pf-site" name="user_url" maxlength="200"
                      value="<?php echo esc_attr($user->user_url); ?>" placeholder="example.com" />
-              <p class="ybh-pf-hint">填了会显示在你评论的昵称旁边，不填也没关系。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('填了会显示在你评论的昵称旁边，不填也没关系。'); ?></p>
             </div>
 
             <div class="ybh-pf-row">
@@ -1071,17 +1090,17 @@ add_shortcode('ybh_profile', 'ybh_profile_shortcode');function ybh_profile_short
             ?>
             <fieldset class="ybh-pf-social">
               <legend class="ybh-pf-legend"><?php ybh_e('社交账号'); ?></legend>
-              <p class="ybh-pf-hint">都会显示在你的作者页上，留空就不显示。</p>
+              <p class="ybh-pf-hint"><?php ybh_e('都会显示在你的作者页上，留空就不显示。'); ?></p>
               <div class="ybh-pf-social-grid">
                 <?php foreach ($ybh_social_fields as $ybh_skey => $ybh_scfg) : ?>
                   <div class="ybh-pf-row">
                     <label for="ybh-pf-soc-<?php echo esc_attr($ybh_skey); ?>">
                       <i class="<?php echo esc_attr($ybh_scfg['icon']); ?>" aria-hidden="true"></i>
-                      <?php echo esc_html($ybh_scfg['label']); ?>
+                      <?php ybh_e($ybh_scfg['label']); ?>
                     </label>
                     <input type="text" id="ybh-pf-soc-<?php echo esc_attr($ybh_skey); ?>"
                            name="ybh_social[<?php echo esc_attr($ybh_skey); ?>]"
-                           maxlength="200" placeholder="<?php echo esc_attr($ybh_scfg['ph']); ?>"
+                           maxlength="200" placeholder="<?php echo esc_attr(ybh_t($ybh_scfg['ph'])); ?>"
                            value="<?php echo esc_attr(isset($ybh_social_saved[$ybh_skey]) ? $ybh_social_saved[$ybh_skey]['value'] : ''); ?>" />
                   </div>
                 <?php endforeach; ?>
@@ -1127,15 +1146,16 @@ function ybh_profile_submissions_html(int $uid): string
     ));
 
     if (!$posts) {
-        return '<p class="ybh-pf-empty">还没有投过稿。'
-            . '<a href="' . esc_url(home_url('/submit/')) . '">看看怎么投稿 →</a></p>';
+        return '<p class="ybh-pf-empty">' . esc_html(ybh_t('还没有投过稿。')) . ' '
+            . '<a href="' . esc_url(home_url('/submit/')) . '">' . esc_html(ybh_t('看看怎么投稿')) . ' →</a></p>';
     }
 
     $out = '<ul class="ybh-pf-subs">';
     foreach ($posts as $p) {
         $st = $labels[$p->post_status] ?? array($p->post_status, 'draft');
+        $st[0] = ybh_t($st[0]);
         $isPub = ($p->post_status === 'publish');
-        $title = get_the_title($p) ?: '（无标题）';
+        $title = get_the_title($p) ?: ybh_t('无标题');
 
         if ($isPub) {
             $link = '<a href="' . esc_url((string) get_permalink($p)) . '">' . esc_html($title) . '</a>';
@@ -1144,7 +1164,7 @@ function ybh_profile_submissions_html(int $uid): string
                 $st[0].=' · '.ybh_t(ybh_proof_label($proof['state']));
                 if(!empty($proof['reason']))$link.='<small>'.esc_html('　'.ybh_t('退回原因').' · '.$proof['reason']).'</small>';
             }
-            $act=current_user_can('edit_post',$p->ID)?'<a class="ybh-pf-sub-act" data-no-pjax href="'.esc_url(ybh_front_editor_url($p->ID)).'">编辑</a>':'';
+            $act=current_user_can('edit_post',$p->ID)?'<a class="ybh-pf-sub-act" data-no-pjax href="'.esc_url(ybh_front_editor_url($p->ID)).'">'.esc_html(ybh_t('编辑文章')).'</a>':'';
         } else {
             // 未发布：给「继续编辑」，直接落到编辑器（草稿不给链接等于看不见）
             // T68：**所有用户统一走前台编辑器** `/write/?post=ID`（管理员在编辑器下方
@@ -1158,7 +1178,7 @@ function ybh_profile_submissions_html(int $uid): string
                 $st[0]=ybh_t('退回修改');
                 $link.='<small>'.esc_html('　'.ybh_t('退回原因').' · '.$reason).'</small>';
             }
-            $act  = '<a class="ybh-pf-sub-act" href="' . esc_url($edit_url) . '">继续编辑</a>';
+            $act  = '<a class="ybh-pf-sub-act" href="' . esc_url($edit_url) . '">' . esc_html(ybh_t('继续编辑')) . '</a>';
         }
 
         $out .= '<li>'
@@ -1170,8 +1190,7 @@ function ybh_profile_submissions_html(int $uid): string
     }
     $out .= '</ul>';
 
-    $out .= '<p class="ybh-pf-hint">未发布的文章点「继续编辑」回到编辑器；'
-          . '审核通过后会自动出现在站点上。</p>';
+    $out .= '<p class="ybh-pf-hint">' . esc_html(ybh_t('未发布的文章点「继续编辑」回到编辑器；审核通过后会自动出现在站点上。')) . '</p>';
 
     return $out;
 }
@@ -1194,7 +1213,7 @@ function ybh_profile_comment_hint(): string
     $u = wp_get_current_user();
     return '<div class="ybh-pf-cmt-hint">'
         . '<img src="' . esc_url(ybh_avatar_build_url((int) $u->ID, 40)) . '" alt="" width="28" height="28" />'
-        . '<span>以 <b>' . esc_html($u->display_name) . '</b> 的身份评论</span>'
-        . '<a href="' . esc_url(ybh_profile_url()) . '">改头像 / 昵称</a>'
+        . '<span>' . ybh_profile_highlight_html('以 %s 的身份评论', $u->display_name) . '</span>'
+        . '<a href="' . esc_url(ybh_profile_url()) . '">' . esc_html(ybh_t('改头像 / 昵称')) . '</a>'
         . '</div>';
 }

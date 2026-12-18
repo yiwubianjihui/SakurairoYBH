@@ -97,7 +97,9 @@ body.ybh-fe-page .ybh-console-hint { display: none !important; }
 body .star-studio .studio-manuscript :is(button,select){padding:6px 8px;min-height:32px;max-width:100%;border:0;border-radius:4px;background:var(--wash);font:inherit;color:var(--pen);cursor:pointer}
 body .star-studio .studio-manuscript select{max-width:min(225px,52%);text-overflow:ellipsis}
 body .star-studio .studio-manuscript select:disabled{cursor:default;color:var(--mute);opacity:.85;background:none;padding-left:0}
-body .ybh-fe.star-studio .studio-manuscript #ybh-fe-count{flex:auto;text-align:right;margin:0;font-variant-numeric:tabular-nums}
+body .ybh-fe.star-studio .studio-stats{display:grid;min-width:0;flex:1 1 190px;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body .ybh-fe.star-studio .studio-manuscript #ybh-fe-count{font:inherit;text-align:inherit;margin:0;white-space:normal}
+body .star-studio #studio-selection{color:var(--pen);font-weight:600;text-decoration:underline var(--brass);text-underline-offset:3px}
 body .star-studio .studio-manuscript #studio-export{background:transparent;color:var(--pen)}
 body .star-studio .studio-manuscript #studio-export:hover{background:var(--wash)}
 .star-studio #studio-local{display:block;text-align:right;color:var(--mute);margin-top:12px;font-size:12px}
@@ -128,7 +130,7 @@ body .ybh-fe.star-studio :is(button,a,select):focus-visible{outline:2px solid va
  body .ybh-fe.star-studio .ybh-fe__acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  body .ybh-fe.star-studio .ybh-fe__acts :is(.ybh-fe__btn,.ybh-fe__side-toggle){width:100%}
  body .ybh-fe.star-studio .ybh-fe__acts:has(#ybh-fe-submit[hidden]) #ybh-fe-save-draft,body .ybh-fe.star-studio.is-reading #studio-preview{grid-column:1/-1}
- body .ybh-fe.star-studio .studio-manuscript #ybh-fe-count{order:3;flex-basis:100%;text-align:left}
+ body .ybh-fe.star-studio .studio-manuscript .studio-stats{order:3;flex-basis:100%;text-align:left}
 }
 
 /* A paper pair for local drafts, old versions and rejected stale saves. */
@@ -182,3 +184,24 @@ body .ybh-fe.star-studio .studio-tabs button[aria-pressed=true]{box-shadow:inset
 body .ybh-fe.star-studio .mce-toolbar-grp :is(.studio-tabs button,.mce-btn button):focus-visible{outline:3px solid var(--brass);outline-offset:-3px}
 body .ybh-fe.star-studio .mce-toolbar{overscroll-behavior-inline:contain}
 @media(max-width:900px){body .ybh-fe.star-studio .studio-tabs button{min-height:44px}}
+
+/* The plus/minus signs remain visible without color. */
+dialog.studio-compare{--cut:#933d2b;--insert:#116550;--cut-bg:#fceee8;--insert-bg:#e4f4ed}
+.dark dialog.studio-compare{--cut:#ffbfad;--insert:#8ce1c9;--cut-bg:#472f31;--insert-bg:#163e3c}
+.studio-compare .sc-summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 14px;padding:0 23px 12px;font:600 14px/1.6 system-ui}
+.studio-compare .sc-remove-note{color:var(--cut)}
+.studio-compare .sc-add-note{color:var(--insert)}
+.studio-compare .sc-title-note,.studio-compare .sc-title-change{text-decoration:underline var(--brass);text-underline-offset:4px}
+.studio-compare .sc-changes{margin-inline-start:auto;box-shadow:none;border:1px solid var(--rule);min-height:40px;padding:5px 10px}
+.studio-compare .sc-changes[aria-pressed=true]{border-color:var(--brass);box-shadow:inset 0 -3px var(--brass)}
+.studio-compare .sc-paper p{position:relative;min-height:1.85em;padding-inline:1.4em .3em}
+.studio-compare .sc-paper .sc-diff-remove{color:var(--cut);background:var(--cut-bg)}
+.studio-compare .sc-paper .sc-diff-add{color:var(--insert);background:var(--insert-bg)}
+.studio-compare p.sc-diff-remove::before,.studio-compare p.sc-diff-add::before{position:absolute;inset-inline-start:.35em;line-height:inherit;font-weight:700}
+.studio-compare p.sc-diff-remove::before{content:'\2212'}
+.studio-compare p.sc-diff-add::before{content:'+'}
+.studio-compare .sc-only .sc-diff-same{display:none}
+@media(max-width:640px){
+ .studio-compare .sc-summary{padding:0 14px 10px;gap:3px 10px;font-size:13px}
+ .studio-compare .sc-changes{min-height:44px}
+}

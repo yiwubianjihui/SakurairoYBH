@@ -50,5 +50,28 @@
     if (!safeCount(n) || !n) return '';
     return n > 99 ? '99+' : String(n);
   }
-  window.YBHInboxModel = Object.freeze({applySnapshot,menuItems,badgeText});
+  // Group by local calendar day. A pair of local midnights can be 23 or 25 hours apart.
+  function groupItems(items, nowIso, timeZone) {
+    if (!Array.isArray(items) || !items.length || typeof nowIso!=='string' || !Number.isFinite(Date.parse(nowIso)) ||
+        typeof timeZone!=='string' || !timeZone.trim()) return [];
+    try {
+      const fmt=new Intl.DateTimeFormat('en-US',{timeZone,calendar:'gregory',numberingSystem:'latn',
+        year:'numeric',month:'2-digit',day:'2-digit'});
+      function day(iso) {
+        const parts={};
+        for(const part of fmt.formatToParts(new Date(iso))) parts[part.type]=Number(part.value);
+        const date=new Date(0);
+        date.setUTCFullYear(parts.year,parts.month-1,parts.day);
+        return date.getTime()/86400000;
+      }
+      const today=day(nowIso);
+      const buckets={today:[],yesterday:[],earlier:[]};
+      for(const item of items) {
+        const delta=today-day(item.createdAt);
+        buckets[delta<=0?'today':delta===1?'yesterday':'earlier'].push(item.id);
+      }
+      return Object.entries(buckets).filter(([,ids])=>ids.length).map(([key,ids])=>({key,ids}));
+    } catch { return []; } // The caller retains the original item order on older browsers.
+  }
+  window.YBHInboxModel = Object.freeze({applySnapshot,menuItems,badgeText,groupItems});
 })();

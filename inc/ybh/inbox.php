@@ -279,7 +279,7 @@ add_action('wp_enqueue_scripts',function(){
     $labels=array();
     foreach (array('站内消息','全部标为已读','暂无消息','查看全部消息','消息加载失败，请重试。','标记失败，请重试。',
         '全部','评论与回复','稿件审核','反馈回复','标为已读','本类标为已读','暂无未读消息','刷新消息',
-        '未读','已读','重试','关闭','上一页','下一页','载入中…','未读消息数：%d') as $key) $labels[$key]=ybh_t($key);
+        '今天','昨天','更早','未读','已读','重试','关闭','上一页','下一页','载入中…','未读消息数：%d') as $key) $labels[$key]=ybh_t($key);
     wp_localize_script('ybh-inbox','YBH_Inbox',array('url'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('ybh_inbox'),
         'all'=>ybh_profile_tab_url('inbox'),'labels'=>$labels));
 },26);

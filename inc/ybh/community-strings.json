@@ -242,9 +242,9 @@
   "站内消息": {
     "zh-Hant": "站內訊息",
     "en": "Site messages",
-    "ja": "サイト内メッセージ",
-    "fr": "Messages du site",
-    "ru": "Сообщения на сайте",
+    "ja": "サイト内通知",
+    "fr": "Messagerie",
+    "ru": "Сообщения сайта",
     "es": "Mensajes del sitio"
   },
   "未读": {
@@ -268,40 +268,40 @@
     "en": "Mark all as read",
     "ja": "すべて既読にする",
     "fr": "Tout marquer comme lu",
-    "ru": "Отметить всё как прочитанное",
-    "es": "Marcar todo como leído"
+    "ru": "Отметить всё прочитанным",
+    "es": "Marcar todo leído"
   },
   "暂无消息": {
     "zh-Hant": "暫無訊息",
     "en": "No messages yet",
-    "ja": "メッセージはまだありません",
-    "fr": "Aucun message pour l'instant",
+    "ja": "メッセージはありません",
+    "fr": "Aucun message",
     "ru": "Сообщений пока нет",
-    "es": "Aún no hay mensajes"
+    "es": "No hay mensajes"
   },
   "查看全部消息": {
     "zh-Hant": "查看全部訊息",
     "en": "View all messages",
-    "ja": "すべてのメッセージを見る",
-    "fr": "Voir tous les messages",
-    "ru": "Посмотреть все сообщения",
-    "es": "Ver todos los mensajes"
+    "ja": "メッセージ一覧",
+    "fr": "Tous les messages",
+    "ru": "Все сообщения",
+    "es": "Todos los mensajes"
   },
   "消息加载失败，请重试。": {
     "zh-Hant": "訊息載入失敗，請重試。",
-    "en": "Couldn't load your messages. Please try again.",
-    "ja": "メッセージを読み込めませんでした。もう一度お試しください。",
-    "fr": "Impossible de charger les messages. Veuillez réessayer.",
-    "ru": "Не удалось загрузить сообщения. Повторите попытку.",
-    "es": "No se pudieron cargar los mensajes. Inténtalo de nuevo."
+    "en": "Couldn't load messages. Try again.",
+    "ja": "メッセージを読み込めません。再試行してください。",
+    "fr": "Impossible de charger les messages. Réessayez.",
+    "ru": "Не удалось загрузить сообщения. Повторите.",
+    "es": "Error al cargar los mensajes. Reinténtalo."
   },
   "标记失败，请重试。": {
     "zh-Hant": "標記失敗，請重試。",
-    "en": "Couldn't update the status. Please try again.",
-    "ja": "状態を更新できませんでした。もう一度お試しください。",
-    "fr": "Impossible de mettre à jour le statut. Veuillez réessayer.",
-    "ru": "Не удалось изменить статус. Повторите попытку.",
-    "es": "No se pudo cambiar el estado. Inténtalo de nuevo."
+    "en": "Couldn't update status. Try again.",
+    "ja": "状態を更新できません。再試行してください。",
+    "fr": "Impossible de changer le statut. Réessayez.",
+    "ru": "Не удалось изменить статус. Повторите.",
+    "es": "No se pudo cambiar el estado. Reinténtalo."
   },
   "有人评论了你的文章。": {
     "zh-Hant": "有人評論了你的文章。",
@@ -483,7 +483,7 @@
     "zh-Hant": "依序播放",
     "en": "In order",
     "ja": "順番に再生",
-    "fr": "Dans l’ordre",
+    "fr": "Séquentiel",
     "ru": "По порядку",
     "es": "En orden"
   },
@@ -497,11 +497,11 @@
   },
   "暂时无法播放，请重试或切换曲目。": {
     "zh-Hant": "暫時無法播放，請重試或切換曲目。",
-    "en": "Can’t play this track right now. Try again or choose another track.",
-    "ja": "現在この曲を再生できません。もう一度試すか、別の曲を選んでください。",
-    "fr": "Lecture impossible pour le moment. Réessayez ou choisissez une autre piste.",
-    "ru": "Сейчас воспроизведение недоступно. Повторите попытку или выберите другой трек.",
-    "es": "No se puede reproducir esta pista ahora. Vuelve a intentarlo o elige otra."
+    "en": "Can’t play this track now. Try again or choose another.",
+    "ja": "この曲を再生できません。もう一度試すか、別の曲を選んでください。",
+    "fr": "Lecture impossible pour le moment. Réessayez ou changez de piste.",
+    "ru": "Воспроизведение недоступно. Повторите или выберите другой трек.",
+    "es": "No se puede reproducir esta pista. Reinténtalo o elige otra."
   },
   "我的反馈": {
     "zh-Hant": "我的回饋",
@@ -514,7 +514,7 @@
   "提交反馈": {
     "zh-Hant": "送出回饋",
     "en": "Send feedback",
-    "ja": "フィードバックを送信",
+    "ja": "フィードバック送信",
     "fr": "Envoyer un retour",
     "ru": "Отправить отзыв",
     "es": "Enviar comentarios"
@@ -641,19 +641,19 @@
   },
   "联系方式（选填）": {
     "zh-Hant": "聯絡方式（選填）",
-    "en": "Contact details (optional)",
+    "en": "Contact (optional)",
     "ja": "連絡先（任意）",
-    "fr": "Coordonnées (facultatif)",
-    "ru": "Контакты (необязательно)",
+    "fr": "Contact (facultatif)",
+    "ru": "Контакты (по желанию)",
     "es": "Contacto (opcional)"
   },
   "邮箱 / QQ / 微信，愿意被回复就填": {
-    "zh-Hant": "電子郵件、QQ 或微信，若想收到回覆請填寫",
-    "en": "Email, QQ or WeChat if you’d like a reply",
-    "ja": "返信をご希望の場合はメール、QQ、WeChat のいずれかを入力",
-    "fr": "E-mail, QQ ou WeChat si vous souhaitez une réponse",
+    "zh-Hant": "電子郵件、QQ 或微信，想收到回覆再填",
+    "en": "Email, QQ or WeChat to get a reply",
+    "ja": "返信希望の方はメール、QQ、WeChat を入力",
+    "fr": "E-mail, QQ ou WeChat pour une réponse",
     "ru": "Почта, QQ или WeChat для ответа",
-    "es": "Correo, QQ o WeChat si quieres una respuesta"
+    "es": "Correo, QQ o WeChat para una respuesta"
   },
   "内容": {
     "zh-Hant": "內容",
@@ -665,19 +665,19 @@
   },
   "越具体越好：哪个页面、什么操作、期望什么": {
     "zh-Hant": "請說明是哪一頁、做了什麼、預期會怎樣",
-    "en": "Which page were you on? What did you do and what did you expect?",
-    "ja": "どのページで何をしたか、期待した結果もお書きください。",
-    "fr": "Indiquez la page, l’action effectuée et le résultat attendu.",
-    "ru": "Уточните страницу, ваши действия и ожидаемый результат.",
-    "es": "Indica en qué página estabas, qué hiciste y qué esperabas."
+    "en": "Tell us the page, what you did, and what you expected.",
+    "ja": "ページ、操作、期待した結果をご記入ください。",
+    "fr": "Indiquez la page, l’action et le résultat attendu.",
+    "ru": "Укажите страницу, действие и ожидаемый результат.",
+    "es": "Indica la página, qué hiciste y qué esperabas."
   },
   "你刚提交过一条，请稍等几分钟再发下一条。": {
     "zh-Hant": "你剛送出一則回饋，請稍等幾分鐘再送出下一則。",
-    "en": "You just sent feedback. Wait a few minutes before sending another message.",
-    "ja": "フィードバックを送信したばかりです。次の送信まで数分お待ちください。",
-    "fr": "Vous venez d’envoyer un retour. Attendez quelques minutes avant d’en envoyer un autre.",
-    "ru": "Вы только что отправили обращение. Подождите несколько минут перед следующей отправкой.",
-    "es": "Acabas de enviar un comentario. Espera unos minutos antes de enviar otro."
+    "en": "You just sent feedback. Wait a few minutes before your next one.",
+    "ja": "送信したばかりです。次の送信まで数分お待ちください。",
+    "fr": "Retour envoyé. Attendez quelques minutes avant le suivant.",
+    "ru": "Вы только что отправили обращение. Подождите несколько минут.",
+    "es": "Comentario enviado. Espera unos minutos antes de otro."
   },
   "内容不能为空。": {
     "zh-Hant": "內容不可空白。",
@@ -689,19 +689,19 @@
   },
   "页面已过期，请刷新后重试。": {
     "zh-Hant": "頁面已過期，請重新整理後重試。",
-    "en": "This page has expired. Refresh it and try again.",
-    "ja": "ページの有効期限が切れました。再読み込みしてお試しください。",
-    "fr": "Cette page a expiré. Actualisez-la et réessayez.",
-    "ru": "Срок действия страницы истёк. Обновите её и повторите попытку.",
-    "es": "La página ha caducado. Actualízala e inténtalo de nuevo."
+    "en": "Page expired. Refresh and try again.",
+    "ja": "ページの有効期限が切れました。再読み込みしてください。",
+    "fr": "Page expirée. Actualisez et réessayez.",
+    "ru": "Страница устарела. Обновите её и повторите попытку.",
+    "es": "Página caducada. Actualiza e inténtalo de nuevo."
   },
   "内容太长了（上限 5000 字）。": {
     "zh-Hant": "內容過長（上限 5000 字）。",
-    "en": "The message is too long. Use at most 5000 characters.",
-    "ja": "内容が長すぎます。5000 文字以内で入力してください。",
-    "fr": "Message trop long. Limitez-vous à 5000 caractères.",
-    "ru": "Сообщение слишком длинное. Максимум 5000 символов.",
-    "es": "El mensaje es demasiado largo. Usa un máximo de 5000 caracteres."
+    "en": "Message too long. Use at most 5000 characters.",
+    "ja": "内容が長すぎます。5000 文字以内にしてください。",
+    "fr": "Message trop long. 5000 caractères max.",
+    "ru": "Сообщение длиннее 5000 символов.",
+    "es": "Mensaje demasiado largo. Máximo: 5000 caracteres."
   },
   "提交失败，请稍后再试。": {
     "zh-Hant": "送出失敗，請稍後再試。",
@@ -942,5 +942,149 @@
     "fr": "Couper le son",
     "ru": "Без звука",
     "es": "Silenciar"
+  },
+  "今天": {
+    "zh-Hant": "今天",
+    "en": "Today",
+    "ja": "今日",
+    "fr": "Aujourd’hui",
+    "ru": "Сегодня",
+    "es": "Hoy"
+  },
+  "昨天": {
+    "zh-Hant": "昨天",
+    "en": "Yesterday",
+    "ja": "昨日",
+    "fr": "Hier",
+    "ru": "Вчера",
+    "es": "Ayer"
+  },
+  "更早": {
+    "zh-Hant": "更早",
+    "en": "Earlier",
+    "ja": "それ以前",
+    "fr": "Plus tôt",
+    "ru": "Ранее",
+    "es": "Anteriores"
+  },
+  "联系方式最多 120 个字符。": {
+    "zh-Hant": "聯絡方式最多 120 個字元。",
+    "en": "Contact details must be 120 characters or fewer.",
+    "ja": "連絡先は120文字以内で入力してください。",
+    "fr": "Coordonnées limitées à 120 caractères.",
+    "ru": "Контактные данные не должны превышать 120 символов.",
+    "es": "Máximo 120 caracteres de contacto."
+  },
+  "全文": {
+    "zh-Hant": "全文",
+    "en": "Full text",
+    "ja": "全文",
+    "fr": "Texte entier",
+    "ru": "Весь текст",
+    "es": "Texto completo"
+  },
+  "选区": {
+    "zh-Hant": "選取範圍",
+    "en": "Selection",
+    "ja": "選択範囲",
+    "fr": "Sélection",
+    "ru": "Выделение",
+    "es": "Selección"
+  },
+  "汉字": {
+    "zh-Hant": "漢字",
+    "en": "Han characters",
+    "ja": "漢字",
+    "fr": "sinogrammes",
+    "ru": "иероглифов",
+    "es": "sinogramas"
+  },
+  "标题有变化": {
+    "zh-Hant": "標題有變更",
+    "en": "Title changed",
+    "ja": "タイトルの変更あり",
+    "fr": "Titre modifié",
+    "ru": "Заголовок изменён",
+    "es": "Título modificado"
+  },
+  "仅看差异": {
+    "zh-Hant": "只看差異",
+    "en": "Changes only",
+    "ja": "差分のみ",
+    "fr": "Différences seules",
+    "ru": "Только изменения",
+    "es": "Solo cambios"
+  },
+  "正文文字相同": {
+    "zh-Hant": "內文文字相同",
+    "en": "Body text is identical",
+    "ja": "本文の文字に変更なし",
+    "fr": "Le texte est identique",
+    "ru": "Текст совпадает",
+    "es": "El texto es idéntico"
+  },
+  "篇幅较长，已省略逐段对比。": {
+    "zh-Hant": "篇幅較長，已略過逐段比對。",
+    "en": "Paragraph comparison skipped for long drafts.",
+    "ja": "長文のため段落ごとの比較を省略しました。",
+    "fr": "Comparaison par paragraphe omise en raison de la longueur.",
+    "ru": "Текст слишком длинный для сравнения по абзацам.",
+    "es": "Se omite la comparación por párrafos por la extensión del texto."
+  },
+  "移除 %d 段": {
+    "zh-Hant": "移除 %d 段",
+    "en": "Paragraphs removed · %d",
+    "ja": "削除 %d 段落",
+    "fr": "Paragraphes supprimés · %d",
+    "ru": "Удалено абзацев · %d",
+    "es": "Párrafos eliminados · %d"
+  },
+  "新增 %d 段": {
+    "zh-Hant": "新增 %d 段",
+    "en": "Paragraphs added · %d",
+    "ja": "追加 %d 段落",
+    "fr": "Paragraphes ajoutés · %d",
+    "ru": "Добавлено абзацев · %d",
+    "es": "Párrafos añadidos · %d"
+  },
+  "%d 段": {
+    "zh-Hant": "%d 段",
+    "en": "Paragraphs · %d",
+    "ja": "%d 段落",
+    "fr": "Paragraphes · %d",
+    "ru": "Абзацев · %d",
+    "es": "Párrafos · %d"
+  },
+  "浏览器阻止了播放，请允许后重试。": {
+    "zh-Hant": "瀏覽器已阻擋播放，請允許後重試。",
+    "en": "Your browser blocked playback. Allow it and retry.",
+    "ja": "ブラウザーで再生を許可し、もう一度お試しください。",
+    "fr": "Votre navigateur bloque la lecture. Autorisez-la et réessayez.",
+    "ru": "Браузер блокирует звук. Разрешите воспроизведение и повторите попытку.",
+    "es": "El navegador bloqueó la reproducción. Permítela y vuelve a intentarlo."
+  },
+  "网络中断，请检查连接后重试。": {
+    "zh-Hant": "網路中斷，請檢查連線後重試。",
+    "en": "Connection lost. Check your network and retry.",
+    "ja": "接続が切れました。ネットワークを確認して再試行してください。",
+    "fr": "Connexion perdue. Vérifiez le réseau et réessayez.",
+    "ru": "Связь прервалась. Проверьте подключение и повторите попытку.",
+    "es": "Se perdió la conexión. Revisa tu red e inténtalo de nuevo."
+  },
+  "音频解码失败，请重试或换一首。": {
+    "zh-Hant": "音訊解碼失敗，請重試或換一首。",
+    "en": "Audio decoding failed. Retry or choose another track.",
+    "ja": "音声をデコードできませんでした。再試行するか、別の曲を選んでください。",
+    "fr": "Décodage audio impossible. Réessayez ou changez de piste.",
+    "ru": "Не удалось декодировать звук. Повторите попытку или выберите другой трек.",
+    "es": "No se pudo decodificar el audio. Reintenta o cambia de pista."
+  },
+  "音源不可用或格式不受支持，请换一首。": {
+    "zh-Hant": "音源無法使用或格式不受支援，請換一首。",
+    "en": "Audio unavailable or format unsupported. Try another track.",
+    "ja": "音源が見つからないか、非対応の形式です。別の曲を選んでください。",
+    "fr": "Piste indisponible ou format non pris en charge. Choisissez une autre piste.",
+    "ru": "Трек недоступен или формат не поддерживается. Выберите другой трек.",
+    "es": "Audio no disponible o formato incompatible. Elige otra pista."
   }
 }

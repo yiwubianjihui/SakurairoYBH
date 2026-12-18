@@ -52,8 +52,11 @@ add_action('wp_enqueue_scripts',function(){
     if (!$tracks || is_feed()) return;
     wp_enqueue_style('ybh-listening',get_template_directory_uri().'/css/ybh-listening.css',array(),ybh_asset_ver('css/ybh-listening.css'));
     wp_enqueue_script('ybh-queue-model',get_template_directory_uri().'/js/ybh-queue-model.js',array(),ybh_asset_ver('js/ybh-queue-model.js'),true);
-    wp_enqueue_script('ybh-listening',get_template_directory_uri().'/js/ybh-listening.js',array('ybh-queue-model'),ybh_asset_ver('js/ybh-listening.js'),true);
+    wp_enqueue_script('ybh-playback-model',get_template_directory_uri().'/js/ybh-playback-model.js',array(),ybh_asset_ver('js/ybh-playback-model.js'),true);
+    wp_enqueue_script('ybh-listening',get_template_directory_uri().'/js/ybh-listening.js',array('ybh-queue-model','ybh-playback-model'),ybh_asset_ver('js/ybh-listening.js'),true);
     $words=array();
-    foreach(array('站内音乐','播放','暂停','上一首','下一首','折叠','播放进度','静音','音量','歌单','顺序播放','随机播放','暂时无法播放，请重试或切换曲目。') as $key) $words[$key]=ybh_t($key);
+    foreach(array('站内音乐','播放','暂停','上一首','下一首','折叠','播放进度','静音','音量','歌单','顺序播放','随机播放',
+        '重试','载入中…','浏览器阻止了播放，请允许后重试。','网络中断，请检查连接后重试。','音频解码失败，请重试或换一首。','音源不可用或格式不受支持，请换一首。',
+        '暂时无法播放，请重试或切换曲目。') as $key) $words[$key]=ybh_t($key);
     wp_localize_script('ybh-listening','YBH_Listening',array('tracks'=>$tracks,'mode'=>iro_opt('aplayer_order','list'),'labels'=>$words));
 },35);

@@ -1208,12 +1208,10 @@ function comment_mail_notify($comment_id)
         }
         $args = ybh_comment_mail_args($locale, $parent, $comment,
             get_the_title($comment->comment_post_ID), get_comment_link($comment));
-        $subject = $args['subject'];
-        $message = ybh_mail_html($args);
 
         $from = 'From: "' . get_option('blogname') . "\" <$wp_email>";
         $headers = "$from\nContent-Type: text/html; charset=" . get_option('blog_charset') . "\n";
-        wp_mail($to, $subject, $message, $headers);
+        ybh_send_notice($to, $args, $headers);
     }
 }
 // Wait for private-message and notification preferences to be recorded.

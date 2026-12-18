@@ -165,13 +165,36 @@
     if(saved)byId('studio-local').hidden=true;
   }
 
+  function statLine(scope, stats) {
+    return label(scope)+' '+stats.chars+' '+label('字')+' · '+stats.han+' '+label('汉字')+
+      (stats.minutes ? ' · '+stats.minutes+' '+label('分钟') : '');
+  }
+
+  function updateSelection() {
+    var output=byId('studio-selection');
+    if (!ed || !output || !window.YBHManuscript) return;
+    var text='';
+    try {
+      var range=ed.selection.getRng();
+      if (range && !range.collapsed) text=ed.selection.getContent({format:'text'}) || range.toString();
+    } catch (e) { /* A toolbar or a dialog may own the focus. */ }
+    var stats=window.YBHManuscript.writingStats('',text).selection;
+    output.hidden=!stats;
+    output.textContent=stats ? statLine('选区',stats) : '';
+  }
+
   function updateCount() {
-    if (!countEl) { return; }
-    var text = '';
-    try { text = ed.getContent({ format: 'text' }); } catch (e) { text = ''; }
-    text = String(text).replace(/\u00a0/g, ' ').replace(/[\s\u200b\ufeff]/g, '');
-    var n=Array.from(text).length;
-    countEl.textContent=n+' '+label('字')+(n ? ' · '+Math.ceil(n/400)+' '+label('分钟') : '');
+    if (!ed || !countEl) return;
+    var text;
+    try { text=ed.getContent({format:'text'}); } catch (e) { return; }
+    if (window.YBHManuscript) {
+      countEl.textContent=statLine('全文',window.YBHManuscript.writingStats(text).full);
+      updateSelection();
+    } else {
+      // Cached editor shells may still use the original text counter.
+      var n=Array.from(String(text).replace(/[\s\u200b\ufeff]/g,'')).length;
+      countEl.textContent=n+' '+label('字')+(n ? ' · '+Math.ceil(n/400)+' '+label('分钟') : '');
+    }
     refreshOutline();
   }
 
@@ -337,8 +360,23 @@
       if (!busy) { setStatus('有未保存的修改', 'warn'); }
       scheduleCount();
     });
-    ed.on('keyup', scheduleCount);
-    ed.on('SetContent', scheduleCount);
+    ed.on('SetContent undo redo', scheduleCount);
+    // Selecting text never changes the draft. Keep selection scans independent of long full-text scans.
+    if (byId('studio-selection') && window.YBHManuscript) {
+      var selectionTimer;
+      function scheduleSelection() {
+        clearTimeout(selectionTimer);
+        selectionTimer=setTimeout(updateSelection,100);
+      }
+      var frameDocument=ed.getDoc();
+      frameDocument.addEventListener('selectionchange',scheduleSelection);
+      ed.on('SelectionChange mouseup touchend keyup',scheduleSelection);
+      ed.on('remove',function(){
+        clearTimeout(selectionTimer);
+        clearTimeout(countTimer);
+        frameDocument.removeEventListener('selectionchange',scheduleSelection);
+      });
+    }
 
     /* Ctrl+S：iframe 内的按键由 js/ybh-editor.js 转发到宿主；
        外层文档（标题框、侧栏）再补一层。 */

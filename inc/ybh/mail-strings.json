@@ -1,0 +1,162 @@
+{
+  "投稿审核结果": {
+    "zh-Hant": "投稿審核結果",
+    "en": "Submission review result",
+    "ja": "投稿審査の結果",
+    "fr": "Résultat de l'examen de la soumission",
+    "ru": "Результат проверки работы",
+    "es": "Resultado de la evaluación del envío"
+  },
+  "改稿审核结果": {
+    "zh-Hant": "改稿審核結果",
+    "en": "Revision review result",
+    "ja": "修正審査の結果",
+    "fr": "Résultat de l'examen de la révision",
+    "ru": "Результат проверки правки",
+    "es": "Resultado de la evaluación de la revisión"
+  },
+  "作品标题": {
+    "zh-Hant": "作品標題",
+    "en": "Work title",
+    "ja": "作品タイトル",
+    "fr": "Titre de l'œuvre",
+    "ru": "Название работы",
+    "es": "Título de la obra"
+  },
+  "下一步": {
+    "zh-Hant": "下一步",
+    "en": "Next step",
+    "ja": "次のステップ",
+    "fr": "Étape suivante",
+    "ru": "Следующий шаг",
+    "es": "Siguiente paso"
+  },
+  "登录后查看稿件，修改后可以再次提交。": {
+    "zh-Hant": "登入後查看稿件，修改後可以再次提交。",
+    "en": "Log in to view your submission. You can resubmit it after editing.",
+    "ja": "ログインして原稿を確認してください。修正後、再提出できます。",
+    "fr": "Connectez-vous pour consulter votre texte. Vous pourrez le soumettre à nouveau après modification.",
+    "ru": "Войдите, чтобы открыть рукопись. После правок её можно отправить снова.",
+    "es": "Inicia sesión para ver tu envío. Puedes volver a enviarlo después de corregirlo."
+  },
+  "作品会在预定时间公开。": {
+    "zh-Hant": "作品會在預定時間公開。",
+    "en": "Your work will be published at the scheduled time.",
+    "ja": "作品は予定された時刻に公開されます。",
+    "fr": "L'œuvre sera publiée à l'heure prévue.",
+    "ru": "Работа будет опубликована в запланированное время.",
+    "es": "La obra se publicará a la hora prevista."
+  },
+  "作品已公开，可前往文章页阅读。": {
+    "zh-Hant": "作品已公開，可前往文章頁閱讀。",
+    "en": "Your work is now published. Go to the article page to read it.",
+    "ja": "作品は公開されました。記事ページでお読みいただけます。",
+    "fr": "L'œuvre est en ligne. Rendez-vous sur la page de l'article pour la lire.",
+    "ru": "Работа опубликована. Её можно прочитать на странице статьи.",
+    "es": "La obra ya está publicada. Puedes leerla en la página del artículo."
+  },
+  "此邮件由系统自动发送，请勿直接回复。": {
+    "zh-Hant": "此郵件由系統自動寄送，請勿直接回覆。",
+    "en": "This email was sent automatically by the system. Please do not reply directly.",
+    "ja": "このメールはシステムから自動送信されています。直接返信しないでください。",
+    "fr": "Cet e-mail est envoyé automatiquement par le système. Merci de ne pas y répondre directement.",
+    "ru": "Это письмо отправлено системой автоматически. Не отвечайте на него напрямую.",
+    "es": "Este correo se envía automáticamente por el sistema. No respondas directamente."
+  },
+  "确认更换邮箱": {
+    "zh-Hant": "確認更換信箱",
+    "en": "Confirm email change",
+    "ja": "メールアドレスの変更を確認",
+    "fr": "Confirmer le changement d'adresse e-mail",
+    "ru": "Подтвердите смену почты",
+    "es": "Confirma el cambio de correo"
+  },
+  "你好，%s。我们收到了更换账号邮箱的请求。": {
+    "zh-Hant": "你好，%s。我們收到了更換帳號信箱的請求。",
+    "en": "Hello, %s. We received a request to change the email address on your account.",
+    "ja": "%s さん、こんにちは。アカウントのメールアドレス変更リクエストを受け付けました。",
+    "fr": "Bonjour %s, nous avons reçu une demande de modification de l'adresse e-mail de votre compte.",
+    "ru": "Здравствуйте, %s! Мы получили запрос на изменение адреса почты вашего аккаунта.",
+    "es": "Hola, %s. Hemos recibido una solicitud para cambiar el correo de tu cuenta."
+  },
+  "确认后": {
+    "zh-Hant": "確認後",
+    "en": "After you confirm",
+    "ja": "確認後",
+    "fr": "Après confirmation",
+    "ru": "После подтверждения",
+    "es": "Tras confirmar"
+  },
+  "登录与通知邮件都会使用新邮箱。请在 24 小时内确认。": {
+    "zh-Hant": "登入與通知郵件都會使用新信箱。請在 24 小時內確認。",
+    "en": "You will use the new email to sign in and receive notifications. Please confirm within 24 hours.",
+    "ja": "ログインと通知メールには新しいメールアドレスが使われます。24 時間以内に確認してください。",
+    "fr": "La connexion et les notifications utiliseront la nouvelle adresse e-mail. Merci de confirmer dans les 24 heures.",
+    "ru": "Новый адрес будет использоваться для входа и уведомлений. Подтвердите его в течение 24 часов.",
+    "es": "Iniciarás sesión y recibirás las notificaciones en el nuevo correo. Confírmalo en un plazo de 24 horas."
+  },
+  "如果不是你本人操作": {
+    "zh-Hant": "如果不是你本人操作",
+    "en": "If you didn't request this",
+    "ja": "ご本人の操作でない場合",
+    "fr": "Si vous n'êtes pas à l'origine de cette demande",
+    "ru": "Если это были не вы",
+    "es": "Si no solicitaste este cambio"
+  },
+  "请忽略这封邮件，邮箱不会改变。建议检查账号安全。": {
+    "zh-Hant": "請忽略這封郵件，信箱不會改變。建議檢查帳號安全。",
+    "en": "You can ignore this email. Your email address will stay the same. We recommend checking your account security.",
+    "ja": "このメールは無視してください。メールアドレスは変更されません。アカウントのセキュリティ確認をおすすめします。",
+    "fr": "Vous pouvez ignorer cet e-mail ; votre adresse ne changera pas. Nous vous conseillons de vérifier la sécurité de votre compte.",
+    "ru": "Просто проигнорируйте это письмо — адрес не изменится. Рекомендуем проверить безопасность аккаунта.",
+    "es": "Puedes ignorar este correo; la dirección no cambiará. Te recomendamos revisar la seguridad de tu cuenta."
+  },
+  "你在 [%s] 的留言有了回应": {
+    "zh-Hant": "你在 [%s] 的留言有了回應",
+    "en": "Your comment on [%s] received a reply",
+    "ja": "[%s] でのあなたのコメントに返信が届きました",
+    "fr": "Votre commentaire sur [%s] a reçu une réponse",
+    "ru": "Ваш комментарий на [%s] получил ответ",
+    "es": "Tu comentario en [%s] ha recibido una respuesta"
+  },
+  "评论回复通知": {
+    "zh-Hant": "評論回覆通知",
+    "en": "Comment reply notification",
+    "ja": "コメント返信のお知らせ",
+    "fr": "Notification de réponse à un commentaire",
+    "ru": "Уведомление об ответе на комментарий",
+    "es": "Notificación de respuesta a tu comentario"
+  },
+  "尊敬的 %s，您有一条来自 %s 的回复。": {
+    "zh-Hant": "尊敬的 %s，您有一則來自 %s 的回覆。",
+    "en": "Dear %s, you have a reply from %s.",
+    "ja": "%s 様、%s から返信が届いています。",
+    "fr": "Bonjour %s, vous avez reçu une réponse de %s.",
+    "ru": "Здравствуйте, %s! У вас есть ответ от %s.",
+    "es": "Hola, %s: tienes una respuesta de %s."
+  },
+  "您在文章《%s》上发表的评论：": {
+    "zh-Hant": "您在文章《%s》上發表的評論：",
+    "en": "Your comment on the article \"%s\":",
+    "ja": "記事「%s」へのあなたのコメント：",
+    "fr": "Votre commentaire sur l'article « %s » :",
+    "ru": "Ваш комментарий к статье «%s»:",
+    "es": "Tu comentario en el artículo «%s»:"
+  },
+  "%s 给您的回复：": {
+    "zh-Hant": "%s 給您的回覆：",
+    "en": "Reply from %s:",
+    "ja": "%s さんからの返信：",
+    "fr": "Réponse de %s :",
+    "ru": "Ответ от %s:",
+    "es": "Respuesta de %s:"
+  },
+  "查看完整对话": {
+    "zh-Hant": "查看完整對話",
+    "en": "View the full conversation",
+    "ja": "会話全体を見る",
+    "fr": "Voir la conversation complète",
+    "ru": "Открыть всю переписку",
+    "es": "Ver la conversación completa"
+  }
+}

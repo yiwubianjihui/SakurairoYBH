@@ -39,6 +39,51 @@ function ybh_mail_html($args) {
     return strtr($template,$values);
 }
 
+// Build the alternative part from the same raw fields, never by stripping rendered HTML.
+function ybh_mail_text($args) {
+    if (!is_array($args)) return null;
+    $required=array('brand','headline','intro','actionLabel','actionUrl');
+    $values=array();
+    foreach (array_merge($required,array('firstLabel','first','secondLabel','second','footer')) as $key) {
+        if (array_key_exists($key,$args) && !is_string($args[$key])) return null;
+        $v=str_replace(array("\r\n","\r"),"\n",$args[$key]??'');
+        $v=preg_replace('/^[\p{Z}\x09-\x0D\x{FEFF}]+|[\p{Z}\x09-\x0D\x{FEFF}]+$/u','',$v);
+        if ($v===null || ($v==='' && in_array($key,$required,true))) return null;
+        $values[$key]=$v;
+    }
+    $url=$values['actionUrl'];
+    if (strpos($url,'https://www.yibianhui.cn/')!==0 || strpos($url,'\\')!==false ||
+        preg_match('/[\s\x00-\x1f\x7f-\x{009F}\x{FEFF}]/u',$url)) return null;
+    $parts=array($values['brand'].' / '.$values['headline'],$values['intro']);
+    foreach (array('first','second') as $key) {
+        $label=$values[$key.'Label'];
+        if ($values[$key]!=='') $parts[]=($label===''?'':$label."\n").$values[$key];
+    }
+    $parts[]=$values['actionLabel']."\n".$url;
+    if ($values['footer']!=='') $parts[]=$values['footer'];
+    return implode("\n\n",$parts)."\n";
+}
+
+function ybh_send_notice($to,$args,$headers=array('Content-Type: text/html; charset=UTF-8')) {
+    $args+=array('brand'=>wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES));
+    $html=ybh_mail_html($args);
+    $plain=ybh_mail_text($args);
+    $subject=$args['subject'];
+    if ($plain===null) return wp_mail($to,$subject,$html,$headers);
+    // wp_mail reuses a mailer, and other plugins can send a nested message during delivery.
+    $attach=static function($mailer)use($to,$html,$plain,$subject){
+        $recipients=$mailer->getToAddresses();
+        if (count($recipients)===1 && strcasecmp($recipients[0][0],$to)===0 &&
+            $mailer->Body===$html && $mailer->Subject===$subject) $mailer->AltBody=$plain;
+    };
+    add_action('phpmailer_init',$attach,5);
+    try {
+        return wp_mail($to,$subject,$html,$headers);
+    } finally {
+        remove_action('phpmailer_init',$attach,5);
+    }
+}
+
 // Translate a whole message for its recipient. Never use the reviewing editor's session language.
 // A partial translation must not produce mixed-language instructions or mismatched placeholders.
 function ybh_mail_copy($locale,$fields,$fallback=array()) {
@@ -47,7 +92,13 @@ function ybh_mail_copy($locale,$fields,$fallback=array()) {
     if ($code==='zh') $code=preg_match('/^zh-(TW|HK|MO|Hant)\\b/i',$locale)?'zh-Hant':'zh-Hans';
     $fields['footer']='此邮件由系统自动发送，请勿直接回复。';
     if ($code!=='zh-Hans' && in_array($code,array('zh-Hant','en','ja','fr','ru','es'),true)) {
-        $catalog=ybh_writing_strings();
+        // Do not ship the mail catalog to the browser as writing-room labels.
+        static $catalog;
+        if (!isset($catalog)) {
+            $file=__DIR__.'/mail-strings.json';
+            $mail=is_readable($file) ? json_decode(file_get_contents($file),true) : null;
+            $catalog=(is_array($mail)?$mail:array())+ybh_writing_strings();
+        }
         $translated=array();
         foreach ($fields as $key=>$source) {
             $text=$catalog[$source][$code]??'';
@@ -124,8 +175,7 @@ add_action('ybh_review_delivery',function($uid,$kind,$post){
     $user=get_userdata($uid);
     if (!$user || !is_email($user->user_email) || !apply_filters('ybh_review_mail_enabled',true,$uid,$post)) return;
     $args=ybh_review_mail_args($kind,$post,get_user_locale($user));
-    wp_mail($user->user_email,$args['subject'],
-        ybh_mail_html($args),array('Content-Type: text/html; charset=UTF-8'));
+    ybh_send_notice($user->user_email,$args);
 },10,3);
 
 // Keep the examples on the same render path as real notifications. Never create a confirmation token.
@@ -168,6 +218,10 @@ function ybh_mail_preview_page() {
     echo '</select></label> <button class="button button-primary">查看预览</button></form>';
     if ($data['lang']!==$lang) echo '<p>所选语言的译文尚不完整，本封邮件使用简体中文。</p>';
     echo '<h2>'.esc_html($data['subject']).'</h2>';
+    $plain=ybh_mail_text($data+array('brand'=>get_bloginfo('name')));
+    if ($plain!==null) {
+        echo '<details><summary>查看纯文本正文</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'.esc_html($plain).'</pre></details>';
+    }
     echo '<iframe sandbox title="'.esc_attr($labels[$sample]).'" style="border:0;width:100%;max-width:720px;height:660px;display:block;margin:18px 0" srcdoc="'.htmlspecialchars(ybh_mail_html($data),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'"></iframe></div>';
 }
 add_action('admin_menu',function(){
