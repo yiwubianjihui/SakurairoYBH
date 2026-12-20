@@ -331,10 +331,10 @@ function ybh_lang_pill_button()
     $cur = ybh_current_language();
     return '<button type="button" class="ybh-lang-pill" id="ybh-lang-pill-btn"'
         . ' aria-haspopup="true" aria-expanded="false" aria-controls="ybh-lang-pop"'
-        . ' title="' . esc_attr(ybh_t('语言')) . '：' . esc_attr(ybh_language_label($cur)) . '">'
-        . '<i class="fa-solid fa-language" aria-hidden="true"></i>'
+        . ' title="' . esc_attr(ybh_t('切换语言')) . ' · ' . esc_attr(ybh_language_label($cur)) . '">'
+        . ybh_journal_icon('language')
         // 「文A」这个图标本身就是"语言"的通行符号；无障碍文案另给
-        . '<span class="screen-reader-text">' . esc_html(ybh_t('语言')) . '</span>'
+        . '<span class="screen-reader-text">' . esc_html(ybh_t('切换语言')) . '</span>'
         . '</button>';
 }
 

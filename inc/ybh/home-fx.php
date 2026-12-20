@@ -158,9 +158,22 @@ add_action('wp_head', function () {
     if (!ybh_home_fx_is_home()) {
         return;
     }
-    echo '<script>(function(d){var h=d.documentElement;h.className+='
-        . "' fx-js';setTimeout(function(){h.className+=' fx-js-deadline'},3000)"
-        . '})(document)</script>' . "\n";
+    ?>
+    <script>(function (d) {
+        var h = d.documentElement;
+        h.className += ' fx-js';
+        setTimeout(function () { h.className += ' fx-js-deadline'; }, 3000);
+        // Keep keyboard focus with the section that the scroll-spy has just revealed.
+        d.addEventListener('click', function (event) {
+            if (event.detail !== 0) return;
+            var link = event.target.closest('.fx-secnav-item[href^="#"]');
+            var target = link && d.getElementById(link.hash.slice(1));
+            if (!target) return;
+            if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+            target.focus({ preventScroll: true });
+        });
+    })(document)</script>
+    <?php
 }, 1);
 
 /** 背景层（默认关闭，见文件头） */
@@ -422,8 +435,12 @@ function ybh_render_home_secnav()
     $order = iro_opt('homepage_components', array()) ?: array();
     $titles = array('categories' => '墨境九野', 'collections' => '辑刊连载', 'latest' => '新笺履痕');
     foreach ($order as $component) {
-        if ('exhibition' === $component && function_exists('ybh_showcase_should_render') && ybh_showcase_should_render()) {
+        if ('exhibition' === $component && function_exists('ybh_showcase_should_render') &&
+            function_exists('ybh_get_showcase_data') && ybh_showcase_should_render()) {
+            // The template omits empty sections. Keep these links valid even before JS loads.
+            $showcase = ybh_get_showcase_data();
             foreach (array_intersect(array_keys($titles), ybh_showcase_enabled_sections()) as $section) {
+                if (empty($showcase[$section])) continue;
                 $items[] = array('id' => 'ybh-sc-' . $section, 'label' => ybh_t($titles[$section]));
             }
         }
@@ -474,7 +491,7 @@ function ybh_home_site_links()
 {
     $sites = array(
         array('label' => ybh_t('下载中心'), 'url' => 'https://download.yibianhui.cn/', 'icon' => 'fa-solid fa-download'),
-        array('label' => ybh_t('生日日历'), 'url' => 'https://birthday.yibianhui.cn/', 'icon' => 'fa-regular fa-cake-candles'),
+        array('label' => ybh_t('生日日历'), 'url' => 'https://birthday.yibianhui.cn/', 'icon' => 'fa-solid fa-cake-candles'),
         array('label' => ybh_t('广播站'), 'url' => 'https://brs.yibianhui.cn', 'icon' => 'fa-solid fa-tower-broadcast'),
         array('label' => ybh_t('幸运摇人器'), 'url' => 'https://download.yibianhui.cn/luckyrandom/', 'icon' => 'fa-solid fa-dharmachakra'),
         array('label' => ybh_t('小游戏'), 'url' => 'https://game.yibianhui.cn', 'icon' => 'fa-solid fa-gamepad'),
@@ -501,7 +518,12 @@ function ybh_render_home_chips()
         <div class="fx-chips fx-reveal">
             <?php foreach ($sites as $ybh_ch_i => $s) : ?>
                 <a class="fx-chip" style="--fx-i:<?php echo (int) $ybh_ch_i; ?>" href="<?php echo esc_url($s['url']); ?>" rel="noopener">
-                    <i class="<?php echo esc_attr($s['icon']); ?>" aria-hidden="true"></i><?php echo esc_html($s['label']); ?>
+                    <?php if ($s['icon'] === 'fa-solid fa-cake-candles') : ?>
+                        <?php echo ybh_journal_icon('birthday'); ?>
+                    <?php else : ?>
+                        <i class="<?php echo esc_attr($s['icon']); ?>" aria-hidden="true"></i>
+                    <?php endif; ?>
+                    <?php echo esc_html($s['label']); ?>
                 </a>
             <?php endforeach; ?>
         </div>

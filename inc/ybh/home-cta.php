@@ -14,15 +14,7 @@
  *       页面被改名或换模板都不用改代码；页面不存在时退回约定的路径，
  *       真找不到就跳过该按钮 —— 绝不输出死链。
  *
- * 2026-12-10（首页美化 + 功能扩充）：
- *   · 六个 label / 六条 sub / 两条 aria-label 全部过 ybh_t()。
- *     简中输出逐字节不变（ybh_t 在 zh-Hans 分支直接返回原串，见
- *     inc/ybh/i18n-strings.php:911），只是繁体与另外五种语言终于有词可查。
- *   · 按钮补 `title`=副题：定稿组合把 .ybh-cta-sub 用 display:none 藏了，
- *     悬停与读屏都拿不到那句话，现在从 title 拿。
- *   · 装饰子元素（.fx-edge 渐变描边、.ybh-cta-icon > .fx-halo 图标光环）
- *     与几何锁（六列 / 54px / 图标文字同行）互不干涉，见 css/ybh-home.css。
- *   · 末尾新增 ybh_render_home_chips() 站群直达胶囊（实现见 home-fx.php）。
+ * 投稿与换图优先保留在刊物封面，随机文章保留在导航。没有封面时恢复快捷投稿。
  */
 
 if (!defined('ABSPATH')) {
@@ -147,16 +139,6 @@ function ybh_render_home_cta()
             'primary' => false,
             'track'   => 'home:cta:random',
         ),
-        // T34：换个封面 —— 复用主题既有的骰子按钮 #bg-next（换封面逻辑在主题打包 JS 里，
-        // 与其重写一份不如点它一下）。所以这一项不是链接，而是"触发器"。
-        array(
-            'trigger' => 'bg-next',
-            'icon'    => 'fa-solid fa-dice',
-            'label'   => ybh_t('换个封面'),
-            'sub'     => ybh_t('首页封面随机换一张'),
-            'primary' => false,
-            'track'   => 'home:cta:cover',
-        ),
         array(
             'url'     => ybh_cta_page_url('join-ybh', '/join-ybh/'),
             'icon'    => 'fa-solid fa-user-plus',
@@ -175,32 +157,17 @@ function ybh_render_home_cta()
         ),
     );
 
-    // 隐藏缺少目标的链接和已由后台关闭的换图入口。
-    $items = array_values(array_filter($items, function ($it) {
-        if (isset($it['trigger']) && 'bg-next' === $it['trigger']) {
-            return iro_opt('cover_switch', true) && iro_opt('cover_random_graphs_switch', true);
-        }
-        return !empty($it['trigger']) || !empty($it['url']);
+    // Keep the fallback write link if the cover or its information area is disabled.
+    $has_cover_links = iro_opt('cover_switch') && iro_opt('infor_bar');
+    $items = array_values(array_filter($items, function ($item) use ($has_cover_links) {
+        if ($has_cover_links && $item['track'] === 'home:cta:write') { return false; }
+        if (iro_opt('ybh_random_post_btn', true) && $item['track'] === 'home:cta:random') { return false; }
+        return !empty($item['url']);
     }));
 
     if (!$items) {
         return;
     }
-    ?>
-    <?php
-    /*
-     * 2026-12-10 首页美化（实现说明见 css/ybh-home.css 与 design-kit）：
-     *   · id + fx-spy-target：给吸顶章节导航当落点，滚动时用 scroll-margin-top 让开顶栏。
-     *   · 六键单排的版式是站长 2026-10-18 定的（css/ybh.css 文末「定稿组合」，
-     *     min-height 54px / 图标与文字同行 / 副题 display:none），本轮**一律不推翻**，
-     *     装饰全部走"子元素 + 伪元素"，不改几何：
-     *       - .ybh-cta-icon 包住 <i>，让 .fx-halo（图标旋转光环）有地方定位；
-     *       - .fx-edge 是渐变描边（子元素，不抢 .fx-spot 的 ::before）；
-     *       - .fx-reveal + --fx-i 做错峰淡入（定稿没有 !important 压 opacity，安全）。
-     *   · 副题虽然被 CSS 藏了，仍照常输出（关掉「定稿组合」或换版式时信息还在），
-     *     同时它进了无障碍树？—— 不会：display:none 的内容读屏也不念，
-     *     所以给按钮补 title=副题，让指针悬停与读屏都能拿到这句说明。
-     */
     $ybh_cta_i = 0;
     ?>
     <section class="ybh-home-cta fx-spy-target" id="ybh-home-cta" aria-label="<?php echo esc_attr(ybh_t('快捷入口')); ?>">
@@ -213,24 +180,6 @@ function ybh_render_home_cta()
                     . '<span class="fx-halo fx-halo--spin-on-hover" aria-hidden="true"></span></span>';
                 $ybh_cta_title = !empty($it['sub']) ? ' title="' . esc_attr($it['sub']) . '"' : '';
                 ?>
-                <?php if (!empty($it['trigger'])) : ?>
-                    <button type="button"
-                            class="ybh-cta-btn fx-spot fx-lume fx-reveal<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
-                            style="<?php echo esc_attr('--fx-i:' . min($ybh_cta_i, 6)); ?>"
-                            data-ybh-trigger="<?php echo esc_attr($it['trigger']); ?>"<?php
-                            echo $ybh_cta_title; ?><?php
-                            /* T83：UStat 点击埋点（开关关闭时返回空串，标记里不出现该属性） */
-                            echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr(isset($it['track']) ? $it['track'] : '') : ''; ?>>
-                        <?php /* data-ybh-trigger 留在按钮本身：委托脚本用
-                                 e.target.closest('[data-ybh-trigger]') 找它，并给它加
-                                 .is-active/.is-failed —— 挪到子元素上反馈就加错地方了 */ ?>
-                        <?php echo $ybh_cta_deco; // 装饰片段已在上方逐项转义 ?>
-                        <span class="ybh-cta-label"><?php echo esc_html($it['label']); ?></span>
-                        <?php if (!empty($it['sub'])) : ?>
-                            <span class="ybh-cta-sub"><?php echo esc_html($it['sub']); ?></span>
-                        <?php endif; ?>
-                    </button>
-                <?php else : ?>
                     <a class="ybh-cta-btn fx-spot fx-lume fx-reveal<?php echo $it['primary'] ? ' ybh-cta-btn--primary' : ''; ?>"
                        style="<?php echo esc_attr('--fx-i:' . min($ybh_cta_i, 6)); ?>"
                        href="<?php echo esc_url($it['url']); ?>"<?php
@@ -242,10 +191,8 @@ function ybh_render_home_cta()
                             <span class="ybh-cta-sub"><?php echo esc_html($it['sub']); ?></span>
                         <?php endif; ?>
                     </a>
-                <?php endif; ?>
             <?php endforeach; ?>
         </div>
-        <?php ybh_render_cta_trigger_script(); ?>
         <?php
         /* 站群直达胶囊：首页此前只有顶栏能进子站，手机端顶栏还是汉堡菜单。
            实现与地址来源见 inc/ybh/home-fx.php 的 ybh_home_site_links()。 */
@@ -254,46 +201,6 @@ function ybh_render_home_cta()
         }
         ?>
     </section>
-    <?php
-}
-
-/**
- * 触发器按钮（如「换个封面」）的行为。
- *
- * 做法：找到目标元素（#bg-next）并点它一下 —— 换封面的逻辑在主题打包的 app.js 里，
- * 重写一份既会重复也会随主题升级失效，这里只做"代为点击"。
- * 目标不存在（非首页/封面关闭）时给出明确提示，而不是静默无反应。
- * 用事件委托绑定，避免脚本执行时站台还没输出的时序问题。
- */
-function ybh_render_cta_trigger_script()
-{
-    static $done = false;
-    if ($done) {
-        return;
-    }
-    $done = true;
-    ?>
-    <script>
-    (function () {
-      document.addEventListener('click', function (e) {
-        var el = e.target;
-        var btn = (el && el.closest) ? el.closest('[data-ybh-trigger]') : null;
-        if (!btn) { return; }
-        e.preventDefault();
-        var id = btn.getAttribute('data-ybh-trigger');
-        var target = document.getElementById(id);
-        if (!target) {
-          // 封面在非首页/被关掉时不渲染该按钮，明确说一句比什么都不发生好
-          btn.classList.add('is-failed');
-          setTimeout(function () { btn.classList.remove('is-failed'); }, 1200);
-          return;
-        }
-        btn.classList.add('is-active');
-        setTimeout(function () { btn.classList.remove('is-active'); }, 400);
-        target.click();
-      });
-    })();
-    </script>
     <?php
 }
 

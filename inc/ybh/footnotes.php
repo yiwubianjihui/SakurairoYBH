@@ -131,7 +131,7 @@ function ybh_fn_render_ref($text)
     $GLOBALS['ybh_fn_items'] = $items;
 
     return sprintf(
-        '<sup class="ybh-fnref" id="fnref-%1$d"><a href="#fn-%1$d" role="doc-noteref"'
+        '<sup class="ybh-fnref" id="fnref-%1$d" tabindex="-1"><a data-no-pjax href="#fn-%1$d" role="doc-noteref"'
         . ' aria-label="%2$s">%1$d</a></sup>',
         $n,
         esc_attr(sprintf('跳转到第 %d 条注释', $n))
@@ -205,8 +205,8 @@ function ybh_fn_append($content)
     foreach (array_values($items) as $i => $text) {
         $n = $i + 1;
         $out .= sprintf(
-            '<li id="fn-%1$d" class="ybh-fn-item">%2$s'
-            . ' <a class="ybh-fn-back" href="#fnref-%1$d" role="doc-backlink"'
+            '<li id="fn-%1$d" tabindex="-1" class="ybh-fn-item">%2$s'
+            . ' <a class="ybh-fn-back" data-no-pjax href="#fnref-%1$d" role="doc-backlink"'
             . ' aria-label="%3$s">↩</a></li>' . "\n",
             $n,
             $text,

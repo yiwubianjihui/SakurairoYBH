@@ -6,28 +6,47 @@ if (!defined('ABSPATH')) {
 ?>
 <?php 
 $nav_style = iro_opt('sakura_nav_style');
-$nav_text_logo = iro_opt('nav_text_logo');
+$nav_text_logo = $args['nav_text_logo'] ?? iro_opt('nav_text_logo');
+$nav_text_logo = is_array($nav_text_logo) ? $nav_text_logo : array();
+// Direct template previews can bypass header.php.
+if (!isset($args['nav_text_logo'])) {
+    $custom = iro_opt('text_logo');
+    if (is_string($custom['text'] ?? null) && trim($custom['text']) !== '' &&
+        (trim((string) ($nav_text_logo['text'] ?? '')) === '' || iro_opt('text_logo_options'))) {
+        $nav_text_logo['text'] = trim($custom['text']);
+        if (!empty($custom['font'])) $nav_text_logo['font_name'] = $custom['font'];
+    }
+}
+$gap = $nav_style['option_spacing'] ?? 14;
+$gap = is_scalar($gap) && preg_match('/^([0-9]+(?:\.[0-9]+)?)(?:px)?$/iD', trim((string) $gap), $match)
+    ? (float) $match[1] : 14;
 $show_search = (bool)iro_opt('nav_menu_search');
-$show_user_avatar = (bool)iro_opt('nav_user_menu',true);
+$distribution = $nav_style['distribution'] ?? 'right';
+if (in_array($distribution, array('left', 'right', 'center', 'flex-start', 'flex-end'), true)) {
+    // A long right-aligned flex row otherwise scrolls past its first item.
+    $distribution = 'safe ' . $distribution;
+} elseif (!in_array($distribution, array('space-between', 'space-around', 'space-evenly'), true)) {
+    $distribution = 'flex-start';
+}
 ?>
 <style>
   <?php if (!empty($nav_text_logo['font_name'])){ ?>
   .site-branding a{
-    font-family: <?php echo $nav_text_logo['font_name']; ?> !important;
+    font-family: <?php echo esc_html($nav_text_logo['font_name']); ?> !important;
   }
   <?php } ?>
 
   .menu-wrapper .sakura_nav .menu{
-    justify-content: <?php echo ($nav_style['distribution']??'right'); //菜单选项所处位置?>;
+    justify-content: <?php echo esc_html($distribution); ?>;
   }
 
-  nav ul li {
-    margin: 0 <?php echo ($nav_style['option_spacing']??'14px'); //选项间距，用于居中和分散时自定义确保美观?>px;
+  .menu-wrapper .sakura_nav > .menu > li {
+    margin: 0 <?php echo esc_attr((string) $gap); ?>px;
   }
 
   <?php //sakurairo classic 基于 sakura样式再层叠
-  if($nav_style['style'] == 'sakurairo') { ?>
-  @media (min-width: 860px) {
+  if(($nav_style['style'] ?? '') === 'sakurairo') { ?>
+  @media (min-width: 861px) {
       .site-header{
       position: fixed;
       border-radius: <?php echo (iro_opt('nav_menu_cover_radius',14)??'14') ?>px;
@@ -64,10 +83,11 @@ $show_user_avatar = (bool)iro_opt('nav_user_menu',true);
 
 <header class="site-header no-select" role="banner">
   <?php //移动端结构 ?>
-  <div class="mo-nav-button">
-      <i class="fa-solid fa-bars"></i>
-  </div>
-  <div class="sakura_nav mobile-nav">
+  <button type="button" class="mo-nav-button" aria-controls="ybh-mobile-nav" aria-expanded="false" aria-label="<?php esc_attr_e('Menu', 'sakurairo'); ?>">
+      <i class="fa-solid fa-bars" aria-hidden="true"></i>
+  </button>
+  <div class="sakura_nav mobile-nav" id="ybh-mobile-nav">
+    <?php echo ybh_inbox_trigger(true); ?>
 
     <?php if($show_search): // 移动端搜索?>
     <div class="mo-menu-search">
@@ -113,67 +133,14 @@ $show_user_avatar = (bool)iro_opt('nav_user_menu',true);
   <div class="menu-wrapper">
     <?php wp_nav_menu(['depth' => 2, 'theme_location' => 'primary', 'container' => 'nav', 'container_class' => 'sakura_nav']); //菜单?>
 
-    <?php if ($show_search) { //是否开启搜索框?>
-      <div class="searchbox js-toggle-search"><i class="fa-solid fa-magnifying-glass"></i></div>
-    <?php } ?>
-
-    <?php
-    if (iro_opt('cover_switch', true) == true && iro_opt('cover_random_graphs_switch', true) == true): ?>
-      <div class="bg-switch" id="bg-next">
-        <i class="fa-solid fa-dice" aria-hidden="true"></i>
-        <span class="screen-reader-text">
-          <?php esc_html_e('Random Background', 'sakurairo'); ?>
-        </span>
-      </div>
-    <?php //仅在主页展示背景切换功能 ?>
-    <script>
-      function bgImageSwitcher() {
-        const bgImageSwitcher = document.getElementById('bg-next');
-        if (!bgImageSwitcher) {
-          return;
-        } else {
-          const isHomePage = window.location.pathname === '/';
-          const inCustomize = new URLSearchParams(window.location.search).has('customize_theme');
-        
-        if (isHomePage && (!window.location.search || inCustomize)) {
-            bgImageSwitcher.classList.remove('hide-state');
-          } else {
-            bgImageSwitcher.classList.add('hide-state');
-          }
-        }
-      }
-    bgImageSwitcher()
-    <?php if (iro_opt('poi_pjax')){ //pjax开启时，页面切换后重新加载?>
-      document.addEventListener('pjax:complete', () => {
-      bgImageSwitcher();
-    });
-    <?php } ?>
-    </script>
-    <?php endif; //选项全在menu-wrapper中，防止bg-switch隐藏宽度变化导致brand缩放?>
-
-    <?php if (iro_opt('ybh_random_post_btn', true)): ?>
-      <a class="bg-switch" id="ybh-random-post"
-         href="<?php echo esc_url(add_query_arg('random_post', '1', home_url('/'))); ?>"
-         title="<?php esc_attr_e('随机文章', 'sakurairo'); ?>">
-        <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
-        <span class="screen-reader-text">
-          <?php esc_html_e('随机文章', 'sakurairo'); ?>
-        </span>
-      </a>
-    <?php endif; ?>
+    <?php get_template_part('layouts/ybh-nav-tools', null, array('search' => $show_search)); ?>
   </div>
 
-  <div class="mo-toc-button">
-      <i class="fa-solid fa-bookmark"></i>
-  </div>
+  <button type="button" class="mo-toc-button" aria-expanded="false" aria-label="<?php esc_attr_e('Contents', 'sakurairo'); ?>">
+          <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+      </button>
 
   <?php get_template_part('layouts/mo_toc_menu');?> 
-
-  <?php
-    if ($show_user_avatar) {
-        header_user_menu(); //用户栏
-    }
-  ?>
 
   <script><?php //置顶时添加底色 ?>
     document.addEventListener('DOMContentLoaded', function(){
@@ -182,7 +149,7 @@ $show_user_avatar = (bool)iro_opt('nav_user_menu',true);
         if (window.scrollY > 0) {
           header.classList.add('bg');
         } else {
-          if (window.innerWidth < 860) {
+          if (window.innerWidth <= 860) {
           //do nothing
           } else {
             header.classList.remove('bg');
@@ -193,7 +160,7 @@ $show_user_avatar = (bool)iro_opt('nav_user_menu',true);
       document.addEventListener('pjax:complete',function(){
         header = document.querySelector('.site-header');
       })
-      if (window.innerWidth < 860) {
+      if (window.innerWidth <= 860) {
         header.classList.add('bg');
       }
     })

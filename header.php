@@ -40,6 +40,8 @@ if ( is_customize_preview() ) { use_customize_data(); } //预览模式将临时�
 
 $core_lib_basepath = iro_opt('core_library_basepath') ? get_template_directory_uri() : (iro_opt('lib_cdn_path', 'https://fastly.jsdelivr.net/gh/mirai-mamori/Sakurairo@') . IRO_VERSION);
 $nav_text_logo = iro_opt('nav_text_logo');
+$nav_text_logo = is_array($nav_text_logo) ? $nav_text_logo : array();
+$nav_text_logo['text'] = is_string($nav_text_logo['text'] ?? null) ? trim($nav_text_logo['text']) : '';
 
 /**
  * T70 事故修复：顶栏「YBH」站名消失。
@@ -54,12 +56,12 @@ $nav_text_logo = iro_opt('nav_text_logo');
  * 且两者的字体/字号/颜色都能带上。原先的判断与输出逻辑保持不变。
  */
 $ybh_text_logo = iro_opt('text_logo');
-if (is_array($ybh_text_logo) && !empty($ybh_text_logo['text'])
+if (is_array($ybh_text_logo) && is_string($ybh_text_logo['text'] ?? null) && trim($ybh_text_logo['text']) !== ''
     && (empty($nav_text_logo['text']) || iro_opt('text_logo_options'))) {
     $nav_text_logo = array_merge(
         is_array($nav_text_logo) ? $nav_text_logo : array(),
         array_filter(array(
-            'text'      => $ybh_text_logo['text'],
+            'text'      => trim($ybh_text_logo['text']),
             'font_name' => !empty($ybh_text_logo['font']) ? $ybh_text_logo['font'] : null,
             'size'      => !empty($ybh_text_logo['size']) ? $ybh_text_logo['size'] : null,
             'color'     => !empty($ybh_text_logo['color']) ? $ybh_text_logo['color'] : null,
@@ -192,7 +194,13 @@ header('X-Frame-Options: SAMEORIGIN');
                 const targetElement = document.getElementById(targetId);
                 if (targetElement) {
                 // Scroll to the target element
-                targetElement.scrollIntoView({ behavior: 'smooth' });
+                const header = this.closest('.site-header');
+                if (header) {
+                    const top = window.scrollY + targetElement.getBoundingClientRect().top - header.offsetHeight - 12;
+                    window.scrollTo({ top, behavior: 'smooth' });
+                } else {
+                    targetElement.scrollIntoView({ behavior: 'smooth' });
+                }
                 }
             });
         });
@@ -222,17 +230,17 @@ header('X-Frame-Options: SAMEORIGIN');
 
     <!-- 导航菜单 -->
      <?php if(iro_opt('choice_of_nav_style') == 'sakura'){
-        get_template_part('layouts/' . 'sakura_header');
+        get_template_part('layouts/sakura_header', null, array('nav_text_logo' => $nav_text_logo));
      } else {
         $show_search = (bool)iro_opt('nav_menu_search');
     ?>
     
     <header class="site-header no-select" role="banner">
         <?php //移动端结构开始 ?>
-        <div class="mo-nav-button">
-            <i class="fa-solid fa-bars"></i>
-        </div>
-        <div class="mobile-nav">
+        <button type="button" class="mo-nav-button" aria-controls="ybh-mobile-nav" aria-expanded="false" aria-label="<?php esc_attr_e('Menu', 'sakurairo'); ?>">
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <div class="mobile-nav" id="ybh-mobile-nav">
         <?php echo ybh_inbox_trigger(true); ?>
 
         <?php if($show_search) : ?>
@@ -294,34 +302,7 @@ header('X-Frame-Options: SAMEORIGIN');
                     <?php endif; ?>
                 </a>
             </div>
-        <?php endif;
-
-        // Cache commonly used options
-        $show_user_avatar = (bool)iro_opt('nav_user_menu',true);
-        $enable_random_graphs = (bool)iro_opt('cover_switch', true) && (bool)iro_opt('cover_random_graphs_switch', true);
-        ?>
-
-        <!-- Navigation and Search Section -->
-        <?php
-        /*
-         * T74b：功能按钮（分隔线 / 搜索 / 随机背景 / 随机文章 / 语言+反馈）
-         *       全部**放进 `<nav>` 内**，与菜单项同属那一层「毛玻璃遮罩」。
-         *
-         * 为什么必须在 nav 内（而不是像 T74 初版那样做 nav 的兄弟）：
-         *   文章页上滑后出现的 `.nav-article-title` 是 position:absolute，
-         *   其定位基准是**外层 .nav-search-wrapper**（上游设计里那是个铺满的透明层）。
-         *   所以外层必须保持铺满、透明、不画外观；
-         *   真正画胶囊外观的是内层 nav。
-         *   若按钮留在 nav 外，它们就会浮在胶囊之外（因为外层是透明的整条）。
-         *
-         * 结构因此变成：
-         *   .nav-search-wrapper（铺满·透明·居中·绝对定位基准）
-         *     └─ nav（毛玻璃遮罩）
-         *          ├─ ul.menu            ← 第 1 组：菜单选项
-         *          ├─ .nav-search-divider
-         *          └─ 5 个功能按钮        ← 第 2 组
-         */
-        ?>
+        <?php endif; ?>
         <div class="nav-search-wrapper">
             <nav>
                 <?php
@@ -332,70 +313,16 @@ header('X-Frame-Options: SAMEORIGIN');
                     ]);
                 ?>
 
-                <!-- Search and background switch -->
-                <?php if ($enable_random_graphs || $show_search): ?>
-                    <div class="nav-search-divider"></div>
-                <?php endif; ?>
-
-                <?php if ($show_search): ?>
-                    <div class="searchbox js-toggle-search">
-                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                        <span class="screen-reader-text">
-                            <?php esc_html_e('Search', 'sakurairo'); ?>
-                        </span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($enable_random_graphs): ?>
-                    <div class="bg-switch" id="bg-next" style="display:none">
-                        <i class="fa-solid fa-dice" aria-hidden="true"></i>
-                        <span class="screen-reader-text">
-                            <?php esc_html_e('Random Background', 'sakurairo'); ?>
-                        </span>
-                    </div>
-                <?php endif; ?>
-
-                <?php if (iro_opt('ybh_random_post_btn', true)): ?>
-                    <a class="bg-switch" id="ybh-random-post"
-                       href="<?php echo esc_url(add_query_arg('random_post', '1', home_url('/'))); ?>"
-                       title="<?php esc_attr_e('随机文章', 'sakurairo'); ?>">
-                        <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
-                        <span class="screen-reader-text">
-                            <?php esc_html_e('随机文章', 'sakurairo'); ?>
-                        </span>
-                    </a>
-                <?php endif; ?>
-
-                <?php
-                /* T69 的右上角工具区（语言 + 反馈），T74b 起并入遮罩内作为第 2 组。 */
-                $ybh_top_btns = ybh_inbox_trigger();
-                if (function_exists('ybh_lang_pill_button')) {
-                    $ybh_top_btns .= ybh_lang_pill_button();
-                }
-                if (function_exists('ybh_feedback_icon_button')) {
-                    $ybh_top_btns .= ybh_feedback_icon_button();
-                }
-                if ($ybh_top_btns !== '') {
-                    echo '<div class="ybh-topbar-tools">' . $ybh_top_btns . '</div>';
-                }
-                ?>
+                <?php get_template_part('layouts/ybh-nav-tools', null, array('search' => $show_search)); ?>
             </nav>
         </div>
 
-        <div class="mo-toc-button">
-            <i class="fa-solid fa-bookmark"></i>
-        </div>
+        <button type="button" class="mo-toc-button" aria-expanded="false" aria-label="<?php esc_attr_e('Contents', 'sakurairo'); ?>">
+          <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+      </button>
 
         <?php get_template_part('layouts/mo_toc_menu');?> 
 
-        <!-- User Menu Section -->
-        <?php /* T74：语言/反馈工具区已移入上面的 .nav-search-wrapper（见那里的注释），
-                     此处不再输出，避免出现两个 .ybh-topbar-tools。 */ ?>
-        <?php if ($show_user_avatar): ?>
-            <div class="user-menu-wrapper">
-                <?php header_user_menu(); ?>
-            </div>
-        <?php endif; ?>
     </header>
     <!-- 导航菜单结束 -->
      <?php

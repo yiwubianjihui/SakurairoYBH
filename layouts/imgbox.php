@@ -6,6 +6,7 @@ if (iro_opt('social_display_icon', '') === 'display_icon/remix_iconfont'): ?>
 <?php endif;
 $print_social_zone = function() use ($all_opt): void {
 
+    $journal_home = is_home() || is_front_page();
     // 所有社交图标
     $social_icons_array = [];
 
@@ -60,11 +61,13 @@ $print_social_zone = function() use ($all_opt): void {
         foreach ($social_icons_with_inner as $icon_data):
             ob_start(); ?>
             <li class="socialIconWithInner">
-                <a href="javascript:void(0);" title="<?= esc_attr(strtolower($icon_data['icon'])) ?>" onclick="<?= esc_attr($icon_data['action']) ?>">
-                    <?php if (iro_opt('social_display_icon') === 'display_icon/remix_iconfont'): ?>
+                <a href="javascript:void(0);" aria-label="<?= esc_attr(ucfirst($icon_data['icon'])) ?>" onclick="<?= esc_attr($icon_data['action']) ?>">
+                    <?php if ($journal_home && $icon_data['icon'] === 'wechat'): ?>
+                        <?php echo ybh_journal_icon('wechat'); ?>
+                    <?php elseif (iro_opt('social_display_icon') === 'display_icon/remix_iconfont'): ?>
                         <i class="remix_social icon-<?= esc_attr($icon_data['icon']) ?>"></i>
                     <?php else: ?>
-                        <img loading="lazy" src="<?= esc_url(iro_opt('vision_resource_basepath') . iro_opt('social_display_icon') . '/' . $icon_data['icon'] . '.webp') ?>" />
+                        <img alt="" loading="lazy" src="<?= esc_url(iro_opt('vision_resource_basepath') . iro_opt('social_display_icon') . '/' . $icon_data['icon'] . '.webp') ?>" />
                     <?php endif; ?>
                 </a>
             <div class="inner">
@@ -83,7 +86,9 @@ $print_social_zone = function() use ($all_opt): void {
             $title = $value['title'] ?? $key;
             ob_start(); ?>
             <li><a href="<?= esc_url($value['link']); ?>" target="_blank" class="social-<?= esc_attr($value['class'] ?? $key) ?>" title="<?= esc_attr($title) ?>">
-                <?php if (iro_opt('social_display_icon') === 'display_icon/remix_iconfont'): ?>
+                <?php if ($journal_home && $key === 'github'): ?>
+                    <?php echo ybh_journal_icon('github'); ?>
+                <?php elseif (iro_opt('social_display_icon') === 'display_icon/remix_iconfont'): ?>
                     <i class="remix_social icon-<?= $key ?>"></i>
                 <?php else: ?>
                     <img alt="<?= esc_attr($title) ?>" loading="lazy" src="<?= esc_url($img_url) ?>" />
@@ -97,7 +102,7 @@ $print_social_zone = function() use ($all_opt): void {
     // 输出邮箱图标
     if (iro_opt('email_name') && iro_opt('email_domain')):
     ob_start(); ?>
-        <li><a onclick="mail_me()" class="social-wangyiyun" title="E-mail">
+        <li><a href="mailto:<?= esc_attr(iro_opt('email_name') . '@' . iro_opt('email_domain')) ?>" class="social-wangyiyun" title="E-mail" aria-label="E-mail">
             <?php if (iro_opt('social_display_icon') === 'display_icon/remix_iconfont'): ?>
                 <i class="remix_social icon-mail"></i>
             <?php else: ?>
@@ -125,7 +130,7 @@ $print_social_zone = function() use ($all_opt): void {
     }
 						  
     // 转换数组备用
-    $social_icons_json = json_encode($social_icons_array, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); 
+    $social_icons_json = json_encode($social_icons_array, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE);
 
     if (iro_opt('infor_bar_style') === 'v1') {
         // 如果是 v1 样式，则直接输出
@@ -135,23 +140,23 @@ $print_social_zone = function() use ($all_opt): void {
     } else { ?>
         <!-- 社交图标栏 -->
         <div class="slider-container">
-            <div class="prev">
-                <i class="fa-solid fa-chevron-left"></i>
-            </div>
+            <button type="button" class="prev" aria-label="上一组">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
             <div class="slider-wrapper">
                 <ul class="slider"></ul>
             </div>
-            <div class="next">
-                <i class="fa-solid fa-chevron-right"></i>
-            </div>
+            <button type="button" class="next" aria-label="下一组">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
         </div>
         <script>
             document.addEventListener("DOMContentLoaded", () => {
-                const slider = document.querySelector(".slider");
+                const slider = document.querySelector(".slider-container .slider");
                 const sliderWrapper = document.querySelector(".slider-wrapper");
                 const sliderContainer = document.querySelector(".slider-container");
-                const prevBtn = document.querySelector(".prev");
-                const nextBtn = document.querySelector(".next");
+                const prevBtn = sliderContainer.querySelector(".prev");
+                const nextBtn = sliderContainer.querySelector(".next");
                 let items = <?= $social_icons_json ?>.map(html => {
                     let temp = document.createElement("div");
                     temp.innerHTML = html.trim();
@@ -230,11 +235,10 @@ $print_social_zone = function() use ($all_opt): void {
 
                 // 窗口大小变化时，重新计算 a 并更新
                 window.addEventListener("resize", () => {
-                    // 重新检查按钮的可见性
-                    checkSliderButtonsVisibility(); 
-                    // 直接滑动到最前面
+                    if (!sliderContainer.isConnected || sliderWrapper.clientWidth === sliderWidth) return;
                     currentIndex = 0;
                     updateSlider();
+                    checkSliderButtonsVisibility();
                 });
 
                 // 延迟执行，确保 CSS 计算完成
@@ -261,37 +265,47 @@ $print_social_zone = function() use ($all_opt): void {
 		// 复制通用函数
 		function copyID(event, element, id, label) {
 			event.preventDefault();
-			if (!id) {
-				alert(label + " is not set!");
-				return;
+			const host = element.closest('.socialIconWithInner');
+			if (!host || !id) return;
+			const attempt = {};
+			host.copyAttempt = attempt;
+			const active = () => host.isConnected && host.copyAttempt === attempt;
+			function fallback() {
+				if (!active()) return;
+				host.querySelector('.copy-fallback')?.remove();
+				const dialog = document.createElement('dialog');
+				dialog.className = 'copy-fallback';
+				dialog.setAttribute('aria-label', label);
+				const field = document.createElement('input');
+				field.readOnly = true;
+				field.value = id;
+				field.setAttribute('aria-label', label);
+				const close = document.createElement('button');
+				close.type = 'button';
+				close.textContent = '关闭';
+				close.onclick = () => dialog.close();
+				dialog.addEventListener('close', () => {
+					dialog.remove();
+					if (element.isConnected) element.focus();
+				}, {once: true});
+				dialog.append('请手动复制 ' + label, field, close);
+				host.append(dialog);
+				dialog.showModal();
+				field.focus();
+				field.select();
 			}
-
-			navigator.clipboard.writeText(id).then(function () {
-				var parentElement = element.closest('.socialIconWithInner');
-				var existingCopiedMessage = parentElement.querySelector('.copied-message');
-				if (existingCopiedMessage) {
-					existingCopiedMessage.remove(); // 移除先前可能存在的复制消息
-				}
-
-				var inner = parentElement.querySelector('.inner');
-				if (inner) {
-					inner.style.display = 'none'; // 先隐藏原有 Inner
-				}
-
-				var copiedMessage = document.createElement("div");
-				copiedMessage.className = "inner copied-message";
-				copiedMessage.innerHTML = '<span>Copied!</span>';
-				parentElement.appendChild(copiedMessage);
-				setTimeout(function () {
-					copiedMessage.remove();
-					if (inner) {
-						inner.style.display = '';
-					}
-				}, 2000); // 显示已复制的提示消息两秒，随后移除并显示原有 Inner
-			}).catch(function (err) {
-				console.error("Failed to copy: ", err);
-				alert("Failed to copy " + label + ".");
-			});
+			host.querySelector('.copied-message')?.remove();
+			try {
+				navigator.clipboard.writeText(id).then(() => {
+					if (!active()) return;
+					const note = document.createElement('div');
+					note.className = 'inner copied-message';
+					note.setAttribute('role', 'status');
+					note.textContent = 'Copied!';
+					host.append(note);
+					setTimeout(() => note.remove(), 2000);
+				}, fallback);
+			} catch (_) { fallback(); }
 		}
 
 		// 在新标签页打开链接
@@ -380,7 +394,7 @@ $journal_cover = get_template_directory_uri() . '/img/ybh-sky-whale.webp';
                     <a href="#content" class="ybh-open-journal">
                         <i class="fa-solid fa-book-open" aria-hidden="true"></i><?php ybh_e('开始阅读'); ?>
                     </a>
-                    <a href="<?php echo esc_url(ybh_write_url()); ?>" data-no-pjax>
+                    <a href="<?php echo esc_url(ybh_write_url()); ?>" data-no-pjax<?php echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr('home:cta:write') : ''; ?>>
                         <i class="fa-solid fa-pen-nib" aria-hidden="true"></i><?php ybh_e('我要投稿'); ?>
                     </a>
                 </div>
@@ -404,9 +418,11 @@ $journal_cover = get_template_directory_uri() . '/img/ybh-sky-whale.webp';
                 </a>
             <?php endif; ?>
             <?php if (iro_opt('cover_random_graphs_switch', true)) : ?>
+                <?php // Keep the bundled gallery's click target outside the navigation. ?>
+                <span hidden><button type="button" id="bg-next" hidden tabindex="-1" aria-hidden="true"></button></span>
                 <div class="ybh-cover-tools" hidden>
                     <button type="button" data-cover-reset hidden><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><?php ybh_e('恢复原画'); ?></button>
-                    <button type="button" data-cover-next><i class="fa-regular fa-images" aria-hidden="true"></i><?php ybh_e('换个封面'); ?></button>
+                    <button type="button" data-cover-next<?php echo function_exists('ybh_ustat_attr') ? ybh_ustat_attr('home:cta:cover') : ''; ?>><i class="fa-regular fa-images" aria-hidden="true"></i><?php ybh_e('换个封面'); ?></button>
                     <span role="status" data-cover-error hidden><?php ybh_e('封面加载失败'); ?></span>
                 </div>
             <?php endif; ?>

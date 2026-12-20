@@ -31,3 +31,65 @@ body.dark .ybh-st { --fx-studio-surface: var(--ybh-glass-bg, #252830); }
 @media (max-width: 900px) {
   .ybh-st .ybh-st__split { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Translation controls stay put while a new pane is loading. */
+.ybh-st .ybh-st__steps:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.ybh-st .ybh-st__steps [role=status] { color: var(--ink-soft); font-size: 13px; }
+.ybh-st .ybh-st__steps button {
+  font: inherit;
+  color: var(--sea);
+  border: 1px solid var(--line);
+  background: var(--foam);
+  padding: 7px 13px;
+  min-height: 38px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.ybh-st .ybh-st__steps button:disabled { opacity: .5; cursor: default; }
+.ybh-st .ybh-st__slist .has-draft .t::before { content: '✎ '; color: var(--sea); }
+.ybh-st .ybh-st__pane-body form.col { align-items: center; justify-content: flex-end; }
+.ybh-st .ybh-st__pane-right { scroll-margin-top: 84px; }
+.ybh-st .ybh-st__input, .ybh-st .ybh-st__search {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  transition: none !important;
+  animation: none !important;
+  box-sizing: border-box;
+}
+/* Let a translated search hint take its own line before the submit button crowds it. */
+.ybh-st .ybh-st__toolbar .ybh-st__search { flex-basis: 20rem; }
+.ybh-st .ybh-st__input {
+  background: var(--page-white); color: var(--ink);
+  padding: 12px 14px; line-height: 1.65; min-height: 115px;
+}
+.ybh-st .ybh-st__pane-body .ybh-st__input { flex: 1 0 100%; width: 100%; }
+.ybh-st .ybh-st__pane-right [hidden] { display: none !important; }
+
+/* Unsubmitted translations are saved separately from approved content. */
+.ybh-st__draft:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .75rem;
+    justify-content: space-between;
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+.ybh-st__draft.is-warning { font-weight: 700; }
+.ybh-st__draft button {
+    color: inherit;
+    background: transparent;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 40px;
+    cursor: pointer;
+}

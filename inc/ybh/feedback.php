@@ -14,7 +14,7 @@
  * ===================================================================
  *   · nonce + Honeypot 暗字段（机器人填了就拒）；
  *   · 频率限制：同一 IP（登录用户按用户）**10 分钟一条**，超了退回提示；
- *   · 内容与联系方式长度上限；正文 strip_tags；
+ *   · 内容与联系方式长度上限；正文按纯文本转义；
  *   · 自定义文章类型不 public、不进搜索/REST 前台，游客前台永远读不到。
  *
  * ===================================================================
@@ -173,6 +173,9 @@ function ybh_feedback_render()
       </header>
       <?php echo $notice; ?>
       <form class="ybh-fb__form" data-sending="<?php echo esc_attr(ybh_t('发送中…')); ?>"
+            data-owner="<?php echo (int) get_current_user_id(); ?>"
+            data-source="<?php echo esc_attr(ybh_t('将附上来源页面')); ?>"
+            data-no-store="<?php echo esc_attr(ybh_t('浏览器无法暂存，请先复制正文。仍然提交吗？')); ?>"
             data-empty="<?php echo esc_attr(ybh_t('内容不能为空。')); ?>"
             data-long="<?php echo esc_attr(ybh_t('内容太长了（上限 5000 字）。')); ?>"
             data-contact="<?php echo esc_attr(ybh_t('联系方式最多 120 个字符。')); ?>" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -213,6 +216,11 @@ function ybh_feedback_render()
           </label>
         <?php endif; ?>
 
+        <label class="ybh-fb__source">
+          <input type="checkbox" id="ybh-fb-keep" data-keep checked />
+          <span><?php ybh_e('提交时在本机暂存正文和来源，10 分钟内可恢复。共用设备请取消勾选。'); ?></span>
+        </label>
+        <button type="button" data-discard hidden><?php ybh_e('清除恢复的反馈'); ?></button>
         <button type="submit" class="ybh-fb__btn"><?php echo esc_html(ybh_t('提交反馈')); ?></button>
       </form>
       <?php if ($me->exists()): ?>
@@ -252,7 +260,7 @@ function ybh_feedback_handle()
     };
     $raw_body = $read('ybh_fb_body');
     $raw_contact = $read('ybh_fb_contact');
-    $body = preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u','',wp_strip_all_tags($raw_body)) ?? '';
+    $body = preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u','',$raw_body) ?? '';
     $contact = trim(wp_strip_all_tags($raw_contact));
     $kind = sanitize_key(wp_unslash((string) ($_POST['ybh_fb_kind'] ?? 'other')));
     $page = ybh_feedback_source(wp_unslash($_POST['ybh_fb_page'] ?? ''));
@@ -279,14 +287,27 @@ function ybh_feedback_handle()
     set_transient($lock, 1, 10 * MINUTE_IN_SECONDS);
 
     $uid = is_user_logged_in() ? get_current_user_id() : 0;
-    $title = mb_substr($body, 0, 60);
-    $id = wp_insert_post(array(
-        'post_type'    => 'ybh_feedback',
-        'post_title'   => $title,
-        'post_content' => $body,
-        'post_status'  => 'pending',           // 未处理
-        'post_author'  => $uid,
-    ), true);
+    // The WordPress editor consumes HTML. Store literal code and shortcode
+    // delimiters as inert text, including user-supplied entity references.
+    $title = mb_substr(wp_strip_all_tags($body), 0, 60);
+    if ($title === '') $title = '反馈';
+    $plain = str_replace(array('[',']'),array('&#91;','&#93;'),
+        htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    // The article editor wraps plain lines in <p> tags. Preserve the exact
+    // text for feedback, without changing WordPress content filters.
+    $normalize = function_exists('ybh_normalize_paragraphs') &&
+        remove_filter('content_save_pre', 'ybh_normalize_paragraphs', 20);
+    try {
+        $id = wp_insert_post(array(
+            'post_type'    => 'ybh_feedback',
+            'post_title'   => wp_slash($title),
+            'post_content' => wp_slash($plain),
+            'post_status'  => 'pending',           // 未处理
+            'post_author'  => $uid,
+        ), true);
+    } finally {
+        if ($normalize) add_filter('content_save_pre', 'ybh_normalize_paragraphs', 20);
+    }
     if (is_wp_error($id) || !$id) {
         delete_transient($lock);
         wp_safe_redirect(add_query_arg('ybh_fb', 'fail', $back));
@@ -345,7 +366,7 @@ function ybh_feedback_icon_button()
     }
     return '<a class="ybh-topbtn ybh-feedback-btn" data-no-pjax href="' . esc_url($url) . '"'
         . ' title="' . esc_attr($label) . '" aria-label="' . esc_attr($label) . '">'
-        . '<i class="fa-solid fa-comment-dots" aria-hidden="true"></i>'
+        . ybh_journal_icon('feedback')
         . '<span class="screen-reader-text">' . esc_html($label) . '</span>'
         . '</a>';
 }

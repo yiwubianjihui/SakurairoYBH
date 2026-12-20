@@ -33,11 +33,13 @@ if (!defined('ABSPATH')) {
  */
 function ybh_i18n_strings()
 {
-    static $strings = null;
-    if ($strings !== null) {
+    static $strings = null, $generation = -1;
+    $current = (int) ($GLOBALS['ybh_i18n_generation'] ?? 0);
+    if ($strings !== null && $generation === $current) {
         return $strings;
     }
 
+    $generation = $current;
     $en = array(
         '大字阅读' => 'Larger text',
         '约 %d 分钟阅读' => 'About %d min read',
@@ -168,7 +170,7 @@ function ybh_i18n_strings()
         '译者：%s'                      => 'Translated by %s',
         '译者未署名'                    => 'translator not credited',
         '票数最高，自动采用'            => 'most voted, adopted automatically',
-        '翻译工作室'                    => 'Translation studio',
+        '翻译工作室'                    => 'Translation Studio',
 
         /* ---- Web 应用教程页（整句；带 %s 的是链接占位） ---- */
         '本站可以被「装」到手机或电脑的桌面上，之后像普通 App 一样打开：' => 'You can “install” this site onto your phone or computer and open it like an ordinary app:',
@@ -273,10 +275,10 @@ function ybh_i18n_strings()
         '把你的文字交给我们' => 'Hand your writing to us',
         '全部文章' => 'All posts',
         '按时序与分类浏览' => 'Browse by date and category',
-        '随机文章' => 'Random post',
+        '随机文章' => 'Random article',
         '让命运替你挑一篇' => 'Let fate pick one for you',
-        '换个封面' => 'Shuffle the cover',
-        '开始阅读' => 'Start reading', '恢复原画' => 'Original cover', '封面加载失败' => 'Could not load cover',
+        '换个封面' => 'Change cover',
+        '开始阅读' => 'Start reading', '恢复原画' => 'Restore original', '封面加载失败' => 'Could not load cover',
         '首页封面随机换一张' => 'Show another random cover',
         '加入 YBH' => 'Join YBH',
         '成为义务编辑会一员' => 'Become a volunteer editor',
@@ -510,7 +512,7 @@ function ybh_i18n_strings()
         '按时序与分类浏览' => '日付と分類で見る',
         '随机文章' => 'ランダム記事',
         '让命运替你挑一篇' => 'くじで一篇えらぶ',
-        '换个封面' => 'カバーを換える',
+        '换个封面' => '表紙を変える',
         '开始阅读' => '読み始める', '恢复原画' => '元の表紙に戻す', '封面加载失败' => '表紙の読み込みに失敗しました',
         '首页封面随机换一张' => 'トップのカバーをランダムに',
         '加入 YBH' => 'YBH に参加',
@@ -756,10 +758,10 @@ function ybh_i18n_strings()
         '把你的文字交给我们' => 'Envíanos tu texto',
         '全部文章' => 'Todos los artículos',
         '按时序与分类浏览' => 'Ver por fecha y categoría',
-        '随机文章' => 'Artículo al azar',
+        '随机文章' => 'Artículo aleatorio',
         '让命运替你挑一篇' => 'Que el azar elija por ti',
         '换个封面' => 'Cambiar portada',
-        '开始阅读' => 'Empezar a leer', '恢复原画' => 'Portada original', '封面加载失败' => 'No se pudo cargar la portada',
+        '开始阅读' => 'Empezar a leer', '恢复原画' => 'Restaurar original', '封面加载失败' => 'No se pudo cargar la portada',
         '首页封面随机换一张' => 'Otra portada al azar',
         '加入 YBH' => 'Únete a YBH',
         '成为义务编辑会一员' => 'Sé editor voluntario',
@@ -806,6 +808,7 @@ function ybh_i18n_strings()
 
         /* ---- 导航菜单 / 子站外壳（T68c） ---- */
         '翻译工作室' => 'Studio de traduction',
+        '搜索' => 'Rechercher',
         '主导航' => 'Navigation principale',
         '反馈' => 'Vos retours',
         '回主站' => 'Site principal',
@@ -906,8 +909,8 @@ function ybh_i18n_strings()
         '按时序与分类浏览' => 'Par date et rubrique',
         '随机文章' => 'Article au hasard',
         '让命运替你挑一篇' => 'Laissez le hasard choisir',
-        '换个封面' => 'Changer la couverture',
-        '开始阅读' => 'Commencer à lire', '恢复原画' => 'Couverture d’origine', '封面加载失败' => 'Échec du chargement de la couverture',
+        '换个封面' => 'Changer de couverture',
+        '开始阅读' => 'Commencer à lire', '恢复原画' => 'Rétablir l’original', '封面加载失败' => 'Échec du chargement de la couverture',
         '首页封面随机换一张' => 'Autre couverture aléatoire',
         '加入 YBH' => 'Rejoindre YBH',
         '成为义务编辑会一员' => 'Devenir éditeur bénévole',
@@ -956,6 +959,7 @@ function ybh_i18n_strings()
 
         /* ---- 导航菜单 / 子站外壳（T68c） ---- */
         '翻译工作室' => 'Студия перевода',
+        '搜索' => 'Найти',
         '主导航' => 'Главное меню',
         '反馈' => 'Обратная связь',
         '回主站' => 'На главный сайт',
@@ -1057,7 +1061,7 @@ function ybh_i18n_strings()
         '随机文章' => 'Случайная статья',
         '让命运替你挑一篇' => 'Пускай случай выберет',
         '换个封面' => 'Сменить обложку',
-        '开始阅读' => 'Начать читать', '恢复原画' => 'Исходная обложка', '封面加载失败' => 'Не удалось загрузить обложку',
+        '开始阅读' => 'Начать читать', '恢复原画' => 'Вернуть оригинал', '封面加载失败' => 'Не удалось загрузить обложку',
         '首页封面随机换一张' => 'Другая случайная обложка',
         '加入 YBH' => 'Вступить в YBH',
         '成为义务编辑会一员' => 'Стать редактором-волонтёром',
@@ -1103,6 +1107,12 @@ function ybh_i18n_strings()
      * 站长在工作台里人工校订的译文仍会覆盖本表（覆盖层优先级最高）。
      */
     $zh_Hant = array(
+        '翻译工作室' => '翻譯工作室',
+        '反馈' => '回饋',
+        '语言' => '語言',
+        '搜索' => '搜尋',
+        '上一页' => '上一頁',
+        '下一页' => '下一頁',
         '大字阅读' => '大字閱讀',
         '约 %d 分钟阅读' => '約 %d 分鐘閱讀',
         '已选 %d 条' => '已選 %d 條',
@@ -1180,6 +1190,84 @@ function ybh_i18n_strings()
     );
 
     $strings = array('en' => $en, 'ja' => $ja, 'es' => $es, 'fr' => $fr, 'ru' => $ru, 'zh-Hant' => $zh_Hant);
+
+    // Translation studio defaults. Community choices below still take precedence.
+    $studio_defaults = array(
+        '人工批准' => array('人工核准','Approved by editors','承認済み','Validation éditoriale','Одобрено редакцией','Aprobación editorial'),
+        '可用覆盖率' => array('可用覆蓋率','Available translations','翻訳カバー率','Couverture disponible','Охват перевода','Cobertura disponible'),
+        '内置译文' => array('內建譯文','Built-in translation','標準訳','Traduction intégrée','Встроенный перевод','Traducción integrada'),
+        '此词条须人工审核' => array('此詞條須人工審核','Editor approval required','編集者の承認が必要です','Validation éditoriale requise','Нужно одобрение редакции','Se requiere aprobación editorial'),
+        '人工批准优先。待审译文至少一票方可暂用，同票取最新。' => array('人工核准優先。待審譯文至少一票方可暫用，同票取最新。','Editor approval takes priority. Pending entries need at least one vote. The newest wins a tie.','承認訳を優先。未承認訳には最低1票が必要です。同票なら最新の訳を使います。','La traduction approuvée prime. Une proposition doit recevoir au moins une voix. À égalité, la plus récente est retenue.','Утверждённый перевод в приоритете. Нужен хотя бы один голос. При равенстве выбирается новый вариант.','La versión aprobada tiene prioridad. Se necesita al menos un voto. En caso de empate gana la más reciente.'),
+        '原文已变更或未核实，旧译待复核' => array('原文已變更或未核實，舊譯待複核','Source changed or unverified. Review the old translation.','原文の変更または未確認のため再確認が必要です','Source modifiée ou non vérifiée. Traduction à revoir.','Исходник изменён или не проверен. Проверьте перевод.','Original cambiado o sin verificar. Revisa la traducción.'),
+        '查看旧译' => array('查看舊譯','View previous translation','旧訳を見る','Voir la traduction précédente','Предыдущий перевод','Ver traducción anterior'),
+        '更多提案' => array('更多提案','More proposals','他の提案','Autres propositions','Другие предложения','Más propuestas'),
+        '请先选择待审提案。' => array('請先選擇待審提案。','Select a pending proposal first.','審査待ちの提案を選択してください。','Sélectionnez une proposition à examiner.','Выберите предложение для проверки.','Selecciona una propuesta pendiente.'),
+
+        // D23. Column order: zh-Hant, en, ja, fr, ru, es. Keep article and string navigation distinct.
+        '切换语言' => array('切換語言', 'Switch language', '言語を切り替え', 'Changer de langue', 'Сменить язык', 'Cambiar idioma'),
+        '未翻译' => array('未翻譯', 'Untranslated', '未翻訳', 'Non traduit', 'Не переведено', 'Sin traducir'),
+        '已批准' => array('已核准', 'Approved', '承認済み', 'Approuvé', 'Одобрено', 'Aprobado'),
+        '自动采用' => array('自動採用', 'Auto-adopted', '自動採用', 'Adoption automatique', 'Принято автоматически', 'Adopción automática'),
+        '搜索原文或译文…' => array('搜尋原文或譯文…', 'Search source or translation…', '原文または訳文を検索…', 'Original ou traduction…', 'Оригинал или перевод…', 'Buscar original o traducción…'),
+        '搜索文章标题…' => array('搜尋文章標題…', 'Search article titles…', '記事タイトルを検索…', 'Rechercher un titre d’article…', 'Поиск по заголовкам статей…', 'Buscar títulos de artículos…'),
+        '词条' => array('字串', 'String', '文字列', 'Chaîne', 'Строка', 'Cadena'),
+        '没有匹配的词条。' => array('找不到符合的字串。', 'No matching strings.', '一致する文字列がありません。', 'Aucune chaîne correspondante.', 'Подходящих строк нет.', 'No hay cadenas coincidentes.'),
+        '上一篇' => array('上一篇', 'Previous article', '前の記事', 'Article précédent', 'Предыдущая статья', 'Artículo anterior'),
+        '下一篇' => array('下一篇', 'Next article', '次の記事', 'Article suivant', 'Следующая статья', 'Artículo siguiente'),
+        '重试' => array('重試', 'Retry', '再試行', 'Réessayer', 'Повторить', 'Reintentar'),
+        '保留当前输入' => array('保留目前輸入', 'Keep current input', '現在の入力を保持', 'Garder la saisie', 'Сохранить введённый текст', 'Conservar lo escrito'),
+        '尚未提交的译文' => array('尚未提交的譯文', 'Unsubmitted translation', '未送信の訳文', 'Traduction non envoyée', 'Неотправленный перевод', 'Traducción sin enviar'),
+        '译文中的占位符和原文不一致。' => array('譯文中的佔位符與原文不一致。', 'The placeholders in the translation do not match the source.', '訳文のプレースホルダーが原文と一致しません。', 'Les espaces réservés de la traduction ne correspondent pas à l’original.', 'Плейсхолдеры в переводе не совпадают с оригиналом.', 'Los marcadores de la traducción no coinciden con el original.'),
+        '复制原文' => array('複製原文', 'Copy source', '原文をコピー', 'Copier l’original', 'Копировать оригинал', 'Copiar original'),
+        '已有输入，是否替换？' => array('已有輸入，是否取代？', 'Replace the text you entered?', '入力済みです。置き換えますか？', 'Remplacer le texte saisi ?', 'Заменить введённый текст?', '¿Reemplazar el texto escrito?'),
+        '查看提案' => array('查看提案', 'View suggestion', '提案を見る', 'Voir la proposition', 'Открыть предложение', 'Ver propuesta'),
+        '当前生效译文' => array('目前生效譯文', 'Active translation', '現在の訳文', 'Traduction active', 'Действующий перевод', 'Traducción vigente'),
+        '已选择 %d 项' => array('已選取 %d 項', '%d selected', '%d 件選択済み', 'Sélection : %d', 'Выбрано: %d', 'Selección: %d'),
+        '当前页共 %d 条' => array('本頁共 %d 條', 'On this page: %d', 'このページに %d 件', 'Sur cette page : %d', 'На этой странице: %d', 'En esta página: %d'),
+        '打开导航' => array('開啟導覽', 'Open navigation', 'ナビを開く', 'Ouvrir le menu', 'Открыть меню', 'Abrir menú'),
+        '关闭导航' => array('關閉導覽', 'Close navigation', 'ナビを閉じる', 'Fermer le menu', 'Закрыть меню', 'Cerrar menú'),
+        '复制微信号' => array('複製微信號', 'Copy WeChat ID', 'WeChat IDをコピー', 'Copier l’identifiant WeChat', 'Скопировать WeChat ID', 'Copiar ID de WeChat'),
+        // Adjacent filters, tabs and review controls rendered with the D23 labels.
+        '待翻译' => array('待翻譯', 'To translate', '翻訳待ち', 'À traduire', 'К переводу', 'Por traducir'),
+        '已翻译' => array('已翻譯', 'Translated', '翻訳済み', 'Traduit', 'Переведено', 'Traducido'),
+        '全部' => array('全部', 'All', 'すべて', 'Tout', 'Все', 'Todo'),
+        '我提过的' => array('我提過的', 'By me', '自分の提案', 'Mes contributions', 'Мои', 'Mis aportes'),
+        '界面文案' => array('介面文案', 'UI strings', 'UI 文字列', 'Interface', 'Интерфейс', 'Interfaz'),
+        '文章' => array('文章', 'Articles', '記事', 'Articles', 'Статьи', 'Artículos'),
+        '我的提案' => array('我的提案', 'My suggestions', '自分の提案', 'Mes propositions', 'Мои предложения', 'Mis propuestas'),
+        '待审' => array('待審', 'Pending', '審査待ち', 'En attente', 'На проверке', 'Pendiente'),
+        '已驳回' => array('已駁回', 'Rejected', '却下済み', 'Refusé', 'Отклонено', 'Rechazado'),
+        '没有匹配的文章。' => array('找不到符合的文章。', 'No matching articles.', '一致する記事がありません。', 'Aucun article correspondant.', 'Подходящих статей нет.', 'No hay artículos coincidentes.'),
+        '提出你的译文' => array('提出你的譯文', 'Suggest a translation', '訳文を提案', 'Proposer une traduction', 'Предложить перевод', 'Proponer traducción'),
+        '全选本页' => array('全選本頁', 'Select page', 'ページ内を全選択', 'Tout sélectionner sur la page', 'Выбрать всё на странице', 'Seleccionar toda la página'),
+        '批量批准' => array('批次核准', 'Approve selected', '選択項目を承認', 'Approuver la sélection', 'Одобрить выбранные', 'Aprobar selección'),
+        '批量驳回' => array('批次駁回', 'Reject selected', '選択項目を却下', 'Refuser la sélection', 'Отклонить выбранные', 'Rechazar selección'),
+        '未提交 · 已暂存于此标签页' => array('未提交 · 已暫存於此分頁', 'Not submitted · Saved in this tab', '未送信 · このタブに一時保存済み', 'Non envoyée · Sauvée dans cet onglet', 'Не отправлено · Сохранено в этой вкладке', 'Sin enviar · Guardado en esta pestaña'),
+        '已恢复未提交的译文' => array('已還原未提交的譯文', 'Unsubmitted translation restored', '未送信の訳文を復元しました', 'Traduction non envoyée restaurée', 'Неотправленный перевод восстановлен', 'Traducción sin enviar restaurada'),
+        '浏览器无法暂存，请先复制正文。仍然提交吗？' => array('無法暫存，請先複製正文。仍然提交嗎？','Storage unavailable. Copy the text first. Submit anyway?','保存できません。本文をコピーしてください。このまま送信しますか？','Stockage indisponible. Copiez le texte. Envoyer quand même ?','Не удалось сохранить. Скопируйте текст. Всё равно отправить?','No se pudo guardar. Copia el texto. ¿Enviar de todos modos?'),
+        '提交时在本机暂存正文和来源，10 分钟内可恢复。共用设备请取消勾选。' => array('提交時在本機暫存正文與來源，10 分鐘內可恢復。共用裝置請取消勾選。','Keep the text and source on this device for recovery within 10 minutes. Uncheck on shared devices.','送信時に本文と送信元を端末に保存し、10分間復元できます。共有端末ではオフにしてください。','Récupérer le texte et la source sur cet appareil pendant 10 minutes. Décochez sur un appareil partagé.','Восстановление текста и источника на этом устройстве в течение 10 минут. Отключите на общем устройстве.','Recuperar el texto y el origen en este dispositivo durante 10 minutos. Desmarca en dispositivos compartidos.'),
+        '清除恢复的反馈' => array('清除恢復的意見','Clear recovered feedback','復元内容を消去','Effacer le message restauré','Удалить восстановленный отзыв','Borrar comentario recuperado'),
+        '复制译文' => array('複製譯文','Copy translation','訳文をコピー','Copier la traduction','Копировать перевод','Copiar traducción'),
+        '译文已复制' => array('譯文已複製','Translation copied','コピーしました','Traduction copiée','Перевод скопирован','Traducción copiada'),
+        '已选中译文，请手动复制' => array('已選取譯文，請手動複製','Text selected. Copy manually.','選択した訳文をコピーしてください','Copiez le texte sélectionné.','Скопируйте выделенный текст.','Copia el texto seleccionado.'),
+        '仅当前页面可用，离开前请复制译文' => array('僅此頁可用，離開前請複製譯文', 'Only on this page. Copy before leaving.', 'このページでのみ有効です。移動前にコピーしてください', 'Copiez la traduction avant de quitter cette page.', 'Скопируйте перевод перед уходом со страницы.', 'Copia la traducción antes de salir de esta página.'),
+        '放弃这份未提交的译文？' => array('放棄這份未提交的譯文？', 'Discard this unsubmitted translation?', 'この未送信の訳文を破棄しますか？', 'Supprimer cette traduction non envoyée ?', 'Удалить этот неотправленный перевод?', '¿Descartar esta traducción sin enviar?'),
+        '上一条' => array('上一條', 'Previous string', '前の文字列', 'Chaîne précédente', 'Предыдущая строка', 'Cadena anterior'),
+        '下一条' => array('下一條', 'Next string', '次の文字列', 'Chaîne suivante', 'Следующая строка', 'Cadena siguiente'),
+        '正在载入译文…' => array('正在載入譯文…', 'Loading translation…', '訳文を読み込み中…', 'Chargement de la traduction…', 'Загрузка перевода…', 'Cargando traducción…'),
+        '加载失败，请重试。' => array('載入失敗，請重試。', 'Load failed. Please try again.', '読み込みに失敗しました。もう一度お試しください。', 'Échec du chargement. Veuillez réessayer.', 'Ошибка загрузки. Повторите попытку.', 'Error al cargar. Inténtalo de nuevo.'),
+        '插入原文' => array('插入原文', 'Insert source text', '原文を挿入', 'Insérer le texte source', 'Вставить текст оригинала', 'Insertar texto original'),
+        '放弃修改' => array('放棄修改', 'Discard changes', '変更を破棄', 'Ignorer les modifications', 'Отменить изменения', 'Descartar cambios'),
+        '写下你的译文提案…' => array('寫下你的譯文提案…', 'Write your translation suggestion…', '訳文の提案を入力…', 'Rédigez votre proposition de traduction…', 'Напишите своё предложение перевода…', 'Escribe tu propuesta de traducción…'),
+        '提交提案' => array('提交提案', 'Submit suggestion', '提案を送信', 'Envoyer la proposition', 'Отправить предложение', 'Enviar propuesta'),
+    );
+    foreach (array('zh-Hant', 'en', 'ja', 'fr', 'ru', 'es') as $index => $locale) {
+        foreach ($studio_defaults as $key => $values) {
+            if (!isset($strings[$locale][$key])) {
+                $strings[$locale][$key] = $values[$index];
+            }
+        }
+    }
 
     /*
      * 三层合并，**顺序就是优先级**（后者覆盖前者）：
@@ -1268,11 +1356,30 @@ function ybh_e($zh)
 function ybh_sprintf($zh, ...$args)
 {
     $tpl = ybh_t($zh);
-    // 中文原文里的占位符若在译文中缺失，就用中文原文兜底，避免丢参数
-    if (substr_count($tpl, '%') < substr_count((string) $zh, '%')) {
-        $tpl = (string) $zh;
+    require_once __DIR__ . '/i18n-validation.php';
+    $source = (string) $zh;
+    // Old translations can predate submission checks. Only the source may use
+    // formats outside D22. Never pass an unexpected format to vsprintf.
+    if ($tpl !== $source && (ybh_studio_placeholders($tpl) !== ybh_studio_placeholders($source)
+        || strpos(preg_replace('/%%|%(?:[1-9][0-9]*\$)?[sd]/', '', $tpl), '%') !== false)) {
+        $tpl = $source;
     }
-    return $args ? vsprintf($tpl, $args) : $tpl;
+    if (!$args) { return $tpl; }
+    try {
+        $rendered = vsprintf($tpl, $args);
+        if ($rendered !== false) { return $rendered; }
+    } catch (Throwable $error) {
+        // A stale template or missing argument must not take down the whole page.
+    }
+    if ($tpl !== $source) {
+        try {
+            $rendered = vsprintf($source, $args);
+            if ($rendered !== false) { return $rendered; }
+        } catch (Throwable $error) {
+            return $source;
+        }
+    }
+    return $source;
 }
 
 /** 当前语言下已翻译的条数（给自检用） */

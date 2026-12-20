@@ -47,7 +47,7 @@ function ybh_i18n_proposals_table()
 /* ===========================================================================
  * 自动采用规则（站长定的）
  * ---------------------------------------------------------------------------
- *   **没有已批准译文时**：采用**票数最高**的提案；
+ *   **没有已批准译文时**：普通词条从至少获得一票的待审提案中择优。敏感操作须人工批准；
  *   票数相同时：采用**时间更靠后**（id 更大）的那一条。
  *
  * 放在这里、而不是直接写进覆盖层，有两个好处：
@@ -55,6 +55,20 @@ function ybh_i18n_proposals_table()
  *   ② 一旦有人把某条批准了，自动采用立刻让位（批准优先）。
  * 可以用 `add_filter('ybh_i18n_auto_adopt', '__return_false')` 整体关掉。
  * =========================================================================== */
+
+/** Count distinct, valid accounts only. A damaged record cannot win by array length. */
+function ybh_i18n_tally($raw)
+{
+    $ids = json_decode((string) $raw);
+    if (!is_array($ids) || count($ids) !== count(array_filter($ids, 'ybh_i18n_valid_proposal_id'))) { return 0; }
+    return count(array_unique(array_map('intval', $ids)));
+}
+
+function ybh_i18n_needs_review($mid)
+{
+    $protected = preg_match('/密码|密钥|凭据|授权|令牌|验证码|隐私|政策|条款|协议|许可|权限|删除|支付|注销|账号|账户|邮箱|登录|注册|审核|批准|撤销|驳回|人机|同意|安全|保密|身份|付款|转账|绑定|找回|重置/u', $mid);
+    return (bool) apply_filters('ybh_i18n_manual_only', (bool) $protected, $mid);
+}
 
 /** 是否启用自动采用 */
 function ybh_i18n_auto_adopt_enabled()
@@ -68,18 +82,15 @@ function ybh_i18n_auto_adopt_enabled()
  */
 function ybh_i18n_auto_adopted($lang)
 {
-    static $cache = array();
     if (!$lang || !ybh_language_valid($lang) || !ybh_i18n_auto_adopt_enabled()) {
         return array();
     }
-    if (isset($cache[$lang])) {
-        return $cache[$lang];
-    }
-    $key = 'ybh_i18n_auto_' . md5((string) $lang);
+    $approved = ybh_i18n_overlay_get($lang);
+    // Reuse WordPress' transient cache only. A request can vote and read the new winner.
+    $key = 'ybh_i18n_auto_v2_' . md5((string) $lang);
     $hit = get_transient($key);
     if (is_array($hit)) {
-        $cache[$lang] = $hit;
-        return $hit;
+        return array_diff_key($hit, $approved);
     }
     global $wpdb;
     $t = ybh_i18n_proposals_table();
@@ -94,9 +105,10 @@ function ybh_i18n_auto_adopted($lang)
          ORDER BY id ASC", $lang), ARRAY_A);
     $best = array();
     foreach ((array) $rows as $r) {
-        $v = json_decode((string) $r['votes'], true);
-        $n = is_array($v) ? count($v) : 0;
+        $n = ybh_i18n_tally($r['votes']);
+        if ($n < 1 || trim($r['proposal']) === '') { continue; }
         $mid = (string) $r['msgid'];
+        if (ybh_i18n_needs_review($mid)) { continue; }
         if (!isset($best[$mid])) {
             $best[$mid] = array('votes' => $n, 'id' => (int) $r['id'], 'text' => (string) $r['proposal']);
             continue;
@@ -111,19 +123,19 @@ function ybh_i18n_auto_adopted($lang)
         $out[$mid] = $info['text'];
     }
     set_transient($key, $out, 10 * MINUTE_IN_SECONDS);
-    $cache[$lang] = $out;
-    return $out;
+    return array_diff_key($out, $approved);
 }
 
 /** 提案/投票/审核后清掉自动采用缓存 */
 function ybh_i18n_auto_adopt_flush($lang = '')
 {
+    $GLOBALS['ybh_i18n_generation'] = 1 + (int) ($GLOBALS['ybh_i18n_generation'] ?? 0);
     if ($lang !== '' && ybh_language_valid($lang)) {
-        delete_transient('ybh_i18n_auto_' . md5((string) $lang));
+        delete_transient('ybh_i18n_auto_v2_' . md5((string) $lang));
         return;
     }
     foreach (array_keys(ybh_languages()) as $l) {
-        delete_transient('ybh_i18n_auto_' . md5((string) $l));
+        delete_transient('ybh_i18n_auto_v2_' . md5((string) $l));
     }
 }
 
@@ -147,14 +159,20 @@ function ybh_i18n_effective_post_value($post_id, $lang, $field)
     }
     global $wpdb;
     $t = ybh_i18n_proposals_table();
+    $post = get_post($post_id);
+    if (!$post || $post->post_status !== 'publish' || $post->post_password !== '' ||
+        $lang === ybh_i18n_post_orig_lang($post_id) || !in_array($field, array('title','content'), true)) {
+        return array('text'=>'','source'=>'','proposal_id'=>0,'author'=>'');
+    }
     $rows = $wpdb->get_results($wpdb->prepare(
-        "SELECT id, proposal, votes, author_name FROM {$t}
+        "SELECT id, msgid, created, field, proposal, votes, author_name FROM {$t}
          WHERE obj_type = 'post' AND obj_id = %d AND field = %s AND lang = %s AND status = 'pending'
          ORDER BY id ASC", $post_id, $field, $lang), ARRAY_A);
     $win = null;
     foreach ((array) $rows as $r) {
-        $v = json_decode((string) $r['votes'], true);
-        $n = is_array($v) ? count($v) : 0;
+        $n = ybh_i18n_tally($r['votes']);
+        if ($n < 1 || trim($r['proposal']) === '') { continue; }
+        if (!ybh_i18n_review_source_matches($r, $post, array())) { continue; }
         if ($win === null || $n > $win['votes'] || ($n === $win['votes'] && (int) $r['id'] > $win['id'])) {
             $win = array('votes' => $n, 'id' => (int) $r['id'], 'text' => (string) $r['proposal'], 'author' => (string) $r['author_name']);
         }
@@ -196,7 +214,7 @@ function ybh_i18n_overlay_put($lang, array $map)
      * 而网站进程跑在 www 下，于是「批准」按钮一直报"写入失败"却看不出原因。
      * 这里把路径、属主、权限都写进日志。
      */
-    if (!is_dir($dir) || !is_writable($dir)) {
+    if (!is_dir($dir) || !wp_is_writable($dir)) {
         $st = ybh_i18n_overlay_status();
         error_log('[YBH i18n] 覆盖层目录不可写：' . $st['dir'] . '（owner=' . $st['owner'] . '）');
         return false;
@@ -205,7 +223,8 @@ function ybh_i18n_overlay_put($lang, array $map)
     ksort($map);
     $json = wp_json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
     $tmp = $f . '.tmp' . getmypid();
-    if (@file_put_contents($tmp, $json) === false) {
+    if (!is_string($json) || @file_put_contents($tmp, $json) !== strlen($json)) {
+        @unlink($tmp);
         error_log('[YBH i18n] 临时文件写入失败：' . $tmp);
         return false;
     }
@@ -229,7 +248,7 @@ function ybh_i18n_overlay_status()
     return array(
         'dir' => $dir,
         'exists' => is_dir($dir),
-        'writable' => is_dir($dir) ? is_writable($dir) : is_writable(dirname($dir)),
+        'writable' => is_dir($dir) ? wp_is_writable($dir) : wp_is_writable(dirname($dir)),
         'owner' => $owner,
     );
 }
@@ -266,8 +285,7 @@ function ybh_i18n_rebuild_l10n($lang)
     if (!$map) {
         // 没有译文就把文件删掉，避免留一份空包
         $f = get_template_directory() . '/languages/sakurairo-' . $locale . '.l10n.php';
-        if (is_file($f)) { @unlink($f); }
-        return true;
+        return !is_file($f) || @unlink($f);
     }
     $messages = array();
     foreach ($map as $msgid => $msgstr) {
@@ -286,7 +304,12 @@ function ybh_i18n_rebuild_l10n($lang)
     $dir = get_template_directory() . '/languages';
     if (!is_dir($dir)) { wp_mkdir_p($dir); }
     $f = $dir . '/sakurairo-' . $locale . '.l10n.php';
-    return @file_put_contents($f, $php) !== false;
+    $tmp = $f . '.tmp' . getmypid();
+    if (@file_put_contents($tmp, $php) !== strlen($php) || !@rename($tmp, $f)) {
+        @unlink($tmp);
+        return false;
+    }
+    return true;
 }
 
 /* ---------------------------------------------------------------------------
@@ -408,7 +431,7 @@ function ybh_i18n_register_rest()
         ),
         array(
             'methods' => 'POST',
-            'permission_callback' => function () { return is_user_logged_in(); },
+            'permission_callback' => function () { return current_user_can('edit_posts'); },
             'callback' => 'ybh_i18n_rest_create',
         ),
     ));
@@ -433,18 +456,7 @@ function ybh_i18n_register_rest()
         'methods' => 'POST',
         'permission_callback' => function () { return current_user_can('manage_options'); },
         'callback' => function (WP_REST_Request $r) {
-            $ids = (array) $r->get_param('ids');
-            $action = (string) $r->get_param('action');
-            $ids = array_slice(array_values(array_filter(array_map('intval', $ids))), 0, 200);
-            if (!$ids) {
-                return new WP_Error('ybh_no_ids', '没有选中提案', array('status' => 400));
-            }
-            $done = 0; $errs = array();
-            foreach ($ids as $id) {
-                $res = ybh_i18n_review_proposal($id, $action, '批量' . $action, get_current_user_id());
-                if (is_wp_error($res)) { $errs[] = $id . ':' . $res->get_error_message(); } else { $done++; }
-            }
-            return array('ok' => true, 'action' => $action, 'done' => $done, 'errors' => $errs);
+            return ybh_i18n_bulk_review($r->get_param('ids'), $r->get_param('action'));
         },
     ));
 
@@ -598,7 +610,10 @@ function ybh_i18n_rest_list(WP_REST_Request $r)
     if ($oid = (int) $r->get_param('obj_id')) {
         $where[] = 'obj_id = %d'; $args[] = $oid;
     }
-    if ($author = (string) $r->get_param('author')) {
+    if (rest_sanitize_boolean($r->get_param('mine'))) {
+        if (!get_current_user_id()) { return array('count'=>0,'proposals'=>array()); }
+        $where[] = 'author_id = %d'; $args[] = get_current_user_id();
+    } elseif ($author = (string) $r->get_param('author')) {
         $where[] = 'author_name = %s'; $args[] = sanitize_text_field($author);
     }
     if ($st = (string) $r->get_param('status')) {
@@ -622,9 +637,10 @@ function ybh_i18n_rest_list(WP_REST_Request $r)
             'author_id' => (int) $row['author_id'],
             'created' => $row['created'],
             'status' => $row['status'],
-            'votes' => is_array($v) ? count($v) : 0,
+            'votes' => ybh_i18n_tally($row['votes']),
             'voted' => is_array($v) && in_array(get_current_user_id(), array_map('intval', $v), true),
-            'note' => $row['note'],
+            'note' => (current_user_can('manage_options') || (get_current_user_id() > 0 &&
+                get_current_user_id() === (int) $row['author_id'])) ? $row['note'] : '',
             'has_prev' => ($row['prev'] !== null && $row['prev'] !== ''),
             'obj_type' => (string) $row['obj_type'],
             'obj_id' => (int) $row['obj_id'],
@@ -684,33 +700,77 @@ function ybh_i18n_rest_create(WP_REST_Request $r)
     if (!$ok) {
         return new WP_Error('ybh_db', '写入失败', array('status' => 500));
     }
+    $created_id = (int) $wpdb->insert_id;
     ybh_i18n_auto_adopt_flush($lang);   // 新提案可能改变"自动采用"结果
-    return array('ok' => true, 'id' => (int) $wpdb->insert_id, 'status' => 'pending');
+    return array('ok' => true, 'id' => $created_id, 'status' => 'pending');
 }
 
 function ybh_i18n_rest_vote(WP_REST_Request $r)
 {
+    return ybh_i18n_vote_proposal($r['id']);
+}
+
+/** Share the toggle between the studio and REST. Do not overwrite a concurrent vote. */
+function ybh_i18n_vote_proposal($id)
+{
     global $wpdb;
-    $t = ybh_i18n_proposals_table();
-    $id = (int) $r['id'];
-    $row = $wpdb->get_row($wpdb->prepare("SELECT id, votes FROM {$t} WHERE id = %d", $id), ARRAY_A);
-    if (!$row) {
-        return new WP_Error('ybh_404', '提案不存在', array('status' => 404));
-    }
     $uid = get_current_user_id();
-    $votes = json_decode((string) $row['votes'], true);
-    $votes = is_array($votes) ? array_map('intval', $votes) : array();
-    if (in_array($uid, $votes, true)) {
-        $votes = array_values(array_diff($votes, array($uid)));
-        $now = false;
-    } else {
-        $votes[] = $uid;
-        $now = true;
+    if (!$uid) {
+        return new WP_Error('ybh_login', '请先登录。', array('status' => 401));
     }
-    $wpdb->update($t, array('votes' => wp_json_encode(array_values($votes)), 'updated' => current_time('mysql')),
-        array('id' => $id), array('%s', '%s'), array('%d'));
-    ybh_i18n_auto_adopt_flush();   // 票数变了，"自动采用"可能换人
-    return array('ok' => true, 'votes' => count($votes), 'voted' => $now);
+    if (!ybh_i18n_valid_proposal_id($id)) {
+        return new WP_Error('ybh_bad_id', '提案编号不正确。', array('status' => 400));
+    }
+    $t = ybh_i18n_proposals_table();
+    for ($attempt = 0; $attempt < 3; ++$attempt) {
+        $row = $wpdb->get_row($wpdb->prepare("SELECT lang, status, votes FROM {$t} WHERE id = %d", $id), ARRAY_A);
+        if (!$row) { return new WP_Error('ybh_404', '提案不存在。', array('status' => 404)); }
+        if ($row['status'] !== 'pending') {
+            return new WP_Error('ybh_closed', '提案已处理，不能再投票。', array('status' => 409));
+        }
+        $votes = json_decode((string) $row['votes']);
+        if (!is_array($votes) || count($votes) !== count(array_filter($votes, 'ybh_i18n_valid_proposal_id'))) {
+            return new WP_Error('ybh_vote_data', '投票记录异常，未改动。', array('status' => 500));
+        }
+        $votes = array_unique(array_map('intval', $votes));
+        $now = !in_array($uid, $votes, true);
+        if ($now) { $votes[] = $uid; } else { $votes = array_diff($votes, array($uid)); }
+        $changed = $wpdb->update($t, array('votes' => wp_json_encode(array_values($votes)), 'updated' => current_time('mysql')),
+            array('id' => $id, 'status' => 'pending', 'votes' => $row['votes']), array('%s', '%s'), array('%d', '%s', '%s'));
+        if ($changed === false) { return new WP_Error('ybh_db', '投票保存失败。', array('status' => 500)); }
+        if ($changed === 1) {
+            ybh_i18n_auto_adopt_flush($row['lang']);
+            return array('ok' => true, 'votes' => count($votes), 'voted' => $now);
+        }
+    }
+    return new WP_Error('ybh_vote_conflict', '投票已更新，请刷新重试。', array('status' => 409));
+}
+
+function ybh_i18n_valid_proposal_id($id)
+{
+    return (is_int($id) || is_string($id)) && (int) $id > 0 && (string) (int) $id === (string) $id;
+}
+
+/** Validate the entire shape first. A stale row need not block independent decisions. */
+function ybh_i18n_bulk_review($ids, $action, $limit = 200)
+{
+    if (!current_user_can('manage_options')) {
+        return new WP_Error('ybh_forbidden', '只有管理员可以审核。', array('status' => 403));
+    }
+    if (!in_array($action, array('approve', 'reject', 'revoke'), true)) {
+        return new WP_Error('ybh_bad_action', '未知操作。', array('status' => 400));
+    }
+    if (!is_array($ids) || !$ids || count($ids) > $limit || count(array_filter($ids, 'ybh_i18n_valid_proposal_id')) !== count($ids)) {
+        return new WP_Error('ybh_bad_ids', '请选择有效的提案，最多 ' . $limit . ' 条。', array('status' => 400));
+    }
+    $done = 0;
+    $errors = array();
+    foreach (array_unique($ids) as $id) {
+        $res = ybh_i18n_review_proposal($id, $action, '批量' . $action, get_current_user_id());
+        if (is_wp_error($res)) { $errors[] = $id . ':' . $res->get_error_message(); }
+        else { ++$done; }
+    }
+    return array('ok' => !$errors, 'action' => $action, 'done' => $done, 'errors' => $errors);
 }
 
 /**
@@ -823,18 +883,50 @@ function ybh_i18n_compose_paragraphs($source_html, $translations)
  */
 function ybh_i18n_para_state($pid, $lang)
 {
-    $segments = ybh_i18n_split_paragraphs((string) get_post_field('post_content', (int) $pid));
-    $trans = array();
-    $done = 0;
-    foreach ($segments as $i => $_) {
-        $v = trim((string) get_post_meta((int) $pid, ybh_i18n_para_meta_key($lang, $i), true));
-        if ($v !== '') {
-            $trans[$i] = $v;
-            $done++;
+    $segments = ybh_i18n_split_paragraphs((string) get_post_field('post_content', (int) $pid, 'raw'));
+    $trans = $authors = $stale = array();
+    foreach ($segments as $i => $segment) {
+        $key = ybh_i18n_para_meta_key($lang, $i);
+        $text = (string) get_post_meta($pid, $key, true);
+        if ($text === '') { continue; }
+        $stamp = json_decode((string) get_post_meta($pid, $key.'_source', true), true);
+        // Old records without a source cannot safely be matched by position alone.
+        if (($stamp['hash'] ?? '') !== hash('sha256', $segment)) {
+            $stale[$i] = $text;
+            continue;
+        }
+        $trans[$i] = $text;
+        $authors[$i] = (string) ($stamp['author'] ?? '');
+    }
+    return array('total'=>count($segments), 'done'=>count($trans), 'trans'=>$trans,
+        'authors'=>$authors, 'stale'=>$stale);
+}
+
+function ybh_i18n_para_credit($authors)
+{
+    ksort($authors, SORT_NUMERIC);
+    return implode('、', array_unique(array_filter($authors, 'strlen')));
+}
+
+// An independent full translation must survive both source edits and paragraph revocation.
+add_action('post_updated', function ($pid, $post, $before) {
+    if ($post->post_content === $before->post_content ||
+        !in_array($post->post_type, array('post','page'), true)) { return; }
+    foreach (array_keys(ybh_languages()) as $lang) {
+        $key = ybh_i18n_meta_key($lang, 'content');
+        $old = (string) get_post_meta($pid, $key, true);
+        if ($old === '') { continue; }
+        $marker = get_post_meta($pid, $key.'_composed', true);
+        if (!$marker || !hash_equals((string) $marker, hash('sha256', $old))) { continue; }
+        // Keep the individual translations and old output for editorial review.
+        if (update_post_meta($pid, $key.'_previous_composition', wp_slash($old)) === false &&
+            get_post_meta($pid, $key.'_previous_composition', true) !== $old) { continue; }
+        if (delete_post_meta($pid, $key, wp_slash($old))) {
+            delete_post_meta($pid, $key.'_composed');
+            delete_post_meta($pid, ybh_i18n_meta_key($lang, 'translator'));
         }
     }
-    return array('total' => count($segments), 'done' => $done, 'trans' => $trans);
-}
+}, 10, 3);
 
 /**
  * 段落批准后的**重新拼装**：全部段落就绪时写整篇 meta 并署名译者；否则不动整篇。
@@ -853,8 +945,13 @@ function ybh_i18n_para_recompose($pid, $lang, $who = '')
         $source = (string) get_post_field('post_content', $pid);
         $composed = ybh_i18n_compose_paragraphs($source, $st['trans']);
         $current = (string) get_post_meta($pid, $full_key, true);
+        if ($current !== '' && get_post_meta($pid, $full_key.'_composed', true) !== hash('sha256', $current)) {
+            return array('complete'=>true, 'total'=>$st['total'], 'done'=>$st['done'], 'composed'=>false);
+        }
+        $who = ybh_i18n_para_credit($st['authors']);
+        update_post_meta($pid, $full_key.'_composed', hash('sha256', $composed));
         if ($composed !== $current) {
-            update_post_meta($pid, $full_key, $composed);
+            update_post_meta($pid, $full_key, wp_slash($composed));
         }
         if ($who !== '') {
             update_post_meta($pid, ybh_i18n_meta_key($lang, 'translator'), $who);
@@ -872,171 +969,218 @@ function ybh_i18n_para_recompose($pid, $lang, $who = '')
 function ybh_i18n_review_proposal($id, $action, $note = '', $reviewer = 0)
 {
     global $wpdb;
-    if (!in_array($action, array('approve', 'reject', 'revoke'), true)) {
-        return new WP_Error('ybh_bad_action', '未知操作', array('status' => 400));
+    if (!current_user_can('manage_options')) {
+        return new WP_Error('ybh_forbidden', '只有管理员可以审核。', array('status' => 403));
+    }
+    if (!ybh_i18n_valid_proposal_id($id) || !in_array($action, array('approve', 'reject', 'revoke'), true)) {
+        return new WP_Error('ybh_bad_action', '请核对提案编号和操作。', array('status' => 400));
     }
     $t = ybh_i18n_proposals_table();
-    $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE id = %d", (int) $id), ARRAY_A);
-    if (!$row) {
-        return new WP_Error('ybh_404', '提案不存在', array('status' => 404));
+    // Approvals replace a whole locale JSON file. Serialize the read/modify/write across requests.
+    $lock = @fopen(ybh_i18n_overlay_dir(true) . '/.review.lock', 'c');
+    if (!$lock || !flock($lock, LOCK_EX)) {
+        if ($lock) { fclose($lock); }
+        return new WP_Error('ybh_lock', '暂时无法保存审核结果。', array('status' => 503));
     }
-    $lang = (string) $row['lang'];
-    $msgid = (string) $row['msgid'];
-    $now = current_time('mysql');
-    $effect = array('lang' => $lang, 'msgid_md5' => ybh_i18n_msgid_hash($msgid));
-
-    if ($action === 'reject') {
-        $wpdb->update($t, array('status' => 'rejected', 'reviewer_id' => (int) $reviewer,
-            'reviewed' => $now, 'note' => $note), array('id' => (int) $id),
-            array('%s', '%d', '%s', '%s'), array('%d'));
-        $effect['status'] = 'rejected';
-        return $effect;
-    }
-
-    /* ---------- 文章/页面：写 post meta（标题或正文），并把**提案者**署名为译者 ---------- */
-    if (($row['obj_type'] ?? 'string') === 'post') {
-        $pid = (int) $row['obj_id'];
-        $field = (string) $row['field'];
-        $post = get_post($pid);
-        if (!$post) {
-            return new WP_Error('ybh_404_post', '文章不存在', array('status' => 404));
+    try {
+        $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t} WHERE id = %d", $id), ARRAY_A);
+        if (!$row) { return new WP_Error('ybh_404', '提案不存在。', array('status' => 404)); }
+        $lang = (string) $row['lang'];
+        $revoke = $action === 'revoke';
+        if ($row['status'] !== ($revoke ? 'approved' : 'pending')) {
+            return new WP_Error('ybh_closed', '提案状态已经变化，请刷新。', array('status' => 409));
         }
-
-        /*
-         * T68 · 分段提案（field = para-<n>）：写段落 meta，再重新拼装。
-         * 与整篇模式的关键差异：整篇 meta 只在**全部段落就绪**时才被写/署名。
-         */
-        if (preg_match('/^para-(\d+)$/', $field, $pm)) {
-            $n = (int) $pm[1];
-            $total = count(ybh_i18n_split_paragraphs((string) $post->post_content));
-            if ($n >= $total) {
-                return new WP_Error('ybh_bad_para', '段落编号超出范围（共 ' . $total . ' 段）', array('status' => 400));
-            }
-            $key = ybh_i18n_para_meta_key($lang, $n);
-            $old = (string) get_post_meta($pid, $key, true);
-
-            if ($action === 'revoke') {
-                // 撤销前先判断"整篇 meta 是否是按段拼出来的"：把撤销前的段落状态拼一遍，
-                // 与整篇 meta 一致 ⇒ 是拼的（撤销后若不完整就要撤下整篇）；对不上 ⇒ 手动整篇翻译，不动。
-                $pre = ybh_i18n_para_state($pid, $lang);
-                $pre_trans = $pre['trans'];
-                if ($old !== '' && $pre['done'] === $pre['total']) { $pre_trans[$n] = $old; }
-                $was_composed = ($pre['done'] === $pre['total'] && $pre['total'] > 0
-                    && (string) get_post_meta($pid, ybh_i18n_meta_key($lang, 'content'), true)
-                        === ybh_i18n_compose_paragraphs((string) $post->post_content, $pre_trans));
-
-                $prev = (string) $row['prev'];
-                if ($prev === '') { delete_post_meta($pid, $key); } else { update_post_meta($pid, $key, $prev); }
-                $st = ybh_i18n_para_recompose($pid, $lang);
-                if ($was_composed && !$st['complete']) {
-                    delete_post_meta($pid, ybh_i18n_meta_key($lang, 'content'));
-                }
-                ybh_i18n_clear_caches();
-                $wpdb->update($t, array('status' => 'pending', 'reviewer_id' => 0,
-                    'reviewed' => '0000-00-00 00:00:00', 'note' => $note), array('id' => (int) $id),
-                    array('%s', '%d', '%s', '%s'), array('%d'));
-                $effect['status'] = 'revoked';
-                $effect['restored'] = $prev;
-                $effect['para'] = array('n' => $n, 'total' => $st['total'], 'done' => $st['done']);
-                return $effect;
-            }
-
-            // approve
-            $val = wp_kses_post((string) $row['proposal']);
-            update_post_meta($pid, $key, $val);
-            $who = (string) $row['author_name'];
-            if ($who === '') { $who = '#' . (int) $row['author_id']; }
-            $st = ybh_i18n_para_recompose($pid, $lang, $who);   // 完整时写整篇 + 署名
-            ybh_i18n_clear_caches();
-            $wpdb->update($t, array('status' => 'approved', 'reviewer_id' => (int) $reviewer, 'reviewed' => $now,
-                'note' => $note !== '' ? $note : '分段 ' . ($n + 1) . '/' . $st['total'],
-                'prev' => $old), array('id' => (int) $id),
-                array('%s', '%d', '%s', '%s', '%s'), array('%d'));
-            $effect['status'] = 'approved';
-            $effect['post'] = $pid;
-            $effect['field'] = $field;
-            $effect['para'] = array('n' => $n, 'total' => $st['total'], 'done' => $st['done'],
-                'composed' => $st['composed']);
-            $effect['prev'] = $old;
-            return $effect;
-        }
-
-        $key = ybh_i18n_meta_key($lang, $field === 'title' ? 'title' : 'content');
-        $old = (string) get_post_meta($pid, $key, true);
-
-        if ($action === 'revoke') {
-            $prev = (string) $row['prev'];
-            if ($prev === '') { delete_post_meta($pid, $key); } else { update_post_meta($pid, $key, $prev); }
-            $wpdb->update($t, array('status' => 'pending', 'reviewer_id' => 0,
-                'reviewed' => '0000-00-00 00:00:00', 'note' => $note), array('id' => (int) $id),
-                array('%s', '%d', '%s', '%s'), array('%d'));
-            ybh_i18n_clear_caches();
-            $effect['status'] = 'revoked';
-            $effect['restored'] = $prev;
-            return $effect;
-        }
-
-        $val = ($field === 'title')
-            ? sanitize_text_field((string) $row['proposal'])
-            : wp_kses_post((string) $row['proposal']);
-        update_post_meta($pid, $key, $val);
-        // 站长要求：**在其它语言状态下文章要显示译者** —— 译者就是提这条提案的人
-        $who = (string) $row['author_name'];
-        if ($who === '') { $who = '#' . (int) $row['author_id']; }
-        if ($field === 'content') {
-            update_post_meta($pid, ybh_i18n_meta_key($lang, 'translator'), $who);
-        }
-        ybh_i18n_clear_caches();
-        $wpdb->update($t, array('status' => 'approved', 'reviewer_id' => (int) $reviewer, 'reviewed' => $now,
-            'note' => $note, 'prev' => $old), array('id' => (int) $id),
-            array('%s', '%d', '%s', '%s', '%s'), array('%d'));
-        $effect['status'] = 'approved';
-        $effect['post'] = $pid;
-        $effect['field'] = $field;
-        $effect['translator'] = $who;
-        $effect['prev'] = $old;
-        return $effect;
-    }
-
-    /* ---------- 界面文案：写覆盖层 ---------- */
-    $map = ybh_i18n_overlay_get($lang);
-
-    if ($action === 'revoke') {
-        // 撤销这一次批准：把旧值放回去
-        $prev = (string) $row['prev'];
-        $prev = ($prev === '' && strpos((string) $row['prev'], 'NULL')) ? '' : $prev;
-        if ($prev === '') {
-            unset($map[$msgid]);
+        $change = array('status' => $revoke ? 'pending' : ($action === 'approve' ? 'approved' : 'rejected'),
+            'reviewer_id' => $revoke ? 0 : get_current_user_id(),
+            'reviewed' => $revoke ? '0000-00-00 00:00:00' : current_time('mysql'), 'note' => $note);
+        $effect = array('lang' => $lang, 'msgid_md5' => ybh_i18n_msgid_hash($row['msgid']),
+            'status' => $revoke ? 'revoked' : $change['status']);
+        $where = array('id' => (int) $id, 'status' => $row['status']);
+        if ($action === 'reject') {
+            $result = $wpdb->update($t, $change, $where) === 1 ? $effect :
+                new WP_Error('ybh_db', '驳回未保存。', array('status' => 500));
+        } elseif (!ybh_language_valid($lang) || trim($row['proposal']) === '') {
+            return new WP_Error('ybh_stale', '提案内容或语言已失效。', array('status' => 409));
+        } elseif ($row['obj_type'] === 'post') {
+            $result = ybh_i18n_review_post($row, $change, $where, $effect, $revoke);
+        } elseif ($row['obj_type'] === 'string' && $row['msgid'] !== '') {
+            $result = ybh_i18n_review_string($row, $change, $where, $effect, $revoke);
         } else {
-            $map[$msgid] = $prev;
+            return new WP_Error('ybh_bad_type', '提案类型不正确。', array('status' => 400));
         }
-        ybh_i18n_overlay_put($lang, $map);
-        ybh_i18n_rebuild_l10n($lang);
-        $wpdb->update($t, array('status' => 'pending', 'reviewer_id' => 0, 'reviewed' => '0000-00-00 00:00:00',
-            'note' => $note), array('id' => (int) $id), array('%s', '%d', '%s', '%s'), array('%d'));
-        $effect['status'] = 'revoked';
-        $effect['restored'] = $prev;
-        return $effect;
+        ybh_i18n_auto_adopt_flush($lang);
+    } finally {
+        flock($lock, LOCK_UN);
+        fclose($lock);
     }
+    if (!is_wp_error($result)) { ybh_i18n_clear_caches(); }
+    return $result;
+}
 
-    // approve：记下当前值作为"可撤销的旧值"，再写入
-    $old = isset($map[$msgid]) ? (string) $map[$msgid] : '';
-    $map[$msgid] = (string) $row['proposal'];
+/** Only the approval whose value is still live can be rolled back. */
+function ybh_i18n_review_string($row, $change, $where, $effect, $revoke)
+{
+    global $wpdb;
+    $lang = $row['lang'];
+    $key = $row['msgid'];
+    $file = ybh_i18n_overlay_dir() . '/' . sanitize_key($lang) . '.json';
+    $original = is_file($file) ? json_decode((string) @file_get_contents($file), true) : array();
+    if (!is_array($original)) {
+        return new WP_Error('ybh_overlay', '现有译文无法读取，未覆盖。', array('status' => 500));
+    }
+    $old = (string) ($original[$key] ?? '');
+    if (($revoke && $old !== $row['proposal']) || (!$revoke && $old === $row['proposal'])) {
+        return new WP_Error('ybh_stale', '生效译文已变化或与提案相同。', array('status' => 409));
+    }
+    $map = $original;
+    if ($revoke) {
+        $prev = (string) $row['prev'];
+        if ($prev === '') { unset($map[$key]); } else { $map[$key] = $prev; }
+        $effect['restored'] = $prev;
+    } else {
+        $map[$key] = $row['proposal'];
+        $change['prev'] = $effect['prev'] = $old;
+        $effect['total'] = count($map);
+    }
     if (!ybh_i18n_overlay_put($lang, $map)) {
-        $st = ybh_i18n_overlay_status();
-        return new WP_Error('ybh_fs',
-            '写入正式译文失败：目录 ' . $st['dir'] . '（属主 ' . $st['owner'] . '，可写='
-            . ($st['writable'] ? '是' : '否') . '）。请让网站进程对该目录有写权限。',
+        return new WP_Error('ybh_fs', '正式译文写入失败。', array('status' => 500));
+    }
+    $built = ybh_i18n_rebuild_l10n($lang);
+    if (!$built || $wpdb->update(ybh_i18n_proposals_table(), $change, $where) !== 1) {
+        $restored = ybh_i18n_overlay_put($lang, $original) && (!$built || ybh_i18n_rebuild_l10n($lang));
+        return new WP_Error('ybh_publish', $restored ? '审核未保存，已恢复译文。' : '恢复译文失败，请暂停审核并核对文件。',
             array('status' => 500));
     }
-    ybh_i18n_rebuild_l10n($lang);
-    $wpdb->update($t, array('status' => 'approved', 'reviewer_id' => (int) $reviewer, 'reviewed' => $now,
-        'note' => $note, 'prev' => $old), array('id' => (int) $id),
-        array('%s', '%d', '%s', '%s', '%s'), array('%d'));
-    $effect['status'] = 'approved';
-    $effect['prev'] = $old;
-    $effect['total'] = count($map);
-    ybh_i18n_auto_adopt_flush($lang);
+    return $effect;
+}
+
+/** Match the snapshots emitted by both article forms and the paragraph form. */
+function ybh_i18n_review_source_matches($row, $post, $segments)
+{
+    $field = $row['field'];
+    if ($field === 'title') { return $row['msgid'] === $post->post_title; }
+    // Legacy excerpts are truncated, so a later edit also invalidates a matching prefix.
+    if ($post->post_modified > $row['created']) { return false; }
+    if ($field === 'content') {
+        $source = $post->post_content;
+        $plain = mb_substr(trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags(strip_shortcodes($source)))), 0, 200);
+    } else {
+        $source = $segments[(int) substr($field, 5)];
+        $plain = trim(mb_substr(preg_replace('/\s+/u', ' ', wp_strip_all_tags($source)), 0, 160));
+    }
+    return $row['msgid'] === $source || ($plain !== '' && $row['msgid'] === $plain);
+}
+
+/** Verify end state: update_post_meta() also returns false when a value is unchanged. */
+function ybh_i18n_review_meta_put($pid, $changes)
+{
+    $ok = true;
+    foreach ($changes as $key => $value) {
+        if ($value === '') { delete_post_meta($pid, $key); }
+        else { update_post_meta($pid, $key, wp_slash($value)); }
+        if ((string) get_post_meta($pid, $key, true) !== $value) { $ok = false; }
+    }
+    return $ok;
+}
+
+function ybh_i18n_review_post($row, $change, $where, $effect, $revoke)
+{
+    global $wpdb;
+    $lang = $row['lang'];
+    $pid = (int) $row['obj_id'];
+    $field = $row['field'];
+    $post = $pid > 0 ? get_post($pid) : null;
+    if (!$post || !in_array($post->post_type, array('post', 'page'), true) || !ybh_i18n_field_valid($field)) {
+        return new WP_Error('ybh_404_post', '文章或字段不存在。', array('status' => 404));
+    }
+    $para = strpos($field, 'para-') === 0;
+    $segments = $para ? ybh_i18n_split_paragraphs($post->post_content) : array();
+    $n = $para ? (int) substr($field, 5) : 0;
+    if (($para && !isset($segments[$n])) || (!$revoke && ($post->post_status !== 'publish' ||
+            $post->post_password !== '' || $lang === ybh_i18n_post_orig_lang($pid) ||
+            !ybh_i18n_review_source_matches($row, $post, $segments)))) {
+        return new WP_Error('ybh_stale', '文章内容或状态已变化，请重新核对。', array('status' => 409));
+    }
+
+    $key = $para ? ybh_i18n_para_meta_key($lang, $n) : ybh_i18n_meta_key($lang, $field);
+    $full = ybh_i18n_meta_key($lang, 'content');
+    $translator = ybh_i18n_meta_key($lang, 'translator');
+    $credit = '_ybh_i18n_prev_credit_' . (int) $row['id'];
+    $who = $row['author_name'] ?: '#' . (int) $row['author_id'];
+    $old = (string) get_post_meta($pid, $key, true);
+    $value = $field === 'title' ? sanitize_text_field($row['proposal']) : wp_kses_post($row['proposal']);
+    $stamp = $key.'_source';
+    $saved = $stamp.'_before_'.(int) $row['id'];
+    $raw = $para ? (string) get_post_meta($pid, $stamp, true) : '';
+    $prior = json_decode($raw, true);
+    $changed_source = $para && ($prior['hash'] ?? '') !== hash('sha256', $segments[$n]);
+    if ($value === '' || ($revoke && ($old !== $value ||
+        ($para && isset($prior['id']) && (int) $prior['id'] !== (int) $row['id']))) ||
+        (!$revoke && $old === $value && !$changed_source)) {
+        return new WP_Error('ybh_stale', '生效译文已变化或与提案相同。', array('status' => 409));
+    }
+    $next = array($key => $revoke ? (string) $row['prev'] : $value);
+    if ($revoke) { $effect['restored'] = $next[$key]; }
+    else {
+        $effect['post'] = $pid;
+        $effect['field'] = $field;
+        $effect['prev'] = $change['prev'] = $old;
+    }
+
+    if ($para) {
+        $state = ybh_i18n_para_state($pid, $lang);
+        $trans = $state['trans'];
+        $authors = $state['authors'];
+        $next[$stamp] = $revoke ? (string) get_post_meta($pid, $saved, true)
+            : wp_json_encode(array('hash'=>hash('sha256', $segments[$n]), 'id'=>(int) $row['id'], 'author'=>$who));
+        $next[$saved] = $revoke ? '' : $raw;
+        $approved = json_decode($next[$stamp], true);
+        if ($next[$key] !== '' && ($approved['hash'] ?? '') === hash('sha256', $segments[$n])) {
+            $trans[$n] = $next[$key];
+            $authors[$n] = $approved['author'];
+        } else {
+            unset($trans[$n], $authors[$n]);
+        }
+        $complete = count($trans) === $state['total'];
+        $body = (string) get_post_meta($pid, $full, true);
+        $composed = get_post_meta($pid, $full.'_composed', true) === hash('sha256', $body);
+        if ($composed || ($body === '' && $complete)) {
+            $next[$full] = $complete ? ybh_i18n_compose_paragraphs($post->post_content, $trans) : '';
+            $next[$full.'_composed'] = $complete ? hash('sha256', $next[$full]) : '';
+            $next[$translator] = $effect['translator'] = $complete ? ybh_i18n_para_credit($authors) : '';
+        }
+        $effect['para'] = array('n'=>$n,'total'=>$state['total'],'done'=>count($trans),
+            'composed'=>$complete && isset($next[$full]));
+    } elseif (isset($next[$full])) {
+        $marker = $full.'_composed';
+        $previous = $credit.'_composed';
+        if ($revoke) {
+            $next[$translator] = $next[$full] === '' ? '' : (string) get_post_meta($pid, $credit, true);
+            $next[$marker] = (string) get_post_meta($pid, $previous, true);
+            $next[$credit] = $next[$previous] = '';
+            if ($next[$marker] !== '') {
+                $state = ybh_i18n_para_state($pid, $lang);
+                $complete = $state['total'] && $state['total'] === $state['done'];
+                $next[$full] = $complete ? ybh_i18n_compose_paragraphs($post->post_content, $state['trans']) : '';
+                $next[$marker] = $complete ? hash('sha256', $next[$full]) : '';
+                $next[$translator] = $complete ? ybh_i18n_para_credit($state['authors']) : '';
+                $effect['restored'] = $next[$full];
+            }
+        } else {
+            $next[$credit] = (string) get_post_meta($pid, $translator, true);
+            $next[$previous] = (string) get_post_meta($pid, $marker, true);
+            $next[$marker] = '';
+            $next[$translator] = $effect['translator'] = $who;
+        }
+    }
+    $before = array();
+    foreach ($next as $k => $_) { $before[$k] = (string) get_post_meta($pid, $k, true); }
+    if (!ybh_i18n_review_meta_put($pid, $next) ||
+        $wpdb->update(ybh_i18n_proposals_table(), $change, $where) !== 1) {
+        $restored = ybh_i18n_review_meta_put($pid, $before);
+        return new WP_Error('ybh_meta', $restored ? '审核未保存，已恢复文章译文。' : '恢复文章译文失败，请暂停审核并核对数据。',
+            array('status' => 500));
+    }
     return $effect;
 }
 
@@ -1060,7 +1204,7 @@ function ybh_i18n_proposals_page()
         $res = ybh_i18n_review_proposal((int) $_POST['pid'], (string) $_POST['ybh_i18n_action'],
             isset($_POST['note']) ? sanitize_text_field(wp_unslash((string) $_POST['note'])) : '', get_current_user_id());
         $msg = is_wp_error($res) ? ('失败：' . $res->get_error_message()) : ('已完成：' . (string) ($res['status'] ?? ''));
-        echo '<div class="notice notice-success is-dismissible"><p>' . esc_html($msg) . '</p></div>';
+        echo '<div class="notice ' . (is_wp_error($res) ? 'notice-error' : 'notice-success') . ' is-dismissible"><p>' . esc_html($msg) . '</p></div>';
     }
 
     $where = $filter !== 'all' ? $wpdb->prepare('WHERE status = %s', $filter) : '';
@@ -1109,7 +1253,7 @@ function ybh_i18n_proposals_page()
         if ($can_review) {
             foreach (array('approve' => '批准', 'reject' => '驳回', 'revoke' => '撤销') as $act => $label) {
                 if ($act === 'revoke' && $r['status'] !== 'approved') { continue; }
-                if ($act !== 'revoke' && $r['status'] === 'approved') { continue; }
+                if ($act !== 'revoke' && $r['status'] !== 'pending') { continue; }
                 echo '<form method="post" style="display:inline">';
                 wp_nonce_field('ybh_i18n_review_' . (int) $r['id']);
                 echo '<input type="hidden" name="pid" value="' . (int) $r['id'] . '" />'

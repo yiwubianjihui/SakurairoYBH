@@ -1,11 +1,13 @@
-const nav = document.querySelector('nav');
-if (!nav.classList.contains('sakura_nav')) {
+const nav = document.querySelector('.site-header .nav-search-wrapper > nav');
+if (nav) {
     init_iro_nav();
 }
 function init_iro_nav() {
 // 导航栏长度限制
+    let previousWidthCheck;
     function initNavWidth() {
-        const nav = document.querySelector('nav');
+        const nav = document.querySelector('.site-header .nav-search-wrapper > nav');
+        if (!nav) return;
         const checkWidth = () => {
             if (nav.offsetWidth > 1200) {
                 nav.style.overflowX = 'hidden';
@@ -16,6 +18,8 @@ function init_iro_nav() {
             }
         };
         checkWidth();
+        if (previousWidthCheck) window.removeEventListener('resize', previousWidthCheck);
+        previousWidthCheck = checkWidth;
         window.addEventListener('resize', checkWidth);
     }
 
@@ -24,7 +28,7 @@ function init_iro_nav() {
 
 // 定义DOM元素
 const DOM = {
-    bgNext: document.getElementById("bg-next"),
+    bgNext: document.querySelector(".site-header #bg-next"),
     navSearchWrapper: document.querySelector(".nav-search-wrapper"),
     searchbox: document.querySelector(".searchbox.js-toggle-search"),
     divider: document.querySelector(".nav-search-divider"),
@@ -64,47 +68,36 @@ const isDesktopTopbar = () => window.innerWidth >= YBH_DESKTOP_MIN;
 
 // 改进的状态管理器
 const StateManager = {
+    memory: null,
     init() {
-        try {
-            const currentIsHome = location.pathname === "/" || location.pathname === "/index.php";
-        
-            // 强制重置非主页状态
-            if(!currentIsHome && sessionStorage.getItem("bgNextState")){
-                sessionStorage.removeItem("bgNextState");
-            }
-
-            if (sessionStorage.getItem("bgNextState")) {
-                return this.getState();
-            }
-            const state = {
-                lastPageWasHome: false,
-                isTransitioning: false,
-                firstLoad: true,
-                initialized: false,
-                firstHomeTransition: true, // 新增：追踪第一次主页过渡
-                initializedOutsideHome: false // 新增：追踪是否在非主页完成初始化
-            };
-            this.setState(state);
-            return state;
-        } catch (e) {
-            console.warn('StateManager initialization failed:', e);
-            return {
-                lastPageWasHome: false,
-                isTransitioning: false,
-                firstLoad: true,
-                initialized: false,
-                firstHomeTransition: true,
-                initializedOutsideHome: false
-            };
-        }
+        const home = location.pathname === '/' || location.pathname === '/index.php';
+        if (!home) this.clear();
+        const previous = this.getState();
+        if (home && previous) return previous;
+        const state = {
+            lastPageWasHome: false,
+            isTransitioning: false,
+            firstLoad: true,
+            initialized: false,
+            firstHomeTransition: true,
+            initializedOutsideHome: false
+        };
+        this.setState(state);
+        return state;
     },
 
     getState() {
-        return JSON.parse(sessionStorage.getItem("bgNextState"));
+        if (this.memory) return { ...this.memory };
+        try {
+            const data = JSON.parse(sessionStorage.getItem('bgNextState'));
+            return data && typeof data === 'object' ? data : null;
+        } catch (_) { return null; }
     },
 
     setState(state) {
-        sessionStorage.setItem("bgNextState", JSON.stringify(state));
+        this.memory = { ...state };
+        try { sessionStorage.setItem('bgNextState', JSON.stringify(state)); }
+        catch (_) { /* Keep navigation usable if session storage is unavailable. */ }
     },
 
     update(changes) {
@@ -115,7 +108,8 @@ const StateManager = {
     },
     
     clear() {
-        sessionStorage.removeItem("bgNextState");
+        this.memory = null;
+        try { sessionStorage.removeItem('bgNextState'); } catch (_) { /* no storage */ }
     },
 };
 
@@ -317,6 +311,7 @@ const handlePageTransition = (isHomePage, state) => {
             }
             if (window._searchWrapperState.scrollRAF) {
                 cancelAnimationFrame(window._searchWrapperState.scrollRAF);
+                window._searchWrapperState.scrollRAF = null;
             }
         }
         
@@ -636,6 +631,7 @@ const initArticleTitleBehavior = () => {
                         this.navTitle
                     );
 
+                    this.header.addEventListener("focusin", () => this.hide());
                     this.header.addEventListener("mouseenter", () => {
                         if (this.hideTimeout) {
                             clearTimeout(this.hideTimeout);
@@ -687,6 +683,12 @@ const initArticleTitleBehavior = () => {
             },
 
             show() {
+                // Touch-only devices cannot hover to recover a hidden navigation bar.
+                if (!matchMedia('(min-width: 861px) and (hover: hover)').matches ||
+                    this.header.contains(document.activeElement)) {
+                    this.hide();
+                    return;
+                }
                 if (this.state || !this.entryTitle) return;
                 const navSearchWrapper = DOM.navSearchWrapper;
                 navSearchWrapper.dataset.scrollswap = "true";
@@ -783,7 +785,7 @@ const initArticleTitleBehavior = () => {
 
         const scrollHandler = () => searchWrapperState.handleScroll();
         window.addEventListener("scroll", scrollHandler, { passive: true });
-        window.addEventListener("resize", () => searchWrapperState.show(), {
+        window.addEventListener("resize", scrollHandler, {
             passive: true,
         });
 
@@ -800,8 +802,6 @@ const initArticleTitleBehavior = () => {
     setTimeout(() => {
         if(window._searchWrapperState){
             window._searchWrapperState.handleScroll();
-            // 强制重算宽度
-            window._searchWrapperState.show(); 
         }
     }, 300); // 等待浏览器滚动恢复
 };
@@ -825,6 +825,7 @@ const addEventListeners = () => {
                 }
                 if (window._searchWrapperState.scrollRAF) {
                     cancelAnimationFrame(window._searchWrapperState.scrollRAF);
+                    window._searchWrapperState.scrollRAF = null;
                 }
                 window._searchWrapperState.state = false;
             }
@@ -1043,6 +1044,20 @@ const BrowserDetect = {
 //以上仅新版导航栏，以下是通用部分
 document.addEventListener("DOMContentLoaded", () => {
 
+    // Tocbot's default zero-offset scroll hides the heading behind the fixed header.
+    // Its opt-out class keeps native fragment navigation, scroll-margin and focus.
+    document.addEventListener('click', event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+        const link = event.target.closest?.('.ybh-reader .toc a.toc-link, .mo_toc_panel .mo_toc a.toc-link');
+        if (moTocMenu?.contains(link) && moTocButton) closeMenu(moTocMenu, moTocButton, true);
+        if (!link?.hash || link.origin !== location.origin || link.pathname !== location.pathname ||
+            link.search !== location.search) return;
+        const title = document.getElementById(link.hash.slice(1));
+        if (!title?.closest('.ybh-reader .entry-content')) return;
+        link.classList.add('no-smooth-scroll');
+        if (!title.hasAttribute('tabindex')) title.tabIndex = -1;
+    }, true);
+
     let openSubmenu = null;
     let submenuPinned = false;
 
@@ -1079,8 +1094,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 entry.fallbackNav?.classList.add('ybh-submenu-fallback-open');
                 if (entry.popover) {
                     // 下拉层不能被平板宽度下顶栏的横向滚动容器裁切。
-                    entry.panel.showPopover();
-                    placeDesktopSubmenu(entry);
+                    // Measure after promotion to the top layer, before revealing the panel.
+                    entry.panel.style.visibility = 'hidden';
+                    try {
+                        entry.panel.showPopover();
+                        placeDesktopSubmenu(entry);
+                    } finally {
+                        entry.panel.style.removeProperty('visibility');
+                    }
                 }
             }
         }
@@ -1169,32 +1190,48 @@ document.addEventListener("DOMContentLoaded", () => {
     let moNavMenu   = document.querySelector(".mobile-nav");
     let moTocMenu   = document.querySelector(".mo_toc_panel");
     let moHeader    = document.querySelector(".site-header");
-    let navTransitionHandler = null;
-    let panelTransitionHandler = null;
-
-    let panelOrderAnime = null;
-
-    moUserMenu = document.querySelector(".mo-user-menu");
-    if (!moUserMenu) {
-        TocButtonStat ();
-
-        function TocButtonStat () {
-            document.addEventListener("tocEvent",function(event){ // page/index.js 目录生成事件
-                
-                let haveToc = document.querySelector("#main-container .toc-container .toc");
-                let haveContent = event.detail;
-
-                if (haveToc && haveContent) { // 下方用户栏和目录二选一，此处是没有用户栏还没有目录的情况
-                    moTocButton.style.transform = 'translateY(0)';
-                } else {
-                    moTocButton.style.transform = 'translateY(-100%)';
-                }
-
-            })
+    if (!moNavButton || !moNavMenu || !moTocButton || !moTocMenu || !moHeader) return;
+    document.addEventListener('pjax:complete', closePanels);
+    moTocMenu.id ||= 'ybh-mobile-toc';
+    moTocButton.setAttribute('aria-controls', moTocMenu.id);
+    function syncDrawer() {
+        for (const [panel, button] of [[moNavMenu, moNavButton], [moTocMenu, moTocButton]]) {
+            const open = panel.classList.contains('open');
+            button.setAttribute('aria-expanded', String(open));
+            panel.inert = !open;
         }
+    }
+    syncDrawer();
+    const observer = new MutationObserver(syncDrawer);
+    for (const panel of [moNavMenu, moTocMenu]) {
+        observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    }
+    moHeader.addEventListener('keydown', event => {
+        if (event.defaultPrevented || event.key !== 'Escape' || !isAnyPanelOpen()) return;
+        event.preventDefault();
+        const button = moTocMenu.classList.contains('open') ? moTocButton : moNavButton;
+        closePanels();
+        button.focus();
+    });
+    matchMedia('(max-width: 860px)').addEventListener('change', () => {
+        closePanels();
+        moHeader.classList.remove('mo-hide');
+    });
 
-        document.addEventListener('pjax:complete', function() {
-            TocButtonStat ();
+
+    // Do not offer a second mobile submission action while the fallback write link is visible.
+    const quickWrite = document.querySelector('.ybh-mobile-actions .ybh-ma-btn--primary');
+    const inlineWrite = document.querySelector('.ybh-home-cta .ybh-cta-btn--primary');
+    if (quickWrite && inlineWrite && inlineWrite.href === quickWrite.href && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+            quickWrite.inert = entry.isIntersecting;
+        }, { rootMargin: '-50px 0px -72px' }).observe(inlineWrite);
+    }
+    if (!document.querySelector('.mo-user-menu')) {
+        document.addEventListener('tocEvent', event => {
+            const available = !!event.detail && !!document.querySelector('#main-container .toc-container .toc');
+            moTocButton.style.transform = available ? 'translateY(0)' : 'translateY(-100%)';
+            moTocButton.inert = !available;
         });
     }
 
@@ -1203,151 +1240,29 @@ document.addEventListener("DOMContentLoaded", () => {
         return moNavMenu.classList.contains("open") || moTocMenu.classList.contains("open");
     }
 
-    function isHeaderHover() {
-        const bgColor = getComputedStyle(moHeader).backgroundColor;
-        return bgColor !== "transparent" && bgColor !== "rgba(0, 0, 0, 0)"; //不透明即视为Hover
+    // CSS animates the panels independently of the interaction state.
+    function closeMenu(panel, button) {
+        if (panel === moNavMenu && openSubmenu && panel.contains(openSubmenu.item)) setOpenSubmenu(null);
+        panel.classList.remove('open');
+        button.classList.remove('open');
+        if (!isAnyPanelOpen()) moHeader.classList.remove('bg');
     }
-
-    function openMenu(panel, button) {
-
-        if (isHeaderHover()) { //hover会产生背景动画，干扰相关功能，但是无需判断动画先后，直接呼出即可
-            panel.classList.add("open");
-            button.classList.add("open");
-            moHeader.classList.add("bg");
-            return;
-        }
-
-        if (navTransitionHandler) {
-            moHeader.removeEventListener("transitionend", navTransitionHandler);
-            navTransitionHandler = null;
-            panel.classList.add("open");
-            button.classList.add("open");
-            moHeader.classList.add("bg");
-            return;
-        }
-
-        // 先给导航栏添加背景
-        if (!moHeader.classList.contains("bg")) {
-            moHeader.classList.add("bg");
-            button.classList.add("open");
-            navTransitionHandler = function(e) {
-                if (e.propertyName === "background-color") {
-                    panel.classList.add("open");
-                    moHeader.removeEventListener("transitionend", navTransitionHandler);
-                    navTransitionHandler = null;
-                }
-            };
-            moHeader.addEventListener("transitionend", navTransitionHandler);
-        } else {
-            // 已有背景
-            panel.classList.add("open");
-            button.classList.add("open");
-        }
+    function closePanels() {
+        if (moNavMenu.classList.contains('open')) closeMenu(moNavMenu, moNavButton);
+        if (moTocMenu.classList.contains('open')) closeMenu(moTocMenu, moTocButton);
     }
-
-    function closeMenu(panel, button,CloseDirect = false) {
-        if (panel === moNavMenu && openSubmenu && panel?.contains(openSubmenu.item)) {
-            setOpenSubmenu(null);
-        }
-
-        if (CloseDirect){ //直接关闭，hover不需要考虑背景动画顺序
-            panel.classList.remove("open");
-            button.classList.remove("open");
-            moHeader.classList.remove("bg");
-            return;
-        } 
-
-        if (panelTransitionHandler) {
-            panel.removeEventListener("transitionend", panelTransitionHandler);
-            panelTransitionHandler = null;
-            if (!isAnyPanelOpen()) {
-                moHeader.classList.remove("bg");
-            }
-            return;
-        }
-
-        panel.classList.remove("open");
-        button.classList.remove("open");
-    
-        panelTransitionHandler = function(e) {
-            if (e.propertyName === "max-height") {
-                // 所有面板都关闭后才撤销导航栏背景
-                if (!isAnyPanelOpen()) {
-                    moHeader.classList.remove("bg");
-                }
-                panel.removeEventListener("transitionend", panelTransitionHandler);
-                panelTransitionHandler = null;
-            }
-        };
-        panel.addEventListener("transitionend", panelTransitionHandler);
+    for (const [panel, button] of [[moNavMenu, moNavButton], [moTocMenu, moTocButton]]) {
+        button.addEventListener('click', event => {
+            event.stopPropagation();
+            const opening = !panel.classList.contains('open');
+            closePanels();
+            if (!opening) return;
+            panel.classList.add('open');
+            button.classList.add('open');
+            moHeader.classList.add('bg');
+            if (panel === moTocMenu) generateMoToc();
+        });
     }
-
-    function closeThenOpen(oldPanel, newPanel) {
-        let oldButton, newButton;
-        // 根据面板判断对应按钮
-        if (oldPanel === moNavMenu) {
-            oldButton = moNavButton;
-        } else if (oldPanel === moTocMenu) {
-            oldButton = moTocButton;
-        }
-        
-        if (newPanel === moNavMenu) {
-            newButton = moNavButton;
-        } else if (newPanel === moTocMenu) {
-            newButton = moTocButton;
-        }
-
-        closeMenu(oldPanel,oldButton);
-        banAllButton(); //动画期间禁止交互
-        panelOrderAnime = function(e) {
-            if (e.propertyName === "max-height") {
-                oldPanel.removeEventListener("transitionend", panelOrderAnime);
-                openMenu(newPanel, newButton);
-                activeAllButton();
-            }
-        }
-        oldPanel.addEventListener("transitionend", panelOrderAnime);
-    }
-
-    function banAllButton () {
-        moNavButton.style.pointerEvents = "none";
-        moTocButton.style.pointerEvents = "none";
-    }
-    function activeAllButton() {
-        moNavButton.style.pointerEvents = "auto";
-        moTocButton.style.pointerEvents = "auto";
-    }
-
-    // 面板
-    moNavButton.addEventListener("click", function (event) {
-        event.stopPropagation();
-
-        if (moTocMenu.classList.contains("open")) {
-            closeThenOpen(moTocMenu,moNavMenu);
-            return;
-        }
-        if (moNavMenu.classList.contains("open")) {
-            closeMenu(moNavMenu, moNavButton,isHeaderHover());
-        } else {
-            openMenu(moNavMenu, moNavButton);
-        }
-    });
-
-    moTocButton.addEventListener("click", function (event) {
-        event.stopPropagation();
-
-        if (moNavMenu.classList.contains("open")) {
-            closeThenOpen(moNavMenu,moTocMenu);
-            generateMoToc();
-            return;
-        }
-        if (moTocMenu.classList.contains("open")) {
-            closeMenu(moTocMenu, moTocButton,isHeaderHover());
-        } else {
-            openMenu(moTocMenu, moTocButton);
-            generateMoToc();
-        }
-    });
 
     let moUserOption = document.querySelector(".mo_toc_panel .mo-user-options");
     function generateMoToc() {
@@ -1357,8 +1272,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (mainToc && headToc) { //都存在
             if (mainToc.hasChildNodes()) { //不为空
-                tocContent = mainToc.cloneNode(true); //复制
-                moUserOption.style.display = "none"; //隐藏用户栏并显示目录
+                const tocContent = mainToc.cloneNode(true); //复制
+                if (moUserOption) moUserOption.style.display = "none"; //隐藏用户栏并显示目录
                 headToc.style.display = ""; 
 
                 tocContent.querySelectorAll("li").forEach(li => { //遍历层级
@@ -1384,73 +1299,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (headToc) {
                     headToc.style.display = "none"; //隐藏目录
                 }
-                moUserOption.style.display = ""; //展示用户栏
+                if (moUserOption) moUserOption.style.display = ""; //展示用户栏
             }
         } else { //没有目录
             if (headToc) {
                 headToc.style.display = "none";
             }
-            moUserOption.style.display = "";
+            if (moUserOption) moUserOption.style.display = "";
         }
     }
 
     document.querySelectorAll(".mobile-nav a, .mo_toc_panel a").forEach(link => {
         link.addEventListener("click", event => {
-            if (event.defaultPrevented) return;
+            // The header's in-page anchor handler may have handled the scroll already.
+            if (event.defaultPrevented && !document.getElementById(link.hash.slice(1))) return;
             closeMenu(moNavMenu, moNavButton);
             closeMenu(moTocMenu, moTocButton);
         });
     });
 
-    // 点击空白处关闭
-    document.addEventListener("click", function (event) {
-        let navButton = document.querySelector(".mo-nav-button");
-        let tocButton = document.querySelector(".mo-toc-button");
-
-        if (
-            moNavMenu.classList.contains("open") &&
-            !moNavMenu.contains(event.target) &&
-            !navButton.contains(event.target)
-        ) {
-            closeMenu(moNavMenu, navButton,false);
-
-            moNavMenu.removeEventListener("transitionend", panelOrderAnime);
-            moTocMenu.removeEventListener("transitionend", panelOrderAnime);
-            activeAllButton();
-        }
-
-        if (
-            moTocMenu.classList.contains("open") &&
-            !moTocMenu.contains(event.target) &&
-            !tocButton.contains(event.target)
-        ) {
-            closeMenu(moTocMenu, tocButton,false);
-
-            moNavMenu.removeEventListener("transitionend", panelOrderAnime);
-            moTocMenu.removeEventListener("transitionend", panelOrderAnime);
-            activeAllButton();
-        }
-
-        if (
-            !moNavMenu.contains(event.target) &&
-            !moTocMenu.contains(event.target) &&
-            !navButton.contains(event.target) &&
-            !tocButton.contains(event.target)
-        ) {
-            moNavMenu.classList.remove("open");
-            moTocMenu.classList.remove("open");
-            navButton.classList.remove("open");
-            tocButton.classList.remove("open");
-            moHeader.removeEventListener("transitionend", navTransitionHandler);
-            moNavMenu.removeEventListener("transitionend", panelTransitionHandler);
-            moTocMenu.removeEventListener("transitionend", panelTransitionHandler);
-            navTransitionHandler = null;
-            panelTransitionHandler = null;
-
-            moNavMenu.removeEventListener("transitionend", panelOrderAnime);
-            moTocMenu.removeEventListener("transitionend", panelOrderAnime);
-            activeAllButton();
-        }
+    document.addEventListener('click', event => {
+        if (isAnyPanelOpen() && ![moNavMenu, moTocMenu, moNavButton, moTocButton].some(el => el.contains(event.target))) closePanels();
     });
 
     //自动收起搜索界面
@@ -1481,7 +1350,6 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
                 if (window._searchWrapperState) {
                     window._searchWrapperState.handleScroll();
-                    window._searchWrapperState.show(); // 强制重算宽度
                 }
             }, 100);
             window.removeEventListener('scroll', restoreScrollCheck);
@@ -1497,36 +1365,16 @@ document.addEventListener("DOMContentLoaded", () => {
         if (__ybhNow - ybhScrollGate < 100) { return; }
         ybhScrollGate = __ybhNow;
 
-        if (window.innerWidth < 860) {
+        if (window.innerWidth <= 860) {
 
             let moScrollTop = window.scrollY || document.documentElement.scrollTop;
 
             if (moScrollTop > scrollThreshold) {
                 if (moScrollTop > lastScrollTop) {
                     // 向下滚动
-                    if (navTransitionHandler) {
-                        moHeader.removeEventListener("transitionend", navTransitionHandler);
-                        navTransitionHandler = null;
-                    }
-
-                    if (panelTransitionHandler) {
-                        moNavMenu.removeEventListener("transitionend", panelTransitionHandler);
-                        moTocMenu.removeEventListener("transitionend", panelTransitionHandler);
-                        panelTransitionHandler = null;
-                    }
-
-                    moHeader.classList.add("mo-hide");
-                    moHeader.classList.remove("bg");
-                    moNavMenu.classList.remove("open");
-                    moNavButton.classList.remove("open");
-                    moTocMenu.classList.remove("open");
-                    moTocButton.classList.remove("open");
-
-                    moNavMenu.removeEventListener("transitionend", panelOrderAnime); //移除动画监听并重新激活按钮
-                    moTocMenu.removeEventListener("transitionend", panelOrderAnime);
-                    activeAllButton();
-
-                    if (openSubmenu && moNavMenu.contains(openSubmenu.item)) setOpenSubmenu(null);
+                    closePanels();
+                    moHeader.classList.add('mo-hide');
+                    moHeader.classList.remove('bg');
                 } else {
                     // 向上滚动
                     moHeader.classList.remove("mo-hide");

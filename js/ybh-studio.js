@@ -32,6 +32,38 @@
     finally { if (action) { action.remove(); } }
   }
 
+  // D22: count the actual argument index, type and multiplicity, including reordering.
+  function placeholderList(text) {
+    var result = [], auto = 1;
+    var pattern = /%%|%(?:([0-9]{1,21})\$)?([sd])/g;
+    var token;
+    while ((token = pattern.exec(text))) {
+      if (token[0] === '%%') continue;
+      var index = token[1] ? Number(token[1]) : auto++;
+      if (Number.isSafeInteger(index) && index > 0) result.push(index + ':' + token[2]);
+    }
+    return result.sort().join(',');
+  }
+
+  function checkProposal(form) {
+    var field = form.elements.namedItem('proposal');
+    var original = form.elements.namedItem('msgid');
+    var kind = form.elements.namedItem('obj_type');
+    if (!field || !original || !kind) return true;
+    var message = '';
+    if (!field.value.trim()) message = '请输入译文。';
+    else if (Array.from(field.value).length > 20000 || Array.from(original.value).length > 20000) {
+      message = '原文和译文各自不得超过 20000 个字符。';
+    } else if (kind.value === 'string' && placeholderList(original.value) !== placeholderList(field.value)) {
+      message = '请保留原文占位符的编号、类型和次数。';
+    }
+    if (!message) return true;
+    field.setCustomValidity(message);
+    field.reportValidity();
+    field.setCustomValidity('');
+    return false;
+  }
+
   function onSubmit(e) {
     var form = e.target;
     if (!form || form.tagName !== 'FORM') { return; }
@@ -39,6 +71,8 @@
     // 让主题/插件的提交拦截收不到这个事件
     e.stopImmediatePropagation();
     e.preventDefault();
+    if (!checkProposal(form)) return;
+    form.dispatchEvent(new Event('ybh:studio-leave', { bubbles: true }));
     nativeSubmit(form, e.submitter);
   }
 
@@ -54,7 +88,11 @@
     }
     bindReviewSelection();
     bindFmtButtons();
-    bindPaneNav();
+    const studio = document.getElementById('ybh-st');
+    if (!studio || studio.dataset.initialized) return;
+    studio.dataset.initialized = '1';
+    const drafts = studio.dataset.scope ? bindDrafts(studio) : null;
+    bindPaneNav(drafts, studio.dataset.scope);
   }
 
   function bindReviewSelection() {
@@ -67,6 +105,7 @@
     var selectAll = document.getElementById('ybh-st-selall');
     var clear = document.getElementById('ybh-st-clear');
     var status = document.getElementById('ybh-st-selection');
+
     function refresh() {
       var count = boxes.filter(function (box) { return box.checked; }).length;
       status.textContent = status.dataset.format.replace('%d', String(count));
@@ -87,44 +126,334 @@
     refresh();
   }
 
-  /*
-   * T68b · 词条切换不刷页：拦截左栏词条链接，fetch `?partial=pane` 片段
-   * 就地替换右栏，URL 照旧 pushState（刷新/分享语义不变）。
-   * 翻页/筛选/搜索仍走整页加载（它们会改左栏本身）。
-   */
-  function bindPaneNav() {
-    var links = document.querySelectorAll('.ybh-st__slist a[href]');
-    for (var i = 0; i < links.length; i++) {
-      var a = links[i];
-      if (a.getAttribute('data-pane-bound') === '1') { continue; }
-      a.setAttribute('data-pane-bound', '1');
-      a.addEventListener('click', function (e) {
-        var a = e.currentTarget;
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
-        e.preventDefault();
-        var pane = document.querySelector('.ybh-st__pane-right');
-        if (!pane) { location.href = a.href; return; }
-        var url;
-        try { url = new URL(a.href, location.href); } catch (err) { location.href = a.href; return; }
-        url.searchParams.set('partial', 'pane');
-        pane.classList.add('is-loading');
-        fetch(url.toString(), { credentials: 'same-origin' })
-          .then(function (r) { return r.ok ? r.text() : Promise.reject(new Error(String(r.status))); })
-          .then(function (html) {
-            try {
-              history.pushState({}, '', a.pathname + a.search + (a.hash || ''));
-            } catch (e2) {}
-            pane.innerHTML = html;
-            pane.classList.remove('is-loading');
-            if (pane.scrollIntoView) { pane.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-            mark();                       // 新右栏里的表单标记/格式按钮重绑
-          })
-          .catch(function () {
-            pane.classList.remove('is-loading');
-            location.href = a.href;       // 片段失败就整页走
+  // One revision per language, source and signed-in session, local to this tab.
+  // A failed POST must never consume a draft, even after several redirects.
+  function bindDrafts(studio) {
+    const prefix = 'ybh.studio.v1.';
+    const namespace = prefix + studio.dataset.scope + '.';
+    const records = new Map();
+    const memoryOnly = new Set();
+    const waiting = new Set();
+    const selector = 'textarea[name=proposal][data-draft]';
+    const timers = new WeakMap();
+    // Keep the last confirmed value available to existing debounce/flush timers
+    // while the IME is displaying a provisional spelling in the textarea.
+    const composing = new WeakMap();
+    const controls = new WeakMap();
+    const maxAge = 24 * 60 * 60 * 1000;
+    const labels = studio.dataset;
+    let store = null;
+    const url = new URL(location.href);
+    const ack = url.searchParams.get('ybh_msg') === 'proposed' && url.searchParams.get('draft_ack');
+    // With no space for the new text, the server can still acknowledge the
+    // exact prior revision. A fresh persisted edit always gets a random id.
+    function nextRevision(id) {
+      return id.slice(0, 31) + ((parseInt(id[31], 16) + 1) % 16).toString(16);
+    }
+    function read() {
+      try {
+        store = window.sessionStorage;
+        for (let i = store.length - 1; i >= 0; i--) {
+          const name = store.key(i);
+          if (!name || !name.startsWith(prefix)) continue;
+          let record;
+          try { record = JSON.parse(store.getItem(name)); } catch (_) { /* malformed entry */ }
+          if (!record || typeof record.text !== 'string' || !Number.isFinite(record.at) ||
+              Date.now() - record.at > maxAge || !/^[a-f0-9]{32}$/.test(record.rev)) {
+            store.removeItem(name);
+            continue;
+          }
+          if (!name.startsWith(namespace)) continue;
+          if (ack && record.rev === ack) store.removeItem(name);
+          else if (ack && nextRevision(record.rev) === ack) store.removeItem(name);
+          else if (!memoryOnly.has(name.slice(namespace.length))) {
+            records.set(name.slice(namespace.length), record);
+          }
+        }
+      } catch (_) { store = null; }
+    }
+    read();
+    if (url.searchParams.has('draft_ack')) {
+      url.searchParams.delete('draft_ack');
+      history.replaceState(history.state, '', url);
+    }
+    function revision() {
+      return Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+    function indicator(field, message) {
+      const panel = controls.get(field);
+      if (!panel) return;
+      panel.hidden = !message;
+      panel.querySelector('[data-copy]').hidden = !memoryOnly.has(field.dataset.draft);
+      studio.dispatchEvent(new Event('ybh:drafts-changed'));
+      if (panel.firstChild.textContent !== message) panel.firstChild.textContent = message;
+      panel.classList.toggle('is-warning', memoryOnly.has(field.dataset.draft));
+    }
+    function save(field) {
+      clearTimeout(timers.get(field));
+      waiting.delete(field);
+      const key = field.dataset.draft;
+      const text = composing.get(field) ?? field.value;
+      const old = records.get(key);
+      if (text === field.defaultValue) {
+        records.delete(key);
+        memoryOnly.delete(key);
+        try { store?.removeItem(namespace + key); } catch (_) { /* storage disabled */ }
+        indicator(field, '');
+        return;
+      }
+      if (old && old.text === text && !memoryOnly.has(key)) return;
+      const record = { text, at: Date.now(), rev: revision() };
+      records.set(key, record);
+      memoryOnly.add(key);
+      if (store) {
+        try {
+          // Refuse a new slot rather than silently dropping an unrelated translation.
+          if (records.size <= 80 || store.getItem(namespace + key) !== null) {
+            store.setItem(namespace + key, JSON.stringify(record));
+            memoryOnly.delete(key);
+          }
+        } catch (_) { /* quota or browser privacy settings */ }
+      }
+      indicator(field, memoryOnly.has(key) ? labels.unsaved : labels.saved);
+    }
+    function flush() { Array.from(waiting).forEach(save); }
+    function restore(container) {
+      container.querySelectorAll(selector).forEach(field => {
+        const key = field.dataset.draft;
+        if (!controls.has(field)) {
+          const bar = document.createElement('div');
+          const status = document.createElement('span');
+          const discard = document.createElement('button');
+          status.setAttribute('role', 'status');
+          bar.className = 'ybh-st__draft';
+          discard.type = 'button';
+          discard.textContent = labels.discard;
+          discard.addEventListener('click', () => {
+            if (!window.confirm(labels.confirm)) return;
+            composing.delete(field);
+            field.value = field.defaultValue;
+            save(field);
+            field.focus();
           });
+          const copy = document.createElement('button');
+          copy.type = 'button';
+          copy.dataset.copy = '';
+          copy.textContent = labels.copy;
+          copy.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(field.value);
+              status.textContent = labels.copied;
+            } catch (_) {
+              field.focus();
+              field.select();
+              status.textContent = labels.manualCopy;
+            }
+          });
+          bar.append(status, discard, copy);
+          controls.set(field, bar);
+          field.after(bar);
+        }
+        const record = records.get(key);
+        field.value = record ? record.text : field.defaultValue;
+        indicator(field, record ? (memoryOnly.has(key) ? labels.unsaved : labels.restored) : '');
       });
     }
+    function schedule(field) {
+      waiting.add(field);
+      clearTimeout(timers.get(field));
+      timers.set(field, setTimeout(() => save(field), 350));
+    }
+    studio.addEventListener('compositionstart', event => {
+      const field = event.target;
+      if (field.matches(selector)) composing.set(field, field.value);
+    });
+    studio.addEventListener('input', event => {
+      const field = event.target;
+      if (!field.matches(selector) || event.isComposing || composing.has(field)) return;
+      schedule(field);
+    });
+    studio.addEventListener('compositionend', event => {
+      // Commit and cancellation can both finish without a trailing input event.
+      // If a final input follows, it simply resets the same field's timer.
+      const field = event.target;
+      if (composing.delete(field)) schedule(field);
+    });
+    studio.addEventListener('focusout', event => {
+      if (waiting.has(event.target)) save(event.target);
+    });
+    studio.addEventListener('ybh:studio-leave', event => {
+      flush();
+      const form = event.target;
+      const field = form.querySelector(selector);
+      if (!field) return;
+      save(field);
+      form.querySelector('input[name=draft_revision]')?.remove();
+      const record = records.get(field.dataset.draft);
+      if (!record) return;
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'draft_revision';
+      input.value = record.rev;
+      if (memoryOnly.has(field.dataset.draft) && store) {
+        try {
+          const previous = JSON.parse(store.getItem(namespace + field.dataset.draft));
+          if (/^[a-f0-9]{32}$/.test(previous?.rev)) input.value = nextRevision(previous.rev);
+        } catch (_) { /* Do not consume an unrelated draft on a read error. */ }
+      }
+      form.append(input);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) flush();
+    });
+    window.addEventListener('beforeunload', event => {
+      if (!studio.isConnected) return;
+      flush();
+      if (memoryOnly.size) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    });
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted || !studio.isConnected) return;
+      for (const key of records.keys()) if (!memoryOnly.has(key)) records.delete(key);
+      read();
+      restore(studio);
+    });
+    restore(studio);
+    return { flush, restore, has: key => records.has(key) };
+  }
+
+  // Keep partial navigation scoped to one server-rendered list and one language.
+  function bindPaneNav(drafts, scope) {
+    const pane = document.querySelector('.ybh-st__pane-right');
+    if (!pane || pane.dataset.bound) return;
+    const body = pane.querySelector('.ybh-st__pane-body');
+    const steps = pane.querySelector('.ybh-st__steps');
+    const links = Array.from(document.querySelectorAll('.ybh-st__slist a[href]'));
+    if (!body || !steps || !links.length) return;
+    const key = a => new URL(a.href).searchParams.get('unit');
+    const current = () => body.querySelector('.ybh-st__detail')?.dataset.unit;
+    const first = current();
+    const initial = location.href;
+    const locationUnit = () => location.href === initial ? first : new URL(location.href).searchParams.get('unit');
+    let selected = links.findIndex(link => key(link) === first);
+    if (selected < 0) return;
+    pane.dataset.bound = '1';
+    steps.hidden = false;
+    const status = steps.querySelector('[role=status]');
+    let pending = null;
+
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && pane.isConnected) refresh();
+    });
+    pane.closest('.ybh-st')?.addEventListener('ybh:drafts-changed', refresh);
+    function refresh() {
+      links.forEach((link, index) => {
+        link.parentElement.classList.toggle('is-sel', index === selected);
+        if (index === selected) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+        link.parentElement.classList.toggle('has-draft', !!drafts?.has(key(link)));
+      });
+      steps.querySelector('[data-step="-1"]').disabled = selected === 0;
+      steps.querySelector('[data-step="1"]').disabled = selected === links.length - 1;
+      status.textContent = (selected + 1) + ' / ' + links.length;
+      const insert = body.querySelector('[data-insert-source]');
+      if (insert) insert.hidden = false;
+    }
+    function stop() {
+      if (pending) pending.abort();
+      pending = null;
+      pane.setAttribute('aria-busy', 'false');
+    }
+    async function load(index, fromHistory) {
+      // popstate 已切换地址，但旧面板仍在显示。此时重选旧词条也是一次
+      // 主动导航；保留后退目标，避免地址指向 A 而表单仍在编辑 B。
+      const reselect = pending && !fromHistory && selected === index && locationUnit() !== current();
+      stop();
+      const link = links[index];
+      if (reselect) history.pushState({ ybhUnit: key(link) }, '', link.href);
+      if (!link || selected === index) { refresh(); return; }
+      const task = pending = new AbortController();
+      const url = new URL(link.href);
+      url.searchParams.set('partial', 'pane');
+      status.textContent = status.dataset.loading;
+      pane.setAttribute('aria-busy', 'true');
+      const timeout = setTimeout(() => task.abort(), 15000);
+      try {
+        const response = await fetch(url, { credentials: 'same-origin', signal: task.signal });
+        if (!response.ok || response.redirected) throw new Error('Unexpected response');
+        const html = await response.text();
+        if (pending !== task) return;
+        const fragment = document.createElement('template');
+        fragment.innerHTML = html;
+        const detail = fragment.content.firstElementChild;
+        function completeForm() {
+          if (!body.querySelector('textarea[name=proposal]')) return true;
+          const editor = fragment.content.querySelector('textarea[name=proposal]');
+          const form = editor?.closest('form');
+          return form && editor.dataset.draft === key(link) && form.querySelector('input[name=msgid]') &&
+            form.querySelector('input[name=ybh_act][value=propose]') && form.querySelector('button[type=submit]');
+        }
+        if (!detail?.matches('.ybh-st__detail') || detail.dataset.unit !== key(link) ||
+            detail.dataset.scope !== scope || !completeForm()) {
+          throw new Error('Wrong translation unit');
+        }
+        drafts?.flush();
+        if (!fromHistory) history.pushState({ ybhUnit: key(link) }, '', link.href);
+        body.replaceChildren(fragment.content);
+        selected = index;
+        drafts?.restore(body);
+        body.querySelectorAll('form').forEach(form => {
+          form.dataset.noPjax = '';
+          form.dataset.noAjax = '';
+        });
+        refresh();
+        if (!fromHistory) pane.scrollIntoView({ block: 'nearest' });
+      } catch (err) {
+        if (pending !== task) return;
+        if (fromHistory || locationUnit() !== current()) history.replaceState({}, '', links[selected].href);
+        status.textContent = status.dataset.failed;
+      } finally {
+        clearTimeout(timeout);
+        if (pending === task) stop();
+      }
+    }
+    links.forEach((link, i) => link.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      load(i, false);
+    }));
+    steps.addEventListener('click', event => {
+      const button = event.target.closest('[data-step]');
+      if (button) load(selected + Number(button.dataset.step), false);
+    });
+    body.addEventListener('click', event => {
+      const insert = event.target.closest('[data-insert-source]');
+      if (!insert) return;
+      const field = insert.form.elements.namedItem('proposal');
+      field.setRangeText(insert.form.elements.namedItem('msgid').value,
+        field.selectionStart, field.selectionEnd, 'end');
+      field.focus();
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    body.addEventListener('input', () => {
+      if (!pending) return;
+      stop();
+      if (location.href !== initial || key(links[selected]) !== first) {
+        history.replaceState({}, '', links[selected].href);
+      }
+      refresh();
+    });
+    window.addEventListener('popstate', () => {
+      if (!pane.isConnected) return;
+      const unit = locationUnit();
+      const index = links.findIndex(link => key(link) === unit);
+      if (index !== -1) load(index, true);
+    });
+    refresh();
   }
 
   /*
@@ -149,6 +478,7 @@
         var s = ta.selectionStart, e = ta.selectionEnd;
         var sel = ta.value.slice(s, e);
         ta.setRangeText(pre + sel + post, s, e, 'end');
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
         ta.focus();
         // 把光标/选区放回包好的内容上
         if (sel !== '') {
