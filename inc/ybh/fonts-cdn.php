@@ -506,7 +506,7 @@ function ybh_fonts_cdn_url($item_id, $path = 'main')
 }
 
 /**
- * T83 · 同一语义族多源合并时，把「单值 font-weight」拓宽为一个范围。
+ * T83 · 同一语义族多源合并时，统一 font-weight 描述符（包含不同的可变范围）。
  *
  * 为什么必须这么做（真浏览器实测，Edge/Chromium 均复现）：
  *   Blink 的字族匹配是**两段式** —— 先按 (family, style, weight-capability) 分桶，
@@ -523,7 +523,7 @@ function ybh_fonts_cdn_url($item_id, $path = 'main')
  *   同族其余桶**、回落到系统 `Microsoft YaHei`，思源黑体 277 面形同摆设。
  *   实测：`document.fonts.load('400 30px "YBH Sans"','滞')` 返回 **0** 个面。
  *
- *   把单值 400 拓成 100 900 后三源同桶，实测 `.entry-content` 全部改由
+ *   只修单值会留下 69 的 250–900 独立桶，导致西文与遍黑体不能命中。三源同桶后，实测 `.entry-content` 全部改由
  *   `Source Han Sans VF`（思源黑体 webfont，isCustomFont=true）渲染。
  *
  * 只作用于「多源族」：单源族（YBH Serif）保持原声明，避免无谓改动。
@@ -541,7 +541,7 @@ function ybh_fonts_cdn_url($item_id, $path = 'main')
 function ybh_fonts_cdn_normalize_weight($css)
 {
     return preg_replace(
-        '/(font-weight\s*:\s*)\d{3}(?=\s*[;}])/i',
+        '/(font-weight\s*:\s*)(?!100\s+900\b)\d{3}(?:\s+\d{3})?(?=\s*[;}])/i',
         '$1 100 900',
         $css
     );
@@ -640,7 +640,7 @@ function ybh_fonts_cdn_remap()
  * @param bool   $conditional 是否带 If-None-Match / If-Modified-Since
  * @return array{code:int,body:string}|null code ∈ {200,304}；null = 失败（是否致命由调用方定）
  */
-function ybh_fonts_cdn_fetch($item_id, $path, $conditional)
+function ybh_fonts_cdn_fetch($item_id, $path, $conditional, &$pending = null)
 {
     $path = ybh_fonts_cdn_path($path);
     $key  = 'ybh_fonts_cdn_meta_' . (int) $item_id . '_' . $path;
@@ -675,10 +675,10 @@ function ybh_fonts_cdn_fetch($item_id, $path, $conditional)
     }
 
     // 记录 ETag / Last-Modified 供下次条件请求
-    set_transient($key, array(
+    $pending[$key] = array(
         'etag' => (string) wp_remote_retrieve_header($response, 'etag'),
         'lm'   => (string) wp_remote_retrieve_header($response, 'last-modified'),
-    ), WEEK_IN_SECONDS);
+    );
 
     $body = (string) wp_remote_retrieve_body($response);
     if ($body === '' || false === strpos($body, '@font-face')) {
@@ -730,7 +730,7 @@ function ybh_fonts_cdn_fetch($item_id, $path, $conditional)
  * @param bool $conditional 是否带上 If-None-Match / If-Modified-Since（刷新时用）
  * @return array{0:string,1:string}|false|null [0]=主表 [1]=尾表；false=**304 未变动**；null=失败
  */
-function ybh_fonts_cdn_build_css($conditional = false)
+function ybh_fonts_cdn_build_css($conditional = false, &$pending = null)
 {
     $out     = '';
     $all304  = $conditional;   // 只要有一项 200 就说明整体要重写
@@ -791,7 +791,7 @@ function ybh_fonts_cdn_build_css($conditional = false)
             $try_path = ybh_fonts_cdn_path($try['path']);
             $key      = (int) $item['id'] . '/' . $try_path;
             if (!array_key_exists($key, $fetched)) {
-                $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, $conditional);
+                $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, $conditional, $pending);
             }
             $got = $fetched[$key];
             // ⚠️⚠️ T87 根因修复：**304 一律无条件重抓**，绝不能"跳过这个源"。
@@ -810,7 +810,7 @@ function ybh_fonts_cdn_build_css($conditional = false)
             // 代价：每天最多多 8 次 GET（离线在 admin_init、一天一次），可忽略；
             // 收益：从结构上消灭"整个字体族静默消失"这一类故障。
             if (null !== $got && 304 === $got['code']) {
-                $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, false);
+                $fetched[$key] = ybh_fonts_cdn_fetch($item['id'], $try_path, false, $pending);
                 $got           = $fetched[$key];
             }
             if (null !== $got) {
@@ -953,7 +953,7 @@ function ybh_fonts_cdn_build_css($conditional = false)
     // 记下"落盘的这一版每个族用的是哪个来源"，供下次判断 304 是否可信（见 try 循环里那段）。
     // 只在**真的要写盘**的分支写：304 早退（文件未动）与失败（保留旧文件）都不更新，
     // 否则记录会与磁盘内容脱节，反而制造 304 误判。
-    set_transient('ybh_fonts_cdn_sources', $used_src, WEEK_IN_SECONDS);
+    $pending['ybh_fonts_cdn_sources'] = $used_src;
     return $split;
 }
 
@@ -1554,6 +1554,116 @@ function ybh_fonts_cdn_crop_ranges($css, $mode)
 }
 
 /**
+ * Published font tables are immutable and addressed by both digests. Old
+ * fixed URLs are left alone for existing pages. Never combine legacy files.
+ */
+function ybh_fonts_pair_id($main_hash, $ext_hash)
+{
+    return hash('sha256', "faces.css:$main_hash\nfaces-ext.css:$ext_hash\n");
+}
+
+function ybh_fonts_pair_current($dir)
+{
+    $file = $dir . '/CURRENT';
+    clearstatcache(true, $file);
+    if (is_link($file)) {
+        return false;
+    }
+    if (!file_exists($file)) {
+        return '';
+    }
+    $value = is_file($file) ? @file_get_contents($file, false, null, 0, 66) : false;
+    return is_string($value) && preg_match('/\A[a-f0-9]{64}\n\z/', $value) ? substr($value, 0, 64) : false;
+}
+
+/** Hash one already-open regular file; never skip a digest because a path looks immutable. */
+function ybh_fonts_pair_digest($file)
+{
+    clearstatcache(true, $file);
+    $seen = @lstat($file);
+    if (!$seen || ($seen['mode'] & 0170000) !== 0100000 || $seen['nlink'] !== 1 || $seen['size'] < 1024) {
+        return false;
+    }
+    $stream = @fopen($file, 'rb');
+    if (!$stream) {
+        return false;
+    }
+    try {
+        $opened = fstat($stream);
+        if (!$opened || $opened['dev'] !== $seen['dev'] || $opened['ino'] !== $seen['ino']) {
+            return false;
+        }
+        $size = $opened['size'];
+        $digest = false;
+        if ($size <= 4194304 && function_exists('openssl_digest')) {
+            $bytes = stream_get_contents($stream, $size + 1);
+            if (!is_string($bytes) || strlen($bytes) !== $size) {
+                return false;
+            }
+            $digest = @openssl_digest($bytes, 'sha256');
+            if ($digest === false && !rewind($stream)) {
+                return false;
+            }
+        }
+        if ($digest === false) {
+            $ctx = hash_init('sha256');
+            if (hash_update_stream($ctx, $stream) !== $size) {
+                return false;
+            }
+            $digest = hash_final($ctx);
+        }
+        clearstatcache(true, $file);
+        $end = @lstat($file);
+        foreach (array('dev', 'ino', 'mode', 'nlink', 'uid', 'size', 'mtime', 'ctime') as $key) {
+            if (!$end || $seen[$key] !== $opened[$key] || $end[$key] !== $opened[$key]) {
+                return false;
+            }
+        }
+        return $digest;
+    } finally {
+        fclose($stream);
+    }
+}
+
+function ybh_fonts_pair_verified($dir, $id)
+{
+    if (!is_string($id) || !preg_match('/\A[a-f0-9]{64}\z/', $id) || is_link($dir . '/pairs')) {
+        return '';
+    }
+    $base = $dir . '/pairs/' . $id;
+    if (!is_dir($base) || is_link($base)) {
+        return '';
+    }
+    $hashes = array();
+    foreach (array('faces.css', 'faces-ext.css') as $name) {
+        $file = $base . '/' . $name;
+        if (is_link($file) || !is_file($file) || !is_readable($file) || @filesize($file) < 1024) {
+            return '';
+        }
+        $hash = ybh_fonts_pair_digest($file);
+        if ($hash === false) {
+            return '';
+        }
+        $hashes[] = $hash;
+    }
+    return ybh_fonts_pair_id($hashes[0], $hashes[1]) === $id ? $base : '';
+}
+
+/** Freeze even a miss: the head, noscript and footer must agree for the entire request. */
+function ybh_fonts_pair_snapshot()
+{
+    static $request = array();
+    $dir = ybh_fonts_cdn_cache_dir();
+    if ($dir === '') {
+        return '';
+    }
+    if (!array_key_exists($dir, $request)) {
+        $request[$dir] = ybh_fonts_pair_verified($dir, ybh_fonts_pair_current($dir));
+    }
+    return $request[$dir];
+}
+
+/**
  * 取落盘缓存文件的地址；**文件不存在时返回 ''（不做同步抓取）**。
  *
  * ⚠️ 为什么必须落盘而不是每页现抓：直接每页 `wp_remote_get` 6 个远程 URL 是**不可接受的**
@@ -1574,7 +1684,7 @@ function ybh_fonts_cdn_crop_ranges($css, $mode)
  */
 function ybh_fonts_cdn_cached_url($which = 'main')
 {
-    $dir = ybh_fonts_cdn_cache_dir();
+    $dir = ybh_fonts_pair_snapshot();
     if ($dir === '') {
         return '';
     }
@@ -1610,74 +1720,127 @@ function ybh_fonts_cdn_cache_dir()
     if (!is_dir($dir) && !wp_mkdir_p($dir)) {
         return '';   // 建不出来也别硬用
     }
-    return is_dir($dir) ? $dir : '';
+    return is_dir($dir) && !is_link($dir) ? $dir : '';
+}
+
+/** Create once, flush fully and check the exact bytes. Never open an existing CSS for writing. */
+function ybh_fonts_pair_write_new($path, $body)
+{
+    $stream = @fopen($path, 'xb');
+    if (!$stream) {
+        return false;
+    }
+    $ready = false;
+    try {
+        $ready = @fwrite($stream, $body) === strlen($body) && @fflush($stream)
+            && (!function_exists('fsync') || @fsync($stream))
+            && @hash_file('sha256', $path) === hash('sha256', $body);
+        return $ready;
+    } finally {
+        fclose($stream);
+        if (!$ready) {
+            @unlink($path);
+        }
+    }
 }
 
 /**
- * 抓取 → 换名 → 拆表 → 原子落盘（两张）。成功（或确认无需变动）返回 true。
- *
- * ⚠️ **失败时绝不覆盖旧文件**：构建失败一律直接 return false，旧的好文件原样保留。
- *    「把一份好的换成坏的」是这类缓存逻辑最容易犯的错，后果是**全站字体集体失效**，
- *    而且因为文件确实存在、只是内容不全，排查时会一直以为"缓存还在、应该没问题"。
- *
- * 用"写临时文件 + rename"原子替换：避免访客在写入中途读到**半份 CSS**
- * （半份 CSS 会让部分语义族缺字体，且现象随机、极难复现）。
- *
- * ⚠️ **两张表不是原子的**（没法一次 rename 两个文件）。但这不构成一致性问题：
- *    尾表是**纯增量**（主表能用的码位尾表一概不管），任何"主表新 + 尾表旧/缺"的
- *    组合都只是"生僻字少一层覆盖"，**不会出现半份字体**。
- *    真出问题时门控脚本的 <link> 会 404，浏览器直接跳过尾表 → 页面按栈回退。
- *
- * @param string $dir         缓存目录
- * @param bool   $conditional 是否走条件请求（已有文件时的日常刷新用 true，
- *                            首次生成用 false —— 首次没有 ETag 可带）
+ * Daily and deferred refresh share one non-blocking writer lock. A maintenance
+ * installer must take the same lock and compare the previous generation too.
+ * First verify the new immutable pair; CURRENT is the only visible commit.
+ * Failed or delayed requests never overwrite the old styles or their URLs.
  */
 function ybh_fonts_cdn_rebuild($dir, $conditional = false)
 {
-    $exists = is_readable($dir . '/faces.css') && filesize($dir . '/faces.css') > 1024;
-    $css    = ybh_fonts_cdn_build_css($conditional && $exists);
-
-    if (false === $css) {
-        // 全部 304：内容没变，只续期，不重写文件（省一次 ~430KB 写盘）
-        set_transient('ybh_fonts_cdn_checked', time(), DAY_IN_SECONDS);
-        return true;
-    }
-    if (null === $css) {
-        // 失败：保留旧文件（见函数注释）。也不更新 checked，让下次尽快重试。
+    if ($dir === '' || $dir !== ybh_fonts_cdn_cache_dir() || is_link($dir) || is_link($dir . '/refresh.lock')) {
         return false;
     }
-
-    $files = array($dir . '/faces.css' => $css[0]);
-    if (!empty($css[1])) {
-        $files[$dir . '/faces-ext.css'] = $css[1];
+    $expected = ybh_fonts_pair_current($dir);
+    if ($expected === false) {
+        return false;
     }
-
-    // 先把两份都写进临时文件，全部成功后再逐个 rename —— 避免"主表已换、尾表还没写"
-    $tmps = array();
-    foreach ($files as $path => $body) {
-        $tmp = $path . '.tmp-' . getmypid();
-        if (false === file_put_contents($tmp, $body)) {   // phpcs:ignore
-            foreach ($tmps as $t) { @unlink($t); }         // phpcs:ignore
+    $lock = @fopen($dir . '/refresh.lock', 'c+b');
+    if (!$lock) {
+        return false;
+    }
+    $temp = '';
+    $pointer = '';
+    try {
+        if (!@flock($lock, LOCK_EX | LOCK_NB) || ybh_fonts_pair_current($dir) !== $expected) {
             return false;
         }
-        $tmps[$path] = $tmp;
-    }
-    foreach ($tmps as $path => $tmp) {
-        if (!@rename($tmp, $path)) {                       // phpcs:ignore
-            @unlink($tmp);                                  // phpcs:ignore
+        $exists = ybh_fonts_pair_verified($dir, $expected) !== '';
+        $pending = array();
+        $css = ybh_fonts_cdn_build_css($conditional && $exists, $pending);
+        if ($css === false && $exists && ybh_fonts_pair_current($dir) === $expected) {
+            set_transient('ybh_fonts_cdn_checked', time(), DAY_IN_SECONDS);
+            return true;
+        }
+        // This site requires two tables. Refuse a partial or unexpectedly unsplit build.
+        if (!is_array($css) || count($css) !== 2) {
             return false;
         }
-    }
-    // 拆表被关掉（尾表为空）时，把上一版遗留的 faces-ext.css 删掉，
-    // 否则门控会挂到一份内容对不上的旧表上。
-    if (empty($css[1])) {
-        $stale = $dir . '/faces-ext.css';
-        if (is_readable($stale)) {
-            @unlink($stale);                                // phpcs:ignore
+        foreach ($css as $body) {
+            if (!is_string($body) || strlen($body) < 1024 || strpos($body, '@font-face') === false) {
+                return false;
+            }
         }
+        $id = ybh_fonts_pair_id(hash('sha256', $css[0]), hash('sha256', $css[1]));
+        $pairs = $dir . '/pairs';
+        if (is_link($pairs) || (!is_dir($pairs) && !@mkdir($pairs, 0755))) {
+            return false;
+        }
+        $final = $pairs . '/' . $id;
+        if (is_link($final)) {
+            return false;
+        }
+        $suffix = bin2hex(random_bytes(12));
+        if (!file_exists($final)) {
+            $new = $pairs . '/pending-' . $suffix;
+            if (!@mkdir($new, 0755)) {
+                return false;
+            }
+            $temp = $new;
+            if (!ybh_fonts_pair_write_new($temp . '/faces.css', $css[0])
+                || !ybh_fonts_pair_write_new($temp . '/faces-ext.css', $css[1])
+                || file_exists($final) || is_link($final) || !@rename($temp, $final)) {
+                return false;
+            }
+            $temp = '';
+        }
+        if (ybh_fonts_pair_verified($dir, $id) === '') {
+            return false;
+        }
+        if ($expected !== $id) {
+            $next = $dir . '/next-' . $suffix;
+            if (!ybh_fonts_pair_write_new($next, $id . "\n")) {
+                return false;
+            }
+            $pointer = $next;
+            if (ybh_fonts_pair_current($dir) !== $expected
+                || !@rename($pointer, $dir . '/CURRENT')) {
+                return false;
+            }
+            $pointer = '';
+        } elseif (ybh_fonts_pair_current($dir) !== $expected) {
+            return false;
+        }
+        foreach ($pending as $name => $value) {
+            set_transient($name, $value, WEEK_IN_SECONDS);
+        }
+        set_transient('ybh_fonts_cdn_checked', time(), DAY_IN_SECONDS);
+        return true;
+    } finally {
+        if ($pointer !== '' && is_file($pointer) && !is_link($pointer)) {
+            @unlink($pointer);
+        }
+        if ($temp !== '' && !is_link($temp)) {
+            @unlink($temp . '/faces.css');
+            @unlink($temp . '/faces-ext.css');
+            @rmdir($temp);
+        }
+        fclose($lock);
     }
-    set_transient('ybh_fonts_cdn_checked', time(), DAY_IN_SECONDS);
-    return true;
 }
 
 /**
@@ -1707,15 +1870,17 @@ function ybh_fonts_cdn_maybe_refresh()
     if (get_transient($lock)) {
         return;
     }
-    if (get_transient('ybh_fonts_cdn_checked') && is_readable($dir . '/faces.css')) {
+    if (get_transient('ybh_fonts_cdn_checked') && ybh_fonts_pair_snapshot() !== '') {
         return;
     }
     set_transient($lock, 1, 5 * MINUTE_IN_SECONDS);
-    if (!ybh_fonts_cdn_rebuild($dir, true)) {
-        // 失败也别卡住：写一个短命 transient，5 分钟后再试，避免每页都重抓
-        set_transient('ybh_fonts_cdn_checked', time(), 5 * MINUTE_IN_SECONDS);
+    try {
+        if (!ybh_fonts_cdn_rebuild($dir, true)) {
+            set_transient('ybh_fonts_cdn_checked', time(), 5 * MINUTE_IN_SECONDS);
+        }
+    } finally {
+        delete_transient($lock);
     }
-    delete_transient($lock);
 }
 
 /**
@@ -1909,10 +2074,8 @@ function ybh_fonts_cdn_links()
  * ## 三条不触发的规则（否则门控会天天误触发，实测 32 页里 2 页因为 emoji）
  *
  *   1. `c < 0x20 || c === 0x7F` 控制符跳过 —— `textContent` 里的换行/制表符。
- *   2. `0xD800–0xDFFF` 代理项跳过 —— 即**所有星平面字符**（emoji、CJK 扩展B+）。
- *      emoji 走的是自托管 `'YBH Emoji'` + Google `'Noto Color Emoji'`（在**更靠前**的
- *      字体栈里），CJK 扩展B+ 走栈尾的 `'TH-Tshyn'`（其 P2 面显式覆盖 U+20000-2A6DF）。
- *      让它们触发尾表等于给永远轮不到的面买流量。
+ *   2. 扩展 B 及以上汉字需要遍黑体 (150) 的尾表。不能一概跳过代理项；
+ *      只有汉字补充区触发，emoji、变体选择符与键帽标记不触发。
  *   3. 区间表由 PHP 的 `ybh_fonts_cdn_keep_ranges()` **同源生成** —— 不存在"前端表和
  *      后端表对不上"这种最难查的漂移。
  *
@@ -1980,7 +2143,17 @@ function ybh_fonts_cdn_ext_gate()
       for (x = 0; x < text.length; x++) {
         code = text.charCodeAt(x);
         if (code < 0x20 || code === 0x7F) { continue; }                     /* 控制符 */
-        if (code >= 0xD800 && code <= 0xDFFF) { continue; }                 /* 星平面：emoji / 扩展B+ */
+        if (code >= 0xD800 && code <= 0xDFFF) {
+          var low = text.charCodeAt(x + 1);
+          if (code <= 0xDBFF && low >= 0xDC00 && low <= 0xDFFF) {
+            var cp = 0x10000 + (code - 0xD800) * 1024 + low - 0xDC00;
+            if ((cp >= 0x20000 && cp <= 0x2EE5F) || (cp >= 0x2F800 && cp <= 0x2FA1F)
+                || (cp >= 0x30000 && cp <= 0x3347F)) { load(); return; }
+            x++;
+          }
+          continue;
+        }
+        if (code === 0xFE0E || code === 0xFE0F || code === 0x20E3) { continue; }
         if ((code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x20 && code <= 0x7E)) { continue; } /* 最高频两段 */
         for (at = 0; at < A.length; at++) { if (code >= A[at][0] && code <= A[at][1]) { break; } }
         if (at === A.length) { load(); return; }                           /* 常用区之外 ⇒ 补挂尾表 */
@@ -2025,8 +2198,13 @@ function ybh_fonts_cdn_defer_build()
             return;
         }
         set_transient('ybh_fonts_cdn_refreshing', 1, 5 * MINUTE_IN_SECONDS);
-        ybh_fonts_cdn_rebuild($dir);
-        delete_transient('ybh_fonts_cdn_refreshing');
+        try {
+            if (ybh_fonts_pair_verified($dir, ybh_fonts_pair_current($dir)) === '') {
+                ybh_fonts_cdn_rebuild($dir);
+            }
+        } finally {
+            delete_transient('ybh_fonts_cdn_refreshing');
+        }
     });
 }
 
@@ -2162,7 +2340,7 @@ function ybh_font_preload_urls()
     if (!ybh_fonts_cdn_enabled()) {
         return array();
     }
-    $dir = ybh_fonts_cdn_cache_dir();
+    $dir = ybh_fonts_pair_snapshot();
     if ($dir === '') {
         return array();
     }
@@ -2171,7 +2349,7 @@ function ybh_font_preload_urls()
         return array();   // 缓存尚未建起来：本轮什么都不输出，页面按现状走
     }
 
-    $sig    = md5((string) filemtime($file) . '|' . (string) filesize($file) . '|' . (string) YBH_FONT_PRELOAD_MAX);
+    $sig    = md5(basename($dir) . '|' . (string) filemtime($file) . '|' . (string) filesize($file) . '|' . (string) YBH_FONT_PRELOAD_MAX);
     $key    = 'ybh_font_preload_' . $sig;
     $cached = get_transient($key);
     if (is_array($cached)) {
