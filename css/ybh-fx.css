@@ -497,10 +497,12 @@
 .fx-progress i {
   display: block;
   height: 100%;
-  width: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
   background: linear-gradient(90deg, var(--fx-deep), var(--fx-accent), var(--fx-gold));
   box-shadow: 0 0 12px rgba(164, 205, 246, 0.55);
-  transition: width 0.12s linear;
+  transition: transform 0.12s linear;
 }
 
 .fx-top {

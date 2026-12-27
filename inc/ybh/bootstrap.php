@@ -1196,7 +1196,7 @@ function ybh_client_prefs()
       try {
         var force = null;
         try { force = localStorage.getItem('ybh_force_full'); } catch (e) {}
-        if (force === '1') { h.classList.remove('ybh-lite'); return; }
+        if (force === '1') { h.classList.add('ybh-full'); h.classList.remove('ybh-lite'); return; }
         if (force === '0') { h.classList.add('ybh-lite'); return; }
 
         var nav = navigator;

@@ -328,14 +328,14 @@ $print_social_zone = function() use ($all_opt): void {
 <div id="banner_wave_1"></div>
 <div id="banner_wave_2"></div>
 <?php
-// app.js 会先读取内联 backgroundImage。预填原画可避免普通首访再请求随机图片。
+// 预载与 CSS 使用相同断点。journal.js 在 app.js 之前填入适合当前视口的原画。
 $journal_home = is_home() || is_front_page();
-$journal_cover = get_template_directory_uri() . '/img/ybh-sky-whale.webp';
+$journal_cover = get_template_directory_uri() . '/img/ybh-sky-whale';
 ?>
 <figure id="centerbg" class="centerbg<?php echo $journal_home ? ' ybh-cover' : ''; ?>"
     <?php if ($journal_home) : ?>
-        data-original="<?php echo esc_url($journal_cover); ?>"
-        style="background-image:url('<?php echo esc_url($journal_cover); ?>')"
+        data-original="<?php echo esc_url($journal_cover . '.webp'); ?>"
+        data-portrait="<?php echo esc_url($journal_cover . '-portrait.webp'); ?>"
     <?php elseif (iro_opt('cover_full_screen', true)) : ?>
         style="height:100vh"
     <?php endif; ?>>

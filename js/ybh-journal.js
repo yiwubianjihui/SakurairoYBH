@@ -13,18 +13,48 @@
   }
 
   function syncHeader() {
-    if (masthead) {
-      masthead.classList.toggle('over-cover', !!cover && onHome() && window.scrollY < 36);
+    if (!masthead) return;
+    const over = !!cover && onHome() && window.scrollY < 36;
+    if (masthead.classList.contains('over-cover') !== over) {
+      masthead.classList.toggle('over-cover', over);
     }
   }
 
   syncHeader();
-  window.addEventListener('scroll', syncHeader, { passive: true });
-  document.addEventListener('pjax:complete', function () {
-    syncHeader();
-  });
+  if (cover) window.addEventListener('scroll', syncHeader, { passive: true });
+  document.addEventListener('pjax:complete', syncHeader);
+
+  // 只暂停装饰层。PJAX 更换正文后释放旧节点，不碰功能按钮和加载动画。
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        entry.target.classList.toggle('ybh-offscreen', !entry.isIntersecting);
+      }
+    }, { rootMargin: '64px 0px' });
+    function observeDecorations() {
+      observer.disconnect();
+      if (!onHome()) return;
+      document.querySelectorAll('.ybh-constellation, .medal-capsule, .fx-ticker, .sakura-svg, .ybh-sc-col-status.is-active').forEach(el => observer.observe(el));
+    }
+    observeDecorations();
+    document.addEventListener('pjax:complete', observeDecorations);
+  }
 
   if (!cover) return;
+  const screen = matchMedia('(max-width: 720px)');
+  const artwork = () => screen.matches && cover.dataset.portrait
+    ? cover.dataset.portrait : cover.dataset.original;
+  const original = () => 'url(' + JSON.stringify(artwork()) + ')';
+  if (artwork()) cover.style.backgroundImage = original();
+  let random = false;
+  let lastGood = cover.style.backgroundImage;
+  function resizeArtwork() {
+    if (random || !artwork()) return;
+    lastGood = original();
+    cover.style.backgroundImage = lastGood;
+  }
+  if (screen.addEventListener) screen.addEventListener('change', resizeArtwork);
+  else screen.addListener(resizeArtwork);
   const tools = cover.querySelector('.ybh-cover-tools');
   const shuffle = document.getElementById('bg-next');
   if (!tools || !shuffle) return;
@@ -32,11 +62,9 @@
   const next = tools.querySelector('[data-cover-next]');
   const reset = tools.querySelector('[data-cover-reset]');
   const error = tools.querySelector('[data-cover-error]');
-  const original = cover.style.backgroundImage;
   let pending = false;
   let timer;
   let request = 0;
-  let lastGood = original;
 
   function finish(failed) {
     clearTimeout(timer);
@@ -45,7 +73,7 @@
     tools.removeAttribute('aria-busy');
     error.hidden = !failed;
     cover.style.backgroundImage = lastGood;
-    reset.hidden = lastGood === original;
+    reset.hidden = !random;
     cover.classList.toggle('is-random', !reset.hidden);
   }
 
@@ -56,6 +84,7 @@
     cover.style.backgroundImage = lastGood;
     image.onload = function () {
       if (id !== request || !pending) return;
+      random = true;
       lastGood = 'url(' + JSON.stringify(image.src) + ')';
       finish(false);
     };
@@ -98,9 +127,10 @@
   });
   reset.addEventListener('click', function () {
     ++request;
-    lastGood = original;
+    random = false;
+    lastGood = original();
     finish(false);
-    document.dispatchEvent(new CustomEvent('coverBG_change', { detail: cover.dataset.original }));
+    document.dispatchEvent(new CustomEvent('coverBG_change', { detail: artwork() }));
     next.focus({ preventScroll: true });
   });
 })();

@@ -135,8 +135,8 @@ body.fx-on .ybh-gateway-cue {
    这里只补首页的版心与落点偏移。
    top 用 --fx-shell-h。桌面档它取兜底的 70px（css/ybh-fx.css:61，主站不定义
    --ybh-shell-h），与实测 .site-header 高度一致；手机档由下面的 3-c) 覆写成
-   0 / 50 两态 —— top 与这里的 scroll-margin-top 共用同一个变量，所以两者
-   **跟着一起挪**，落点余量在两种顶栏状态下都保持 14px 以上，不需要各改一处。
+   0 / 50 两态 —— top 与这里的 scroll-margin-top 跟随顶栏状态，两者
+   保持同步。刊物版由 ybh-journal.css 覆写导航高度、top 和章节留白。
    z-index 只在本页层叠上下文里比大小：
    #page.site.wrapper 自己就是 z-index:1 的层叠上下文（style.css:330），
    导航在里面，够不着顶栏的 999 —— 所以**没有**新增压过顶栏的固定元素。
@@ -146,7 +146,8 @@ body.fx-on .fx-secnav {
 }
 
 body.fx-on .fx-spy-target {
-  scroll-margin-top: calc(var(--fx-shell-h) + 66px);
+  --fx-anchor-gap: 66px;
+  scroll-margin-top: calc(var(--fx-shell-h) + var(--fx-anchor-gap));
 }
 
 /* 3-a) 让吸顶在手机上真的吸得住（2026-12-10 P1）
@@ -203,7 +204,7 @@ body.fx-on .fx-secnav-item.is-active {
   }
 
   body.fx-on .fx-spy-target {
-    scroll-margin-top: calc(var(--fx-shell-h) + 56px);
+    --fx-anchor-gap: 56px;
   }
 }
 
@@ -227,9 +228,9 @@ body.fx-on .fx-secnav-item.is-active {
           · 顶栏收起 → 0，导航贴到 top:8（只剩设计意图里那 8px 呼吸位）；
           · 顶栏可见 → 50，导航让到顶栏下面（顶栏是 z-index:999，导航在 #page 这个
             z-index:1 的层叠上下文里只有 30，不让位就会被整条盖住）。
-        .fx-secnav 的 top 与 .fx-spy-target 的 scroll-margin-top 本来就都写成
-        calc(var(--fx-shell-h) + …)，所以**落点会跟着一起变**，不用另改一条：
-          导航占 [shell+8, shell+8+条高]，落点让位 = shell+56 / shell+66，
+        .fx-secnav 的 top 与 .fx-spy-target 的 scroll-margin-top 分别在
+        顶栏收起时移除高度预留，确保落点同步：
+          基础版导航占 [shell+8, shell+8+条高]，落点让位 = shell+56 / shell+66，
           条高 34（≤720）/ 39（768~860）⇒ 两个状态下标题都还在导航下方 14~19px。
    为什么覆写 --fx-shell-h，而不是给主站补一个 --ybh-shell-h：
         --ybh-shell-h 是套件对**宿主**的约定（只有静态站的 shell v3 提供它，主站靠 70px 兜底），
@@ -251,9 +252,15 @@ body.fx-on .fx-secnav-item.is-active {
   }
 
   /* js/nav.js 向下滚动时给顶栏加 .mo-hide（translateY(-100%) 整条滑走）——
-     顶栏不占屏幕了，预留量跟着归零，导航才贴回 top:8。 */
-  body.fx-on:has(.site-header.mo-hide) {
+     顶栏不占屏幕了，预留量跟着归零。刊物版手机导航高 49px，章节留白 62px。 */
+  body.fx-on:has(.site-header.mo-hide) :is(.fx-secnav, .fx-toolbar) {
     --fx-shell-h: 0px;
+  }
+
+  /* 改变 body 的继承变量会让整页卡片在顶栏收放时重新计算样式。
+     导航保留供定位脚本读取的高度，章节只更新自身的滚动留白。 */
+  body.fx-on:has(.site-header.mo-hide) .fx-spy-target {
+    scroll-margin-top: var(--fx-anchor-gap);
   }
 }
 

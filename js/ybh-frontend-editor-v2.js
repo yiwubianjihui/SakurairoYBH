@@ -354,13 +354,15 @@
 
     // TinyMCE can defer change until blur. Native input must survive the
     // brief programmatic cleanup window as well as an in-flight request.
-    ed.on('change input', function (e) {
-      if (suppressDirty && e.type !== 'input') { return; }
+    // WordPress TinyMCE emits SetContent + Undo/Redo without a separate change.
+    // Keep ordinary SetContent clean during initialization and server cleanup.
+    ed.on('change input undo redo', function (e) {
+      if (suppressDirty && e.type === 'change') { return; }
       markDirty(true);
       if (!busy) { setStatus('有未保存的修改', 'warn'); }
       scheduleCount();
     });
-    ed.on('SetContent undo redo', scheduleCount);
+    ed.on('SetContent', scheduleCount);
     // Selecting text never changes the draft. Keep selection scans independent of long full-text scans.
     if (byId('studio-selection') && window.YBHManuscript) {
       var selectionTimer;
@@ -646,7 +648,7 @@
     try { localStorage.removeItem(copy.key);return true; }
     catch(e) { return false; }
   }
-  function cacheDraft() {
+  function cacheDraft(snapshotHtml) {
     if (!dirty || !ed || !studio || !hostEl.isConnected) return null;
     var media={};
     ['audio','drawing'].forEach(function(k){
@@ -655,7 +657,9 @@
     });
     try {
       // A failed editor read must never replace a good draft with an empty string.
-      var html=ed.getContent();
+      // Manual saves already captured the exact bytes being sent. A pagehide
+      // event or timer must still read the live editor.
+      var html=typeof snapshotHtml==='string' ? snapshotHtml : ed.getContent();
       if(typeof html!=='string') throw Error();
       var key=slotKey();
       var data={title:titleEl.value,html:html,lang:langEl.value,
@@ -675,13 +679,15 @@
     } catch(e) { byId('studio-local').hidden=true;setStatus('本地存储不可用，请及时手动保存。','warn');return null; }
   }
   function copies() {
-    var prefix=draftKey(),out=[],html=currentHtml();
+    var prefix=draftKey(),out=[],html;
     try {
       for (var i=0;i<localStorage.length;i++) {
         var key=localStorage.key(i);
         if (!key || (key!==prefix && !key.startsWith(prefix+':copy:')) || key===activeSlot?.key) continue;
         var copy=readCopy(key);
         if (!copy || (restoredCopy && key===restoredCopy.key && copy.raw===restoredCopy.raw)) continue;
+        // Most sessions have no other draft to compare.
+        if (html===undefined) html=currentHtml();
         var old=copy.data;
         if (old.html===html && old.title===titleEl.value && !copy.changed &&
           old.tags===tagsEl.value && old.lang===langEl.value && old.format===currentFormat() &&
@@ -949,7 +955,7 @@
     var snapshot=settings();
     // A scheduled backup of the same revision must not leave a phantom draft after a slow save.
     clearTimeout(studioTimer);
-    var sentCopy=cacheDraft();
+    var sentCopy=cacheDraft(sentHtml);
 
     var format = currentFormat();
     var audioId = mediaId('ybh-fe-audio-id');
@@ -1067,13 +1073,15 @@
       var confirmed = d.status === 'pending' && (!d.message || d.message === '已提交审核')
         ? '已提交审核，等待站长处理' : (d.message || '已保存');
       if (d.proof) confirmed=label('已保存')+' · '+label('原文仍在线');
+      // Re-read after the request even if TinyMCE emitted no input event.
+      var changed=revision!==sentRevision || currentHtml()!==sentHtml;
       if (queuedSave) {
         var next=queuedSave;queuedSave=null;
-        if (revision!==sentRevision || currentHtml()!==sentHtml || next[0]!=='keep' || next[1]) {
+        if (changed || next[0]!=='keep' || next[1]) {
           markDirty(true);save(next[0],next[1]);return;
         }
       }
-      if (revision !== sentRevision || currentHtml() !== sentHtml) {
+      if (changed) {
         // Preserve edits under the newly assigned post ID before leaving this page.
         markDirty(true);
         cacheDraft();

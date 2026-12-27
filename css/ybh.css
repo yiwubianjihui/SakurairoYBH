@@ -65,29 +65,29 @@
 :lang(zh):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-CN):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-Hans):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang SC','Microsoft YaHei','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter',var(--ybh-mark-face,'YBH Legacy Marks'),'PingFang SC','Microsoft YaHei','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(zh-TW):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-Hant):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter',var(--ybh-mark-face,'YBH Legacy Marks'),'PingFang TC','Microsoft JhengHei','Noto Sans CJK TC','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(zh-HK):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic),
 :lang(zh-MO):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','YBH Legacy Marks','PingFang HK','Microsoft JhengHei','Noto Sans CJK HK','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter',var(--ybh-mark-face,'YBH Legacy Marks'),'PingFang HK','Microsoft JhengHei','Noto Sans CJK HK','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(ja):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','YBH Legacy Marks','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans CJK JP','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter',var(--ybh-mark-face,'YBH Legacy Marks'),'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans CJK JP','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
 :lang(ko):not(.fa-solid):not(.fa-regular):not(.fa-brands):not(.fas):not(.far):not(.fab):not(.fa-classic) {
-  font-family: 'YBH Sans','Inter','YBH Legacy Marks','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
+  font-family: 'YBH Sans','Inter',var(--ybh-mark-face,'YBH Legacy Marks'),'Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','YBH Emoji','Noto Color Emoji','TH-Tshyn',sans-serif;
 
 }
 
@@ -7345,7 +7345,7 @@ body .ybh-showcase > .stat-capsules-container {
    Set the language at the nearest lang boundary, not an arbitrary ancestor. */
 :root, [lang] {
   --ybh-wk-face: 'YBH WK';
-  --ybh-wk-tail: 'Inter','YBH Kai','YBH Legacy Kai','YBH Sans','YBH Emoji','Noto Color Emoji','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif;
+  --ybh-wk-tail: 'Inter','YBH Kai',var(--ybh-kai-face,'YBH Legacy Kai'),'YBH Sans','YBH Emoji','Noto Color Emoji','PingFang SC','Microsoft YaHei','TH-Tshyn',sans-serif;
 }
 [lang]:is(:lang(zh-Hant),:lang(zh-TW),:lang(zh-HK),:lang(zh-MO)) { --ybh-wk-face: 'YBH WK TC','YBH WK'; }
 [lang]:lang(ja) { --ybh-wk-face: 'YBH WK JP','YBH WK'; }

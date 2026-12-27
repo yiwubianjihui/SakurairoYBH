@@ -1749,12 +1749,17 @@ function ybh_fonts_cdn_enabled()
 function ybh_fonts_cdn_print_link($href, $id, $noscript_extra = '')
 {
     // 注意：onload 里的属性值用单引号包裹 JS 字符串，避免与外层双引号冲突
-    printf(
-        '<link rel="preload" as="style" id="%s" href="%s" onload="this.onload=null;this.rel=\'stylesheet\'">' . "\n",
-        esc_attr($id),
-        esc_url($href)
-    );
-    // noscript 回退：JS 关闭时 preload 的 onload 永不触发，不补这条等于字体静默失效
+    if (is_home() || is_front_page()) {
+        // 保留原有 noscript 和生僻字门控。首页三份字体样式由下方脚本统一激活。
+        printf('<link id="%s" data-ybh-font-src="%s">' . "\n", esc_attr($id), esc_url($href));
+    } else {
+        printf(
+            '<link rel="preload" as="style" id="%s" href="%s" onload="this.onload=null;this.rel=\'stylesheet\'">' . "\n",
+            esc_attr($id),
+            esc_url($href)
+        );
+        // noscript 回退：JS 关闭时 preload 的 onload 永不触发，不补这条等于字体静默失效
+    }
     printf(
         '<noscript><link rel="stylesheet" id="%s-noscript" href="%s">',
         esc_attr($id),
@@ -1845,6 +1850,34 @@ function ybh_fonts_cdn_links()
         YBH_GFONTS_MIRROR . '/css2?family=Noto+Color+Emoji&display=swap',
         'ybh-font-emoji-gf'
     );
+    if (is_home() || is_front_page()) {
+        ?>
+        <script>
+        (function () {
+            var root = document.documentElement.classList;
+            function load() {
+                root.remove('ybh-local-type');
+                document.querySelectorAll('link[data-ybh-font-src]').forEach(function (link) {
+                    link.rel = 'preload';
+                    link.as = 'style';
+                    link.onload = function () { this.onload = null; this.rel = 'stylesheet'; };
+                    link.href = link.getAttribute('data-ybh-font-src');
+                    link.removeAttribute('data-ybh-font-src');
+                });
+            }
+            if (!root.contains('ybh-full') && (root.contains('ybh-lite') ||
+                window.matchMedia('(max-width: 1024px) and (pointer: coarse)').matches)) {
+                root.add('ybh-local-type');
+                document.addEventListener('pjax:complete', load, { once: true });
+            } else {
+                var hints = document.getElementById('ybh-home-font-hints');
+                if (hints && hints.content) document.head.appendChild(hints.content);
+                load();
+            }
+        })();
+        </script>
+        <?php
+    }
 }
 
 /**
@@ -2322,10 +2355,13 @@ function ybh_fonts_cdn_preload()
     if (!$urls) {
         return;
     }
+    // HTML 预扫描不执行轻量偏好判断。先放入惰性模板，仅在完整首页激活。
+    echo '<template id="ybh-home-font-hints">';
     foreach ($urls as $url) {
         printf(
             '<link rel="preload" as="font" type="font/woff2" crossorigin href="%s">' . "\n",
             esc_url($url)
         );
     }
+    echo '</template>';
 }

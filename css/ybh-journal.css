@@ -112,6 +112,7 @@ body.fx-on .headertop {
 }
 body.fx-on .headertop::before, body.fx-on .headertop::after,
 body.fx-on .headertop :is(#banner_wave_1,#banner_wave_2) { display: none; }
+#centerbg.ybh-cover:not(.is-random) { background-image: url("../img/ybh-sky-whale.webp"); }
 body.fx-on #centerbg.ybh-cover {
   --cover-width: clamp(320px, 40vw, 780px);
   position: relative;
@@ -397,7 +398,7 @@ body #centerbg .ybh-cover-tools [hidden], body #centerbg .ybh-cover-tools[hidden
     padding: clamp(76px, 19vw, 127px) 0 0;
     background-position: 50% 38%;
   }
-  body.fx-on #centerbg.ybh-cover:not(.is-random) { background-image: url("../img/ybh-sky-whale-portrait.webp") !important; }
+  #centerbg.ybh-cover:not(.is-random) { background-image: url("../img/ybh-sky-whale-portrait.webp"); }
   .ybh-cover.is-random::before { background: linear-gradient(#0315349c, #091d4894 50%, transparent 80%, #07163a77); }
   body #centerbg.ybh-cover .focusinfo { margin: 0; }
   body #centerbg.ybh-cover .center-text { font-size: clamp(82px, 23.5vw, 137px) !important; }
@@ -569,7 +570,7 @@ body.fx-on a.fx-secnav-item {
 }
 body.fx-on .fx-secnav-item :is(.fx-secnav-n) { font: italic 15px Georgia,serif; color: var(--foil); }
 body.fx-on a.fx-secnav-item:is(:hover,.is-active) { color: var(--sea) !important; }
-body.fx-on .fx-spy-target { scroll-margin-top: calc(var(--fx-shell-h) + 74px); }
+body.fx-on .fx-spy-target { --fx-anchor-gap: 74px; scroll-margin-top: calc(var(--fx-shell-h) + var(--fx-anchor-gap)); }
 body.fx-on .ybh-mobile-actions[inert] { visibility: hidden; }
 body.fx-on .ybh-mobile-actions { background: var(--page-white); color: var(--ink); }
 body.fx-on .ybh-ma-btn--primary { color: #fff; background: #174996; }
@@ -762,7 +763,7 @@ body.fx-on .ybh-tag:hover { text-decoration: underline; }
 body.fx-on .ybh-tag-n { color: var(--sea); }
 @media(max-width: 860px) {
   body.fx-on #content { scroll-margin-top: 0; }
-  body.fx-on .fx-spy-target { scroll-margin-top: calc(var(--fx-shell-h) + 62px); }
+  body.fx-on .fx-spy-target { --fx-anchor-gap: 62px; scroll-margin-top: calc(var(--fx-shell-h) + var(--fx-anchor-gap)); }
   body.fx-on .fx-secnav { gap: 0; margin-bottom: 24px; }
   body.fx-on a.fx-secnav-item { min-height: 48px; padding: 0 14px; gap: 6px; font-size: 13px; }
   body.fx-on .fx-secnav-item .fx-secnav-n { font-size: 12px; }
@@ -1401,3 +1402,49 @@ body .site-footer .footer_info { color: var(--ink-soft); }
     font: inherit; box-sizing: border-box; user-select: text; -webkit-user-select: text;
 }
 #centerbg .copy-fallback button { background: #102954; color: #fff; padding: .5rem 1rem; border: 0; border-radius: 8px; }
+
+/* 轻量首页优先用本机同类字形，避免正文分片延迟后又加载整套旧字体。 */
+html.ybh-local-type {
+  --ybh-mark-face: system-ui;
+  --ybh-kai-face: 'LXGW WenKai', 'Kaiti SC', KaiTi, 'STKaiti', serif;
+}
+
+/* 首页装饰移出视口时冻结，回到原位续播。 */
+body.fx-on :is(.ybh-constellation,.medal-capsule,.fx-ticker).ybh-offscreen
+  :is(i,.medal-ambient,.medal-fleck,.medal-pulse,.fx-ticker-track),
+body.fx-on .sakura-svg.ybh-offscreen,
+body.fx-on .ybh-sc-col-status.is-active.ybh-offscreen::before {
+  animation-play-state: paused !important;
+}
+
+/* 保留金色徽章与星光。触屏上用静态光泽代替多层混合，不干预手动完整模式。 */
+@media (pointer: coarse) and (max-width: 1024px) {
+  html:not(.ybh-full) body.fx-on .medal-capsule :is(.medal-ambient,.medal-fleck,.medal-pulse) {
+    display: none !important;
+  }
+  html:not(.ybh-full) body.fx-on :is(.medal-capsule i,.sakura-svg,.fa-flip),
+  html:not(.ybh-full) body.fx-on .ybh-sc-col-status.is-active::before {
+    animation: none !important;
+  }
+  /* 吸顶和吸底条用原主题纸色，滚动时不采样整块背景。 */
+  html:not(.ybh-full) body.fx-on :is(.fx-secnav,.ybh-mobile-actions,.stat-capsule) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html:not(.ybh-full) body.fx-on .fx-secnav {
+    background-color: var(--page-white);
+  }
+  html:not(.ybh-full) body.fx-on .ybh-consent {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(10,23,45,.55);
+  }
+}
+html.ybh-lite body.fx-on .medal-capsule :is(.medal-ambient,.medal-fleck,.medal-pulse) { display: none !important; }
+html.ybh-lite body.fx-on :is(.medal-capsule i,.sakura-svg,.fa-flip),
+html.ybh-lite body.fx-on .ybh-sc-col-status.is-active::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body.fx-on .medal-capsule :is(.medal-ambient,.medal-fleck,.medal-pulse) { display: none !important; }
+  body.fx-on :is(.medal-capsule i,.sakura-svg,.fa-flip),
+  body.fx-on .ybh-sc-col-status.is-active::before { animation: none !important; }
+}

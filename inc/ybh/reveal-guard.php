@@ -21,21 +21,26 @@
  *     卡片露 1px 就揭示——盲区消失；
  *   · **错峰**：按揭示顺序写 `--ybh-d`（≤270ms），首帧同时建合成层的卡片
  *     从 6 张降到 1~2 张；
- *   · **三重接管**：DOMContentLoaded / pjax:complete+success+popstate /
- *     MutationObserver(childList)——pjax 换页后新卡片必然被重新观察；
- *   · **可见性兜底**：pjax 事件后 2.5s 强制揭示一次；全局 8s 后强制揭示并给
- *     `body.ybh-reveal-fallback`（CSS 侧 !important 揭示，见 ybh.css T82 段）
- *     ——**动效链无论怎么挂，内容都不会停在 opacity:0**；
- *   · `prefers-reduced-motion` 用户直接全部揭示（无动效需求）。
- *
- *   ⚠️ 与上游的关系：上游 IO 仍照常工作（它加同一个类）；本守卫的 IO 用
- *      `:not(.post-list-show)` 过滤，谁先命中都算数，互不冲突。
+ *   · 观察新增子树，PJAX 和历史导航后重新接管。常规滚动时只对进屏元素做入场动画。
+ *   · 屏外卡片分批静态揭示，保留首屏 8s、换页后 2.5s 的硬期限。
+ *     仅在观察器失效或积压超时才用全页 CSS 保险，避免定时重算整页样式。
+ *   · 减少动态或缺少 IntersectionObserver 时直接展示全部内容。
  *
  * @package SakurairoYBH
  */
 
 if (!defined('ABSPATH')) {
     exit;
+}
+
+// 延时兜底不重播入场动画，不覆盖卡片自身的悬停、点击样式。
+add_action('wp_head', 'ybh_reveal_guard_styles', 99);
+function ybh_reveal_guard_styles()
+{
+    if (!is_admin() && !is_feed()) {
+        echo '<style id="ybh-reveal-guard-css">.post-list-show.ybh-reveal-still{animation:none!important}'
+            . '@media(prefers-reduced-motion:reduce){.post-list-show{animation:none!important;transition:none!important}}</style>' . "\n";
+    }
 }
 
 add_action('wp_footer', 'ybh_reveal_guard_print', 99);
@@ -45,7 +50,6 @@ function ybh_reveal_guard_print()
     if (is_admin() || is_feed()) {
         return;
     }
-    $sel = '.post-list-thumb, .bento-item, .fes-title, .main-title, .stat-capsule';
     $js = <<< 'JS'
 (() => {
   'use strict';
@@ -56,44 +60,85 @@ function ybh_reveal_guard_print()
      —— 整片空白，比"没动效"严重。此处是**唯一生效**的选择器常量。
      样式侧务必配复合选择器 `.ybh-sc-card.post-list-show`：类加在元素自身，不是祖先。 */
   const SEL = '.post-list-thumb, .bento-item, .ybh-sc-card, .ybh-sc-col, .ybh-sc-feed-item, .fes-title, .main-title, .stat-capsule';
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let seq = 0, io = null;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const pending = new Set();
+  let io, batch, deadline, seq = 0;
 
-  const reveal = (el) => {
-    if (el.classList.contains('post-list-show')) return;
-    el.style.setProperty('--ybh-d', Math.min(seq++ * 40, 270) + 'ms');
-    el.classList.add('post-list-show');
-  };
-  const forceAll = () => document.querySelectorAll(SEL).forEach(reveal);
-
-  const attach = () => {
-    const els = document.querySelectorAll(SEL + ':not(.post-list-show)');
-    if (!els.length) return;
-    if (reduced || !('IntersectionObserver' in window)) { forceAll(); return; }
-    if (!io) {
-      io = new IntersectionObserver((entries) => {
-        for (const en of entries) if (en.isIntersecting) { reveal(en.target); io.unobserve(en.target); }
-      }, { rootMargin: '0px 0px 1px 0px', threshold: 0 });
+  const reveal = (el, animate) => {
+    if (pending.delete(el)) io.unobserve(el);
+    if (!el.isConnected || el.classList.contains('post-list-show')) return;
+    if (animate) {
+      el.style.setProperty('--ybh-d', Math.min(seq++ * 40, 270) + 'ms');
+      el.classList.add('post-list-show');
+    } else {
+      el.classList.add('post-list-show', 'ybh-reveal-still');
     }
-    els.forEach((el) => io.observe(el));
   };
 
-  /* 三重接管 */
-  document.addEventListener('DOMContentLoaded', attach);
-  ['pjax:complete', 'pjax:success', 'popstate'].forEach((ev) =>
-    document.addEventListener(ev, () => {
-      attach();
-      setTimeout(attach, 300);
-      setTimeout(forceAll, 2500);   /* pjax 后 2.5s 强制揭示（兜底） */
-    })
-  );
-  new MutationObserver(() => attach())
-    .observe(document.documentElement, { childList: true, subtree: true });
+  const cancel = () => {
+    clearTimeout(batch);
+    clearTimeout(deadline);
+    deadline = null;
+  };
+  const fallback = () => {
+    cancel();
+    if (!pending.size) return;
+    document.body.classList.add('ybh-reveal-fallback');
+    pending.forEach(el => reveal(el, false));
+  };
+  // 独立的定时器避免在同一帧集中写入，延时过程中可见卡片仍由 IO 优先接管。
+  const drain = () => {
+    const el = pending.values().next().value;
+    if (el) reveal(el, false);
+    if (pending.size) batch = setTimeout(drain, 48);
+    else cancel();
+  };
 
-  /* 全局兜底：8s 后强制揭示 + CSS fallback 类（ybh.css T82 段接手） */
-  setTimeout(() => { forceAll(); document.body.classList.add('ybh-reveal-fallback'); }, 8000);
+  if (typeof IntersectionObserver === 'function') {
+    io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && pending.has(entry.target)) reveal(entry.target, true);
+      }
+      if (!pending.size) cancel();
+    }, { rootMargin: '0px 0px 1px 0px', threshold: 0 });
+  }
+  const watch = el => {
+    if (el.classList.contains('post-list-show') || pending.has(el)) return;
+    if (!io || motion.matches) return reveal(el, false);
+    pending.add(el);
+    io.observe(el);
+  };
+  const scan = (root, initial = false) => {
+    if (root.nodeType === 1 && root.matches(SEL)) watch(root);
+    root.querySelectorAll(SEL).forEach(watch);
+    if (pending.size && !deadline) {
+      batch = setTimeout(drain, initial ? 3600 : 480);
+      deadline = setTimeout(fallback, initial ? 8000 : 2500);
+    }
+  };
 
-  attach();
+  const reset = () => {
+    cancel();
+    if (io) io.disconnect();
+    pending.clear();
+    seq = 0;
+    scan(document);
+  };
+  ['pjax:complete', 'pjax:success'].forEach(ev => document.addEventListener(ev, reset));
+  window.addEventListener('popstate', reset, true);
+  if (motion.addEventListener) motion.addEventListener('change', reset);
+
+  // 只扫描新增元素，忽略计数器、时钟等仅替换文本的更新。
+  if (typeof MutationObserver === 'function') new MutationObserver(records => {
+    for (const record of records) {
+      for (const el of record.addedNodes) {
+        if (el.nodeType === 1 && el.isConnected) scan(el);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  document.addEventListener('DOMContentLoaded', () => scan(document, true), { once: true });
+  scan(document, true);
 })();
 JS;
     echo '<script data-ybh="reveal-guard">' . $js . '</script>' . "\n";

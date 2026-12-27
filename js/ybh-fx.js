@@ -239,11 +239,20 @@
     var top = $('.fx-top');
     if (!fill && !top) { return; }
 
+    var queued = false;
     function onScroll() {
-      var y = window.scrollY || document.documentElement.scrollTop;
-      var max = document.documentElement.scrollHeight - window.innerHeight;
-      if (fill) { fill.style.width = (max > 0 ? (y / max) * 100 : 0).toFixed(2) + '%'; }
-      if (top) { top.classList.toggle('is-on', y > 400); }
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () {
+        queued = false;
+        var y = window.scrollY;
+        if (fill) {
+          var max = document.documentElement.scrollHeight - window.innerHeight;
+          var fraction = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+          fill.style.transform = 'scaleX(' + fraction.toFixed(4) + ')';
+        }
+        if (top) top.classList.toggle('is-on', y > 400);
+      });
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -570,8 +579,12 @@
     lastContent = content;
     if (document.body.classList.contains('fx-on')) { run(pageInits); }
   }
+  var booted = false;
   function boot() {
-    run([initStars, initBurst, initScroll]);
+    if (!booted) {
+      booted = true;
+      run([initStars, initBurst, initScroll]);
+    }
     refreshContent();
   }
   document.addEventListener('pjax:complete', refreshContent);
