@@ -136,6 +136,7 @@ if (in_array($distribution, array('left', 'right', 'center', 'flex-start', 'flex
     <?php get_template_part('layouts/ybh-nav-tools', null, array('search' => $show_search)); ?>
   </div>
 
+  <?php get_template_part('layouts/ybh-account'); ?>
   <button type="button" class="mo-toc-button" aria-expanded="false" aria-label="<?php esc_attr_e('Contents', 'sakurairo'); ?>">
           <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
       </button>

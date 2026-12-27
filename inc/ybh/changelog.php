@@ -45,6 +45,17 @@ if (!defined('ABSPATH')) {
 function ybh_changelog_entries()
 {
     $entries = array(
+        array(
+            'version' => '1.4.5',
+            'date'    => '2026-12-27',
+            'title'   => '星海 · 找回账户入口，滚动更轻快',
+            'items'   => array(
+                array('type' => 'fix', 'scope' => '账户', 'text' => '电脑和手机页头恢复账户图标，点击可登录或进入个人资料。'),
+                array('type' => 'perf', 'scope' => '首页', 'text' => '按屏幕方向加载封面，分批显示卡片，减少滚动时的重复计算。'),
+                array('type' => 'fix', 'scope' => '投稿', 'text' => '保存后撤销或重做会重新提示未保存，并保留本地草稿。'),
+            ),
+        ),
+
 
         array(
             'version' => '1.4.4',
