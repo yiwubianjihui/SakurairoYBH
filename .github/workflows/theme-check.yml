@@ -1,0 +1,19 @@
+name: Theme source checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check maintained theme modules
+        run: |
+          set -euo pipefail
+          find inc/ybh layouts -name '*.php' -print0 | xargs -0 -n1 php -l
+          for script in js/ybh-*.js; do node --check "$script"; done
